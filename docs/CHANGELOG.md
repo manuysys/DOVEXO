@@ -1,5 +1,20 @@
 # Changelog de ARVOKTA
 
+## 2026-11-28 — Precios oficiales, backup local y shortlist de DOVEXO
+
+- DOVEXO: precios oficiales **29.900 / 59.900 / 99.900** con cupos v2 en código
+  local, landing y panel; migración `f3a7c1d9e5b2` posterior a
+  `ad1d19f0512b`. **Sin migración en Neon y sin deploy.**
+- Backup/restore: ensayo local PASS con datos ficticios (32/32 tablas, 56 FKs,
+  dump de 97.667 bytes, SHA-256 y health 200). **No es un backup de Neon**; el
+  secreto `NEON_DATABASE_URL` y el staging siguen pendientes.
+- Onboarding: recorrido E2E local completo, con G-01 corregido y verificado en
+  navegador; quedan 5 gaps documentados. Sin tenant real de producción.
+- Sales Agent: target 70/71 explicada, duplicado Pastoriza, **shortlist de 11**
+  (Prof Instalaciones retirada por tamaño), sin WhatsApp verificado y sin envíos.
+- Se agregaron los procedimientos comerciales, demo, incidentes y cobro manual;
+  legal y soporte siguen pendientes. NEXVIO no recibió funcionalidades nuevas.
+
 ## 2026-11-28 — Campañas ICP completas, target list y scoring por rubro
 
 - Las seis campañas ICP por rubro del Sales Agent (IDs 5 a 10) completaron

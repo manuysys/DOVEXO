@@ -1,18 +1,58 @@
 # Problemas conocidos
 
+## Cierre local 2026-11-28
+
+> **Alcance:** esta sección actualiza el diagnóstico de readiness. No implica
+> producción, Neon, deploy ni backup real.
+
+- **Precios oficiales:** 29.900 / 59.900 / 99.900 ARS/mes, cupos v2
+  (1/1/100, 3/5/1.000, 5/20/10.000) e IA sin tokens por plan. La landing y
+  `/settings/billing` locales ya están alineados; el override de billing se
+  retiró. La migración nueva es `f3a7c1d9e5b2`, posterior a `ad1d19f0512b`.
+  **No se aplicó en Neon ni se desplegó.** La API de producción ya devuelve
+  29.900/59.900/99.900 y la demo Professional 59.900; la landing de producción
+  sigue con 19.900/39.900/64.900 y la base conserva cupos viejos y tokens.
+- **Backup/restore:** el ensayo local con PostgreSQL portable y datos ficticios
+  pasó (32/32 tablas, 56 FKs validadas, dump de 97.667 bytes, SHA-256
+  `ae93330a033d1a9958d2e0188959a248c45af3e57f79422bac315dde7e3fd837`,
+  `health/ready` 200). **No es un backup de Neon.** Falta `NEON_DATABASE_URL`,
+  un artifact real y restore en staging.
+- **E2E local:** registro, onboarding 4/4, importación, solicitud → orden →
+  turno, PWA del técnico, presupuesto, aprobación, pago y portal verificados en
+  `saas_gestion_e2e`. G-01 (invitación) **corregido y verificado en navegador**
+  con una cuenta Consulta y reload persistente. Quedan:
+  - G-02 (P1): email/links de invitación, portal y presupuesto se copian a mano.
+  - G-03 (P2): la orden puede pasar a “Programada” sin turno.
+  - G-04 (P2): la solicitud sigue “En curso” en el portal tras finalizar la orden.
+  - G-05 (P2): el onboarding muestra “Mi Empresa” por defecto.
+  - G-06 (P3): la etiqueta de técnico muestra “Sin técnico asignado” junto al
+    técnico asignado.
+- **Sales Agent:** shortlist de **11** (7 capa A + 4 capa B), con Prof
+  Instalaciones SRL retirada por tamaño/marca. **No hay ningún WhatsApp
+  verificado**: los 2 que figuraban no resistieron el control; el resto es
+  publicado. No se envió nada. `P-002` figura `Contacted` sin resultado
+  documentado; no es una entrevista realizada.
+
 ## Readiness comercial (2026-11-28)
+
+> El diagnóstico siguiente es el estado previo al cierre local. Algunas
+> divergencias de precios ya se corrigieron en el árbol local; ver la sección
+> anterior y `PROJECT_STATUS.md`.
 
 Diagnóstico completo en
 [`GO_TO_MARKET/COMMERCIAL_READINESS_2026-11-28.md`](GO_TO_MARKET/COMMERCIAL_READINESS_2026-11-28.md).
-Ningún ítem de esta sección está resuelto.
+Los ítems que cambiaron se marcan abajo. Siguen sin resolverse **en producción**:
+legal, soporte, backup real de Neon, migración de precios, alta real de tenant y
+eliminación de datos.
 
-- **Precios con dos fuentes de verdad (crítico comercial).** La landing y
-  `apps/web/src/lib/brand.ts` muestran 19.900/39.900/64.900, pero
-  `GET /api/v1/plans` con login demo devuelve 29.900/59.900/99.900 y
-  `GET /api/v1/subscription` del tenant demo sigue en Professional 59.900. La
-  migración `ad1d19f0512b` no está aplicada en Neon. `/settings/billing` usa un
-  puente de display para mostrar los valores nuevos. **No cotizar contra la API
-  ni el panel.** Preflight en
+- **Precios con dos fuentes de verdad (actualizado 2026-11-28).** Los precios
+  oficiales son 29.900/59.900/99.900 con cupos v2 y `apps/web/src/lib/brand.ts`
+  ya los tiene, junto con la landing local y `/settings/billing` sin override. La
+  API de producción ya devuelve esos importes y la demo tiene `price_snapshot`
+  59.900; la **landing de producción sigue con 19.900/39.900/64.900** y la base
+  conserva `max_users` 1/5/20 y `ai_monthly_tokens`. La secuencia
+  `ad1d19f0512b` + `f3a7c1d9e5b2` **no se aplicó en Neon**. No cotizar por la
+  landing ni prometer los cupos v2. Preflight en
   [`GO_TO_MARKET/PRICING_MIGRATION_PREFLIGHT.md`](GO_TO_MARKET/PRICING_MIGRATION_PREFLIGHT.md).
 - **Migración de producción sin autorización.** Existe `DATABASE_URL_SYNC` en
   el `.env` local, pero no hay autorización para migrar producción y su valor
@@ -28,11 +68,11 @@ Ningún ítem de esta sección está resuelto.
   activación en `apps/web/src/lib/brand.ts`. **No publicarlo** hasta probar
   recepción y respuesta. La FAQ está embebida en la landing; no hay `/faq`.
   Propuesta en [`SUPPORT_POLICY_DRAFT.md`](SUPPORT_POLICY_DRAFT.md).
-- **Backups sin evidencia (bloqueante).** El workflow diario usa
-  `NEON_DATABASE_URL`, pero no hay evidencia de que el secreto esté configurado,
-  de un artifact real ni de una restauración. `BACKUP_RESTORE.md` declara
-  “Última restauración probada: ninguna”. **No prometer continuidad ni
-  recuperación.**
+- **Backups: local OK, Neon sin evidencia (bloqueante).** El ensayo local de
+  restore pasó con datos ficticios (ver “Cierre local 2026-11-28”). El workflow
+  diario sigue usando `NEON_DATABASE_URL`, pero no hay evidencia de que el
+  secreto esté configurado, de un artifact real ni de una restauración de
+  producción. **No prometer continuidad ni recuperación.**
 - **Onboarding no probado con un tenant real.** Registro, onboarding de cuatro
   pasos e importador están implementados y testeados, pero **no se creó un
   tenant real de prueba en producción**. El único tenant conocido es

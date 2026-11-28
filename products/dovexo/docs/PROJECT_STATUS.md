@@ -1,19 +1,82 @@
 # Estado del proyecto
 
 **Última actualización:** 2026-11-28
-**Fase:** preventa / customer discovery activa (GO_TO_MARKET) + precios de
-lanzamiento v2 con cupos separados de oficina y técnicos (ADR-027) + exportación
-CSV por tenant (ADR-028) + **paquete de readiness comercial (2026-11-28)**, que
-deja explícitos los bloqueos de precios, legal, soporte y backups antes de
-aceptar clientes reales. La landing v7 “secciones por rol, sello y sistema
-compartido” está verificada y
-**desplegada en producción desde el 2026-11-24** (10 secciones, hero sin recorte
-ni tope de 1600 px, panel denso, sello integrado, migración con preview,
-secciones de oficina/técnico/cliente/control y tokens nuevos en dashboard,
-portal, PWA y Expo). Base técnica:
+**Fase:** preventa / customer discovery activa (GO_TO_MARKET) + precios oficiales
+29.900/59.900/99.900 con cupos v2 (ADR-029, **solo en código local**) +
+exportación CSV por tenant (ADR-028) + paquete de readiness comercial, con
+**ensayo local de backup/restore y recorrido E2E local completos**. La landing de
+producción sigue con los precios anteriores y la base de Neon conserva los cupos
+viejos: **no se migró ni se desplegó nada el 2026-11-28**. Base técnica:
 Hito 2 completo + PWA, app móvil Android DOVEXO, portal del cliente, dashboard
 operativo, automatizaciones, IA con Groq, suscripciones, panel global, WhatsApp,
 importador CSV/XLSX, exportación CSV, onboarding y reset de demo (pilot-ready).
+La landing v7 “secciones por rol, sello y sistema compartido” sigue desplegada en
+producción desde el 2026-11-24, con los precios anteriores.
+
+## Sesión 2026-11-28 — precios oficiales locales, backup y E2E local
+
+Resumen de lo verificado, separando **local** de **producción**. Nada de esta
+sesión se aplicó en Neon ni se desplegó.
+
+### Precios oficiales y migraciones
+
+- **Precios oficiales aprobados:** Starter **29.900**, Professional **59.900** y
+  Business **99.900** ARS/mes (ADR-029, que supera a ADR-027 **solo en precios**).
+- **Cupos v2 sin cambios** (ADR-027): oficina/técnicos/órdenes nuevas por mes de
+  **1/1/100**, **3/5/1.000** y **5/20/10.000**. La IA está incluida, sin tokens
+  ni cuota comercial por plan.
+- **Código local:** `apps/web/src/lib/brand.ts`, la landing y `/settings/billing`
+  muestran 29.900/59.900/99.900; se retiró el override de display de facturación.
+- **Migraciones:** `ad1d19f0512b` y `f3a7c1d9e5b2` (`align_official_plan_pricing`)
+  se aplican **en una sola secuencia**; la segunda corrige los importes que la
+  primera había dejado en 19.900/39.900/64.900 y fija el snapshot demo en
+  Professional 59.900. Tres tests en
+  `apps/api/tests/test_migration_plan_pricing.py`.
+- **Estado de producción, verificado por operación previa:** `GET /api/v1/plans`
+  devuelve **29.900/59.900/99.900** y la suscripción demo tiene `price_snapshot`
+  **59.900**; la **landing de producción** sigue con **19.900/39.900/64.900** y la
+  **base de producción** conserva `max_users` 1/5/20 y `ai_monthly_tokens`. **No
+  se re-consultó producción en esta sesión.**
+- **Tests:** backend **235**, frontend **326** y build de **33 rutas**, según la
+  sesión de implementación.
+- **No se aplicó ninguna migración en Neon y no se desplegó.** La secuencia queda
+  pendiente de backup real, restore en staging y autorización.
+
+### Backup y restore
+
+- `scripts/backup-restore-rehearsal.ps1` se ejecutó en local con PostgreSQL
+  portable y datos ficticios: **PASS**, 32/32 tablas con conteos iguales, 56 FKs y
+  0 no validadas, dump de **97.667 bytes**, SHA-256
+  `ae93330a033d1a9958d2e0188959a248c45af3e57f79422bac315dde7e3fd837`, 240
+  entradas en `pg_restore --list` y `health/ready` 200. `scripts/verify-restore.ps1`
+  también pasó. Reporte en
+  `.local/backups/rehearsal/20261128_181117/report.md` (no versionado).
+- **Neon sigue sin verificar:** falta el secreto `NEON_DATABASE_URL` en GitHub
+  (conexión directa sin `-pooler`, `sslmode=require`) y un staging independiente.
+  No hay backup real de Neon ni restauración de producción. El P0 de backup **no
+  está cerrado**.
+- Runbook: [`BACKUP_STAGING_RUNBOOK.md`](BACKUP_STAGING_RUNBOOK.md).
+
+### Onboarding y E2E local
+
+- Recorrido completo en local (base `saas_gestion_e2e`, API 8000, web 3000):
+  registro 201, onboarding 4/4, importación de 3 clientes (preview y commit 200),
+  solicitud → orden `WO-2026-0001` → técnico asignado → turno 201, PWA del técnico
+  (iniciar, material, nota, foto, finalizar), presupuesto `QT-2026-0001` por
+  54.450, envío y aprobación pública 200, pago 201, portal generado y usado, y
+  solicitud nueva 201 visible para el dueño. Plan local en Professional 59.900 sin
+  cobro.
+- **G-01 (invitación de equipo) corregido y verificado en navegador:** aceptación
+  de `viewer.e2e.dovexo@example.com` 200, sesión en `/orders`, recarga persistente
+  y cookie refresh `HttpOnly`.
+- **Gaps abiertos:** G-02 email y links manuales (P1), G-03 orden “Programada” sin
+  turno (P2), G-04 solicitud que sigue “En curso” tras finalizar la orden (P2),
+  G-05 onboarding con “Mi Empresa” por defecto (P2) y G-06 etiqueta de técnico
+  (P3).
+- Detalle completo en
+  [`GO_TO_MARKET/PILOT_E2E_LOCAL_2026-11-28.md`](GO_TO_MARKET/PILOT_E2E_LOCAL_2026-11-28.md).
+- **No se probó** email real, producción, Neon, backup dentro del E2E, APK,
+  aislamiento entre tenants ni carga.
 
 ## Resumen
 
@@ -45,7 +108,12 @@ Se preparó el paquete de readiness para revisión del fundador en `docs/` y
 - `COMMERCIAL_READINESS_2026-11-28.md` — diagnóstico por estado, checklist P0/P1,
   responsables y evidencia.
 - `PILOT_ONBOARDING.md` — proceso de 12 pasos para un piloto.
-- `PRICING_MIGRATION_PREFLIGHT.md` — preflight de la migración de precios.
+- `PRICING_MIGRATION_PREFLIGHT.md` — preflight de la migración de precios; debe
+  actualizarse a la secuencia de dos revisiones de ADR-029.
+- `PILOT_E2E_LOCAL_2026-11-28.md` — recorrido E2E local y gaps abiertos.
+- `SALES_PROCESS_2026-11-28.md`, `ACTIVATION_CHECKLIST.md`,
+  `MANUAL_PAYMENT_PROCEDURE.md`, `DEMO_MATERIAL.md` e `INCIDENT_PROCESS.md` —
+  operación comercial, activación, cobro manual, demo e incidentes.
 - `LEGAL_COUNSEL_BRIEF.md` — preguntas para el abogado.
 - `PILOT_AGREEMENT_DRAFT.md` — borrador de acuerdo de piloto.
 - `docs/SUPPORT_POLICY_DRAFT.md` — política de soporte propuesta.
@@ -56,18 +124,20 @@ Se preparó el paquete de readiness para revisión del fundador en `docs/` y
 |---|---|
 | Producción web/API y demo | **VERIFICADO** (200; landing y panel operativos) |
 | Exportación CSV | **VERIFICADO** en producción (2026-11-27) |
-| Precios | **BLOQUEADO**: landing 19.900/39.900/64.900; `/api/v1/plans` 29.900/59.900/99.900; `/subscription` demo Professional 59.900; `ad1d19f0512b` no aplicada |
+| Precios | **EN CURSO**: precios oficiales 29.900/59.900/99.900 en código local con cupos v2 y billing sin override. `/api/v1/plans` de producción ya devuelve esos importes y la demo tiene `price_snapshot` 59.900, pero la landing de producción sigue con 19.900/39.900/64.900 y la base conserva cupos viejos y `ai_monthly_tokens`. `ad1d19f0512b` + `f3a7c1d9e5b2` no aplicadas ni desplegadas |
 | Legal | **BLOQUEADO**: `/privacy` y `/terms` online con “Borrador a revisar por asesor legal”; sin región ni retención definitivas |
 | Soporte | **BLOQUEADO**: `hola@arvokta.com` pendiente de activación; no hay buzón verificado ni canal formal; la FAQ está en la landing, no hay `/faq` |
-| Backups | **BLOQUEADO**: el workflow diario usa `NEON_DATABASE_URL`, pero no hay evidencia de secreto configurado, backup exitoso ni restauración |
-| Onboarding | **DOCUMENTADO**: registro, onboarding de 4 pasos e importador implementados; **no se creó un tenant real de prueba en producción** |
+| Backups | **EN CURSO**: ensayo local PASS con PostgreSQL portable (32/32 tablas, 56 FKs, SHA-256 registrado); el workflow diario usa `NEON_DATABASE_URL`, pero no hay secreto configurado, artifact real de Neon ni restauración en staging |
+| Onboarding | **VERIFICADO EN LOCAL**: registro, onboarding de 4 pasos, importador, orden, presupuesto, pago y portal recorridos sobre `saas_gestion_e2e`; **no se creó un tenant real de prueba en producción** |
 | Cobro | **PENDIENTE**: sin Mercado Pago, sin cobro automático y sin facturación de suscripciones |
 | Pilotos | **PENDIENTE**: 21 prospectos y 0 entrevistas; 0 clientes pagos |
 | Eliminación de datos | **PENDIENTE**: la exportación CSV no cubre el borrado del tenant |
 
 Existe `DATABASE_URL_SYNC` en el `.env` local, pero **no hay autorización para
-migrar producción** y su valor no se leyó ni se imprimió. Tampoco hay que
-publicar canales de soporte inexistentes ni afirmar cumplimiento legal.
+migrar producción** y su valor no se leyó ni se imprimió. La secuencia
+`ad1d19f0512b` → `f3a7c1d9e5b2` queda pendiente de backup real y restore en
+staging. Tampoco hay que publicar canales de soporte inexistentes ni afirmar
+cumplimiento legal.
 
 **Conclusión:** se puede seguir con demos y entrevistas. No se debe aceptar un
 cliente pago ni cargar datos reales de terceros hasta cerrar los P0 de
@@ -125,6 +195,11 @@ dos tenants. No se probaron contra producción.
 
 ## Precios de lanzamiento v2 y cupos separados (2026-11-24)
 
+**Nota 2026-11-28:** los **importes** de esta sección (19.900/39.900/64.900)
+quedaron superados por ADR-029; los **cupos v2** de oficina/técnicos/órdenes y la
+IA sin tokens siguen vigentes. Ver "Sesión 2026-11-28" y
+[`DECISIONS.md`](DECISIONS.md) ADR-029.
+
 Implementado en código y verificado localmente. Documentado en ADR-027,
 `CHANGELOG.md`, `GO_TO_MARKET/PLANES_EXPLICADOS.md` y
 `GO_TO_MARKET/PRICING_VALIDATION.md` §1.
@@ -156,12 +231,13 @@ Implementado en código y verificado localmente. Documentado en ADR-027,
   producción. La landing muestra 19.900/39.900/64.900; el dashboard usa ancho
   completo; `/settings/billing` muestra el catálogo nuevo con un override de
   display porque la base de Neon sigue con los valores viejos.
-- **Migración de planes:** `ad1d19f0512b` (`update_plan_pricing_and_demo_snapshot`)
-  carga estos valores en `plans`, quita `ai_monthly_tokens` de los límites y
-  actualiza el snapshot de precio del tenant demo a Professional, con
-  `downgrade` completo. **No consta aplicada en Neon**; hasta aplicarla,
-  producción sigue mostrando los precios viejos en `/api/v1/plans` y
-  `/settings/billing`.
+- **Migración de planes (histórica):** `ad1d19f0512b`
+  (`update_plan_pricing_and_demo_snapshot`) carga estos valores en `plans`, quita
+  `ai_monthly_tokens` de los límites y actualiza el snapshot de precio del tenant
+  demo a Professional, con `downgrade` completo. **No se aplicó en Neon.** ADR-029
+  la reemplaza por la secuencia `ad1d19f0512b` + `f3a7c1d9e5b2`: la segunda vuelve
+  a los importes oficiales 29.900/59.900/99.900. Los **cupos v2** de esta
+  migración siguen vigentes.
 - **Cobro automático:** pendiente. Cambiar de plan sigue siendo un cambio de
   `plan_id` y `price_snapshot`, sin pasarela ni facturación.
 
@@ -178,9 +254,11 @@ Frontend lint 0 errores (4 warnings preexistentes); typecheck OK;
 **Verificado en producción (2026-11-24):** landing con 19.900/39.900/64.900 y
 sin los precios viejos; `/settings/billing` con 1/3/5 usuarios de oficina,
 1/5/20 técnicos y 100/1.000/10.000 órdenes; dashboard sin overflow a 1536 y 1920
-px; API desplegada. **Pendiente:** aplicar `ad1d19f0512b` en Neon (la API
-`/api/v1/plans` y `/api/v1/subscription` siguen con 29.900/59.900/99.900),
-quitar el override de facturación cuando esté aplicada y cobro real.
+px; API desplegada. **Pendiente al 2026-11-28:** la landing de producción sigue
+con 19.900/39.900/64.900 y la base conserva los cupos 1/5/20 y
+`ai_monthly_tokens`; la API ya devuelve 29.900/59.900/99.900. La secuencia vigente
+es `ad1d19f0512b` + `f3a7c1d9e5b2` (ADR-029), sin aplicar en Neon, y el override
+de facturación ya se retiró en el código local.
 
 ## Landing v7 — secciones por rol y sistema compartido (2026-11-23)
 
@@ -491,8 +569,19 @@ cuando cambie la UI del panel.
   - Cada descarga registra `export_downloaded` en `audit_logs`.
   - Web en `/settings/export` con cuatro tarjetas; `Content-Disposition` expuesto
     por CORS para leer el nombre del archivo.
+- [x] Migración `f3a7c1d9e5b2` (`align_official_plan_pricing`, 2026-11-28):
+  alinea los precios oficiales 29.900/59.900/99.900 y el `price_snapshot` demo en
+  Professional 59.900, con `downgrade`. Se aplica **después** de
+  `ad1d19f0512b` y no reemplaza los cupos v2 de ADR-027. Verificada localmente
+  (upgrade, downgrade y coherencia) con 3 tests en
+  `apps/api/tests/test_migration_plan_pricing.py`. **No aplicada en Neon.**
+- [x] Ensayo local de backup/restore (`scripts/backup-restore-rehearsal.ps1` y
+  `scripts/verify-restore.ps1`) con PostgreSQL portable y datos ficticios,
+  documentado en [`BACKUP_STAGING_RUNBOOK.md`](BACKUP_STAGING_RUNBOOK.md). **No es
+  un backup de Neon.**
 - [x] 179 pruebas pytest al cierre del bloque 2026-11-11. La cifra vigente es
-  232 (2026-11-27, con la exportación CSV; ver "Exportación CSV").
+  235 (2026-11-28, con la migración de precios y sus tres tests; 232 al
+  2026-11-27 con la exportación CSV).
 
 ### Frontend
 
@@ -540,11 +629,15 @@ cuando cambie la UI del panel.
 - [x] Onboarding en `/onboarding`: asistente de cuatro pasos (empresa, servicios
   y horarios, equipo, primeros datos) con progreso guardado y reanudable.
 - [x] Checklist de inicio en el dashboard (`OnboardingChecklist`).
-- [x] Vitest con 317 pruebas al 2026-11-27 (284 al 2026-11-24; 281 al 2026-11-18;
-  210 al cierre del bloque 2026-11-11).
+- [x] Vitest con 326 pruebas al 2026-11-28 (317 al 2026-11-27; 284 al 2026-11-24;
+  281 al 2026-11-18; 210 al cierre del bloque 2026-11-11).
 - [x] Exportación CSV en `/settings/export`: cuatro tarjetas (clientes, órdenes,
   presupuestos y pagos), descarga con el nombre que fija el backend y estados de
   error y carga.
+- [x] Precios oficiales 29.900/59.900/99.900 en la landing local y en
+  `/settings/billing`, con el override de display de facturación retirado
+  (2026-11-28). **La landing de producción sigue con los valores anteriores: no
+  se desplegó.**
 
 ### App móvil
 
@@ -894,14 +987,20 @@ Free de Neon y el plan Hobby de Vercel tienen límites de uso y cold starts.
   `hola@arvokta.com` figura como pendiente en `brand.ts` y no hay evidencia de
   buzón activo (`docs/SUPPORT_POLICY_DRAFT.md`).
 - [ ] Crear un tenant real de prueba en producción y recorrer el onboarding de
-  cuatro pasos con acompañamiento (`docs/GO_TO_MARKET/PILOT_ONBOARDING.md`). No
-  se ejecutó todavía.
+  cuatro pasos con acompañamiento (`docs/GO_TO_MARKET/PILOT_ONBOARDING.md`). El
+  recorrido completo ya se verificó en local; en producción no se ejecutó todavía.
+- [ ] Cerrar los gaps del E2E local (ver
+  `docs/GO_TO_MARKET/PILOT_E2E_LOCAL_2026-11-28.md`): G-02 email y links manuales
+  (P1); G-03 orden “Programada” sin turno, G-04 solicitud que sigue “En curso” tras
+  finalizar la orden y G-05 onboarding con “Mi Empresa” por defecto (P2); G-06
+  etiqueta de técnico (P3). G-01 quedó corregido y verificado en navegador.
 - [ ] Implementar la eliminación de datos de un tenant. La exportación CSV ya
   está; el borrado no.
-- [ ] Aplicar la migración de planes v2 en Neon, verificar `/api/v1/plans` y
-  `/api/v1/subscription`, y quitar el override de display de `/settings/billing`
-  (hoy la API sigue con 29.900/59.900/99.900; la landing y el panel muestran los
-  valores nuevos; ver ADR-027).
+- [ ] Aplicar `ad1d19f0512b` + `f3a7c1d9e5b2` en Neon **en una sola secuencia**,
+  verificar `/api/v1/plans` con los cupos v2 y sin tokens, y desplegar la landing
+  y `/settings/billing` sin override. Hoy la API de producción ya devuelve
+  29.900/59.900/99.900 y la demo 59.900, pero la landing de producción sigue con
+  19.900/39.900/64.900 y la base conserva los cupos viejos (ADR-029).
 - [x] Desplegar la landing v7 y el dashboard a Vercel (hecho el 2026-11-24).
   QA visual de precios y ancho del dashboard en 1536/1920; falta el recorrido
   completo de 1440/1024/1124/390/360, sello, oficina/técnico/cliente, pinned,
@@ -930,8 +1029,10 @@ Free de Neon y el plan Hobby de Vercel tienen límites de uso y cold starts.
 - [ ] Recordatorios automáticos programados (cron/worker).
 - [ ] Modo de solo lectura de la demo o reset programado (el reset manual ya existe).
 - [ ] Prueba E2E en navegador del importador, el onboarding y el reset contra Vercel + Neon.
-- [ ] Configurar `NEON_DATABASE_URL` en GitHub y verificar un backup real con
-  restauración (hoy no hay ningún backup; ver "Verificación de la auditoría externa").
+- [ ] Configurar `NEON_DATABASE_URL` en GitHub y verificar un backup real de Neon
+  con restauración en staging. El ensayo local con PostgreSQL portable y datos
+  ficticios ya pasó (ver "Sesión 2026-11-28" y `BACKUP_STAGING_RUNBOOK.md`), pero
+  no hay artifact de producción.
 - [ ] Comprar dominio (investigación en `docs/GO_TO_MARKET/BRAND_DOMAIN_RESEARCH.md`),
   configurar Resend y política de privacidad.
 - [ ] Configurar `WHATSAPP_APP_SECRET` en Vercel (API, Production). Sin él, el
@@ -945,19 +1046,23 @@ Free de Neon y el plan Hobby de Vercel tienen límites de uso y cold starts.
 ## Próximo paso concreto
 
 Antes de ejecutar, revisar `docs/GO_TO_MARKET/COMMERCIAL_READINESS_2026-11-28.md`
-y decidir las autorizaciones pendientes (migración de precios, backup previo,
+y decidir las autorizaciones pendientes (backup previo, migración de precios,
 canal de soporte y revisión legal).
 
-1. Autorizar y enviar los primeros mensajes (El Mejor Clima, TOTALAIR, UBE) y
-   coordinar las primeras entrevistas. Textos listos para copiar/pegar en
-   `docs/GO_TO_MARKET/OUTREACH_READY_2026-11-19.md`.
-2. Probar el APK `mobile-apk-6` en un dispositivo Android real y corregir lo que
+1. Configurar `NEON_DATABASE_URL` en GitHub (conexión directa, `sslmode=require`),
+   correr el backup real y restaurarlo en un staging independiente según
+   `BACKUP_STAGING_RUNBOOK.md`.
+2. Con esa evidencia, aplicar `ad1d19f0512b` + `f3a7c1d9e5b2` en una sola secuencia,
+   verificar `/api/v1/plans`, `/api/v1/subscription` y `/settings/billing`, y
+   desplegar la landing con los precios oficiales.
+3. Revisar y aprobar la shortlist de 11 del Sales Agent, definir la base de
+   contacto lícita y luego coordinar las primeras entrevistas. `P-002` sigue sin
+   resultado documentado.
+4. Probar el APK `mobile-apk-6` en un dispositivo Android real y corregir lo que
    falle. Ya incluye el cliente de refresh corregido.
-3. Configurar `NEON_DATABASE_URL` en GitHub y verificar un backup real con
-   restauración.
-4. Registrar `dovexo.com.ar` (libre según RDAP 2026-11-15), verificarlo en Resend
-   y configurar `EMAIL_FROM`.
-5. Subir el AAB firmado a Google Play Console y crear la prueba interna.
+5. Registrar `dovexo.com.ar` (libre según RDAP 2026-11-15), verificarlo en Resend
+   y configurar `EMAIL_FROM` para cerrar G-02.
+6. Subir el AAB firmado a Google Play Console y crear la prueba interna.
 
 ## Limitaciones conocidas
 
@@ -975,10 +1080,12 @@ canal de soporte y revisión legal).
 - La suscripción se crea en modo `trialing` de 14 días, pero todavía no se cobra.
   El cobro automático, el prorrateo y la facturación de los planes siguen
   pendientes (ADR-027).
-- Los precios y cupos v2 están en `apps/web/src/lib/brand.ts` y en la migración
-  `ad1d19f0512b`, pero **no consta que la migración esté aplicada en Neon**:
-  hasta aplicarla, la base y la landing no coinciden. Dos fuentes de verdad hasta
-  ese momento.
+- Los precios oficiales 29.900/59.900/99.900 están en `apps/web/src/lib/brand.ts`
+  y en la migración `f3a7c1d9e5b2`, que se aplica después de `ad1d19f0512b`. La
+  API de producción ya devuelve esos importes y la demo tiene `price_snapshot`
+  59.900, pero la landing de producción sigue con 19.900/39.900/64.900 y la base
+  conserva los cupos viejos (`max_users` 1/5/20) y `ai_monthly_tokens`. **No se
+  aplicó nada en Neon ni se desplegó:** hasta entonces hay dos fuentes de verdad.
 - Los cold starts de Vercel pueden agregar latencia a la primera request.
 - Falta RLS, 2FA y recuperación de contraseña con email.
 - El APK `mobile-apk-6` usa firma de debug; el AAB firmado con release existe
@@ -1006,11 +1113,19 @@ canal de soporte y revisión legal).
   Hito 9).
 - Los `import_jobs` guardan datos personales en `rows_json` y no tienen política de
   retención automática ni endpoint de borrado. Solo se eliminan con el reset de la demo.
-- Las pruebas de dispositivo (Android físico) y la prueba E2E del bloque siguen
-  pendientes.
+- Las pruebas de dispositivo (Android físico) siguen pendientes. El recorrido E2E
+  se verificó en local, no contra producción.
+- El ensayo de backup/restore es local y con datos ficticios: no prueba el canal
+  de Neon ni una restauración de producción.
 - **No se creó un tenant real de prueba en producción.** El único tenant
-  conocido es `servicios-demo`; el registro, el onboarding y el importador
-  están implementados pero no se probaron con un cliente real.
+  conocido es `servicios-demo`; el registro, el onboarding y el importador se
+  recorrieron completos en local sobre `saas_gestion_e2e`, pero no con un cliente
+  real.
+- **Email y links siguen manuales (G-02).** El proveedor es `console`; invitación
+  y acceso al portal se copian a mano. No prometer entrega por correo.
+- **Gaps del E2E local abiertos:** G-03 orden “Programada” sin turno, G-04
+  solicitud que sigue “En curso” tras finalizar la orden, G-05 onboarding con “Mi
+  Empresa” por defecto y G-06 etiqueta de técnico. G-01 quedó corregido.
 - **No hay canal de soporte formal ni buzón verificado.** `hola@arvokta.com`
   figura como pendiente en `brand.ts`; no publicarlo como operativo.
 - **No hay eliminación de datos de un tenant.** La exportación CSV está

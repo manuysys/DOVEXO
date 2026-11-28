@@ -1,9 +1,11 @@
 # Estado de ARVOKTA
 
 **Última actualización:** 2026-11-28
-**Fase:** DOVEXO operativo en producción y en preparación comercial; Sales Agent
-funcional en local con campañas ICP completas y target list lista, sin contacto
-ejecutado; NEXVIO en Fase 0/1 local, en un repositorio independiente.
+**Fase:** DOVEXO operativo en producción y en preparación comercial, con precios
+oficiales y ensayo de backup/restore ya resueltos **en local pero no en
+producción**; Sales Agent funcional en local con campañas ICP completas, target
+list y shortlist de 11 empresas (7 capa A + 4 capa B), sin contacto ejecutado;
+NEXVIO en Fase 0/1 local, en un repositorio independiente.
 **Auditoría vigente:** [`COMPANY_AUDIT_2026-11-28.md`](COMPANY_AUDIT_2026-11-28.md)
 **Backlog ejecutable:** [`BACKLOG.md`](BACKLOG.md)
 
@@ -11,14 +13,37 @@ ejecutado; NEXVIO en Fase 0/1 local, en un repositorio independiente.
 
 | Producto | Estado | Puede mostrar/demostrar | Puede aceptar un cliente pago |
 |---|---|---|---|
-| **DOVEXO** | Producción | Sí: web, API, demo, registro, onboarding e importador | **No** hasta cerrar precios, legal, soporte, backups, alta real y acuerdo de piloto |
-| **Sales Agent** | Local, uso interno | Sí: dataset, target list y CRM | No aplica: no se vende |
+| **DOVEXO** | Producción, con precios oficiales solo en local | Sí: web, API, demo, registro, onboarding e importador | **No** hasta aplicar la migración de precios, tener backup real de Neon, legal y soporte, alta real y acuerdo de piloto |
+| **Sales Agent** | Local, uso interno | Sí: dataset, target list, shortlist de 11 y CRM | No aplica: no se vende |
 | **NEXVIO** | Local, repo independiente | Solo local | **No**: sin producción, sin módulos financieros, sin validación |
 
 **Hecho central:** la empresa no tiene evidencia de ingresos recurrentes ni de
 clientes pagos. DOVEXO tiene 21 prospectos investigados, **0 entrevistas
 realizadas** y **0 pilotos firmados**. El problema principal no es de producto:
 es comercial y de envoltorio operativo.
+
+## Sesión 2026-11-28
+
+Lo verificado en esta sesión, separando explícitamente local de producción:
+
+| Área | Hecho verificado | Alcance |
+|---|---|---|
+| Precios | Oficiales **29.900 / 59.900 / 99.900** con cupos v2 (1/1/100, 3/5/1.000, 5/20/10.000) e IA sin tokens por plan. Landing y `/settings/billing` locales alineados; override de billing retirado | **Solo local**: no se migró Neon ni se desplegó |
+| Migraciones | `ad1d19f0512b` + `f3a7c1d9e5b2`, en una sola secuencia; 3 tests de migración en `test_migration_plan_pricing.py` | Código local; **no aplicadas en Neon** |
+| Tests | Backend **235**; frontend **326** con build de **33 rutas** | Local, tomado de la sesión de implementación |
+| Backup/restore | Ensayo `scripts/backup-restore-rehearsal.ps1` PASS: 32/32 tablas con conteos iguales, 56 FKs, 0 no validadas, dump de 97.667 bytes, SHA-256 `ae93330a033d1a9958d2e0188959a248c45af3e57f79422bac315dde7e3fd837`, 240 entradas TOC, `health/ready` 200. `verify-restore.ps1` también pasó | PostgreSQL portable con datos ficticios; **no es un backup de Neon** |
+| Onboarding/E2E | Registro 201, onboarding 4/4, importación de 3 clientes, solicitud → orden → turno, PWA del técnico, presupuesto 54.450, aprobación pública, pago, portal y solicitud nueva. G-01 (invitación) corregido y verificado en navegador | **Solo local**, base `saas_gestion_e2e`; no producción |
+| Sales Agent | Target de **70 candidatas = 70 empresas = 70 leads**; **71 leads** en total por un lead extra fuera de target; 38 jobs de enriquecimiento de target (30 `completed` / 8 `failed`), 29 empresas enriquecidas; **shortlist local de 11** (7 capa A + 4 capa B) | Local; **sin envíos** y sin verificación telefónica |
+
+Consecuencia operativa: hay que separar **precios** de **cupos**. En producción,
+`GET /api/v1/plans` ya devuelve 29.900 / 59.900 / 99.900 y la suscripción demo
+tiene `price_snapshot` 59.900, pero la **landing de producción** sigue con
+19.900 / 39.900 / 64.900 y la **base de producción** conserva los cupos viejos
+(`max_users` 1/5/20) y `ai_monthly_tokens`. En local, la landing, el panel y la
+migración `f3a7c1d9e5b2` ya usan los valores oficiales. Nada de eso se aplicó en
+Neon ni se desplegó: falta backup real, restore en staging y autorización
+escrita. Ver ADR-006 en [`DECISIONS.md`](DECISIONS.md) y ADR-029 en
+[`products/dovexo/docs/DECISIONS.md`](../products/dovexo/docs/DECISIONS.md).
 
 ## DOVEXO
 
@@ -37,31 +62,43 @@ desplegado en Vercel y Neon. El estado técnico detallado vive en
 - La exportación CSV de clientes, órdenes, presupuestos y pagos está cerrada y
   verificada en producción el 2026-11-27.
 - Registro, onboarding de cuatro pasos e importador CSV/XLSX están implementados
-  en código y cubiertos por tests.
-- La landing muestra 19.900 / 39.900 / 64.900.
+  en código y cubiertos por tests, y el recorrido completo de punta a punta se
+  verificó **en local** sobre `saas_gestion_e2e` (ver
+  [`PILOT_E2E_LOCAL_2026-11-28.md`](../products/dovexo/docs/GO_TO_MARKET/PILOT_E2E_LOCAL_2026-11-28.md)).
+- La landing de **producción** sigue con 19.900 / 39.900 / 64.900. En **local**,
+  la landing y `/settings/billing` ya muestran 29.900 / 59.900 / 99.900 con los
+  cupos v2 y sin override de display.
+- El ensayo local de backup/restore con PostgreSQL portable pasó (32/32 tablas,
+  56 FKs validadas, dump de 97.667 bytes, SHA-256 registrado). No es un backup de
+  Neon.
 - `/privacy` y `/terms` están online.
 
 ### Bloqueos para aceptar un cliente pago
 
-1. **Precios divergentes:** la API devuelve 29.900 / 59.900 / 99.900 y la
-   suscripción demo tiene `price_snapshot` 59.900. La migración
-   `ad1d19f0512b` existe pero **no está aplicada en Neon**. `/settings/billing`
-   tiene un puente de display que oculta la diferencia.
+1. **Precios y cupos desalineados entre producción y local:** la API de
+   producción ya devuelve 29.900 / 59.900 / 99.900 y la demo tiene `price_snapshot`
+   59.900, pero la landing de producción sigue con 19.900 / 39.900 / 64.900 y la
+   base conserva los cupos viejos y `ai_monthly_tokens`. El código local ya tiene
+   la landing, el panel sin override y las migraciones `ad1d19f0512b` +
+   `f3a7c1d9e5b2`, **sin aplicar en Neon y sin desplegar**.
 2. **Legal en borrador:** `/privacy` y `/terms` muestran “Borrador a revisar por
    asesor legal”; faltan razón social, región, retención, eliminación y
    jurisdicción.
 3. **Soporte inexistente:** la FAQ dice que no hay canal formal ni tiempos;
    `hola@arvokta.com` no tiene evidencia de buzón activo.
-4. **Backups sin restore:** el workflow diario existe, pero
-   `BACKUP_RESTORE.md` declara “Última restauración probada: Ninguna” y no hay
-   evidencia de un backup real.
-5. **Alta real no probada:** nunca se creó un tenant real de prueba en
-   producción para recorrer registro, onboarding, importación, equipo,
-   presupuesto, orden, pago y exportación.
+4. **Backups sin backup real:** el ensayo local de restauración pasó, pero falta
+   el secreto `NEON_DATABASE_URL` en GitHub, un artifact real de Neon y un restore
+   en staging independiente. `BACKUP_RESTORE.md` sigue sin una restauración de
+   producción probada.
+5. **Alta real no probada:** el recorrido completo se verificó en local, pero
+   nunca se creó un tenant real de prueba en producción para repetirlo con
+   registro, onboarding, importación, equipo, presupuesto, orden, pago y
+   exportación.
 6. **Sin eliminación de datos de tenant:** la exportación CSV no cubre el
    derecho de eliminación.
 7. **Sin acuerdo de piloto ni cobro definido:** la suscripción nace `trialing` y
-   no hay cobro automático ni circuito manual documentado.
+   no hay cobro automático; el circuito manual está documentado
+   (`GO_TO_MARKET/MANUAL_PAYMENT_PROCEDURE.md`) pero no ejecutado.
 
 **Regla:** no cobrar ni cargar datos reales de terceros hasta cerrar los P0 de
 DOVEXO del [`BACKLOG.md`](BACKLOG.md). Se puede seguir haciendo demos y
@@ -69,12 +106,18 @@ entrevistas.
 
 ### Pendientes técnicos relevantes
 
-- Aplicar `ad1d19f0512b` con backup previo y retirar el puente de display.
-- Activar dominio, Resend y recuperación de contraseña con email.
+- Configurar `NEON_DATABASE_URL` y ejecutar un backup real con restore en
+  staging; luego aplicar `ad1d19f0512b` + `f3a7c1d9e5b2` en una sola secuencia y
+  desplegar el código sin override.
+- Activar dominio, Resend y recuperación de contraseña con email; hoy los enlaces
+  de invitación y portal se copian a mano (gap G-02 del E2E local).
 - Configurar WhatsApp/Meta y Mercado Pago cuando exista decisión comercial.
 - Probar el APK/AAB en Android real y publicar en Play.
 - Migrar fotos de `BYTEA` a S3/R2; evaluar RLS y 2FA.
 - Crear staging y monitoreo de errores/uptime.
+- Cerrar los gaps P2/P3 del E2E local: orden “Programada” sin turno, solicitud que
+  sigue “En curso” tras finalizar la orden, onboarding con “Mi Empresa” por
+  defecto y etiqueta de técnico.
 
 ### Documentos de readiness comercial
 
@@ -86,16 +129,29 @@ El paquete de preparación comercial de DOVEXO quedó documentado en:
   — alta de un piloto.
 - [`PRICING_MIGRATION_PREFLIGHT.md`](../products/dovexo/docs/GO_TO_MARKET/PRICING_MIGRATION_PREFLIGHT.md)
   — preflight de la migración de precios.
+- [`PILOT_E2E_LOCAL_2026-11-28.md`](../products/dovexo/docs/GO_TO_MARKET/PILOT_E2E_LOCAL_2026-11-28.md)
+  — recorrido E2E local completo y gaps abiertos.
+- [`INCIDENT_PROCESS.md`](../products/dovexo/docs/GO_TO_MARKET/INCIDENT_PROCESS.md)
+  — procedimiento de incidentes, sin simulacro ejecutado.
+- [`SALES_PROCESS_2026-11-28.md`](../products/dovexo/docs/GO_TO_MARKET/SALES_PROCESS_2026-11-28.md)
+  y [`ACTIVATION_CHECKLIST.md`](../products/dovexo/docs/GO_TO_MARKET/ACTIVATION_CHECKLIST.md)
+  — proceso comercial y checklist de activación.
+- [`MANUAL_PAYMENT_PROCEDURE.md`](../products/dovexo/docs/GO_TO_MARKET/MANUAL_PAYMENT_PROCEDURE.md)
+  — circuito de cobro manual, documentado y no ejecutado.
+- [`DEMO_MATERIAL.md`](../products/dovexo/docs/GO_TO_MARKET/DEMO_MATERIAL.md)
+  — material de demo.
 - [`LEGAL_COUNSEL_BRIEF.md`](../products/dovexo/docs/GO_TO_MARKET/LEGAL_COUNSEL_BRIEF.md)
   — preguntas para el abogado.
 - [`PILOT_AGREEMENT_DRAFT.md`](../products/dovexo/docs/GO_TO_MARKET/PILOT_AGREEMENT_DRAFT.md)
   — borrador de acuerdo de piloto.
 - [`SUPPORT_POLICY_DRAFT.md`](../products/dovexo/docs/SUPPORT_POLICY_DRAFT.md)
   — política de soporte propuesta, **sin aprobar ni publicar**.
+- [`BACKUP_STAGING_RUNBOOK.md`](../products/dovexo/docs/BACKUP_STAGING_RUNBOOK.md)
+  — runbook de backup y restore en staging.
 
 Estos documentos **no cierran** los bloqueos: describen el trabajo pendiente.
-Siguen sin resolverse los precios, el legal, el soporte, los backups y el alta
-real de un tenant.
+Siguen sin resolverse la migración de precios y su deploy, el legal, el soporte,
+el backup real de Neon con restore en staging y el alta real de un tenant.
 
 ## ARVOKTA Sales Agent
 
@@ -114,19 +170,34 @@ DOVEXO como primer producto configurado.
   IDs 5 a 10, con rubros appliance, HVAC, gates, security, electrical e
   industrial.
 - **417 empresas**, **64 con sitio web** y **25 enriquecidas** (estas últimas
-  del lote anterior, no de estas campañas).
-- **70 candidatas DOVEXO contactables** en la target list local.
-- **71 leads:** 69 `new` y 2 `replied`. **68 leads nuevos creados por el CLI**
-  `app.tools.build_dovexo_targets`.
+  del lote anterior, no de estas campañas). Los rubros suman **421 asignaciones
+  sectoriales** porque una empresa puede tener más de un rubro: no son 417 por
+  rubro.
+- **Target list: 70 candidatas = 70 empresas = 70 leads.** En la base hay **71
+  leads**: el extra es el lead 2 (empresa 7, Servis Rosell), `new`, score 43,
+  fuera de la target por no tener contacto ICP. La target son **68 leads nuevos
+  + 2 existentes**; esos 2 (leads 1 y 3) figuran `replied` por mensajes inyectados
+  en la simulación de consola, no por respuestas reales, y hay que normalizarlos.
+  Posibles duplicados en target: 0; teléfonos y dominios duplicados: 0; empresas
+  multi-rubro en target: 0.
+- **Rubros de la target:** HVAC 21, seguridad 12, portones 4, electrodomésticos
+  24 y eléctrico 9 (suma 70).
 - **Scores:** 6 leads con 70 o más, 56 entre 50 y 69 y 9 con menos de 50.
-- **Contactos:** 149 teléfonos, 48 emails y 32 WhatsApp. **114 empresas con
-  teléfono, 40 con email y 22 con WhatsApp.** De WhatsApp, **30 están
-  publicados y 2 verificados manualmente**.
-- **Distribución por rubro:** appliance 84, HVAC 78, gates 43, security 43,
-  electrical 32 e industrial 6. Soporte informático sigue con 135 empresas, pero
-  **ya no domina el total** de 417.
+- **Contactos en la target:** 29 emails, 88 teléfonos y 32 WhatsApp publicados.
+  **Ningún WhatsApp de la campaña está verificado:** los 2 registros que figuraban
+  como `verified` son números fijos, sin `verified_at` y con marcas de la prueba de
+  consola; el resto son datos publicados.
+- **Enriquecimiento de la target:** 38 jobs, **30 `completed` y 8 `failed`**;
+  quedaron **29 empresas de la target enriquecidas**.
+- **Distribución global por rubro:** appliance 84, HVAC 78, gates 43, security
+  43, electrical 32 e industrial 6. Soporte informático sigue con 135 empresas,
+  pero **ya no domina el total** de 417.
 - **15 jobs fallidos históricos**, ajenos a las seis campañas: las seis
   completaron 36/36.
+- **Shortlist local de 11 empresas** (7 capa A + 4 capa B), con detalle en
+  `sales-agent/docs/GO_TO_MARKET/DOVEXO_SHORTLIST_2026-11-28.md`, para revisión
+  humana. No implica aprobación ni contacto. **Prof Instalaciones SRL** fue
+  retirada por tamaño/marca y no forma parte de la lista final.
 - **Backend con 196 tests.** Frontend documentado con 158 tests y build de 22
   rutas. API y worker reiniciados con el código nuevo. WhatsApp sigue en modo
   consola (`configured=false`, `mode=console`): no se envió nada real.
@@ -137,16 +208,26 @@ DOVEXO como primer producto configurado.
 
 - `sales-agent/backend/data/dovexo_targets_2026-11-28.csv`: **70 filas**.
 - `sales-agent/backend/data/dovexo_targets_top20_2026-11-28.csv`: **20 filas**.
-- Ordenadas por score y confianza. Son **contactos publicados, no verificados**;
-  solo 2 WhatsApp están confirmados manualmente.
+- `sales-agent/backend/data/dovexo_shortlist_2026-11-28.csv`: **11 empresas**
+  (7 capa A + 4 capa B) según el informe
+  `sales-agent/docs/GO_TO_MARKET/DOVEXO_SHORTLIST_2026-11-28.md`. El archivo debe
+  quedar sin **Prof Instalaciones SRL**, retirada por tamaño/marca; verificar que
+  no quede esa fila antes de usarlo.
+- Ordenadas por score y confianza. Son **contactos publicados, no verificados**:
+  no hay ningún WhatsApp verificado para la campaña.
 - El top 20 incluye empresas grandes que requieren revisión humana antes de
   cualquier contacto.
 - Los archivos son locales y **no se versionan**. No se envió nada.
 
 ### Pendientes
 
-- Verificar manualmente los contactos de la target list; hoy solo hay 2 WhatsApp
-  verificados.
+- Verificar manualmente los contactos de la shortlist y de la target; hoy no hay
+  ningún WhatsApp verificado y no hubo llamadas ni mensajes.
+- Definir una base de contacto lícita: los 21 prospectos de `PROSPECTS.csv`
+  siguen con `contact_permission=none`.
+- Revisar `P-002`: figura `Contacted` desde 2026-11-23 con próxima acción
+  “Entrevista 2026-11-24 mediodía” y **sin resultado documentado**. No cuenta
+  como entrevista realizada.
 - Cargar credenciales de Meta, aprobar la plantilla de primer contacto, exponer
   el webhook por HTTPS y probar con un número autorizado.
 - Ejecutar el primer lote de 10 a 15 contactos aprobados, medir respuestas y
@@ -180,10 +261,11 @@ del fundador (ver ADR-005 en [`DECISIONS.md`](DECISIONS.md)).
 
 | Bloqueo | Producto | Afecta | Acción necesaria | Responsable |
 |---|---|---|---|---|
-| Autorización para migrar precios en Neon | DOVEXO | Cobro y propuestas | Aprobar migración después del backup | Fundador |
+| Backup real de Neon y restore en staging | DOVEXO | Continuidad y migración de precios | Configurar `NEON_DATABASE_URL` (conexión directa, `sslmode=require`) y correr el workflow con artifact | Fundador / devops |
+| Autorización para migrar precios en Neon | DOVEXO | Cobro y propuestas | Aprobar la secuencia `ad1d19f0512b` + `f3a7c1d9e5b2` después del backup | Fundador |
 | Abogado para privacidad/términos | DOVEXO | Datos de terceros y cobro | Contratar revisión y definir razón social | Fundador |
 | Buzón/ canal de soporte | DOVEXO | Atención al cliente | Activar y monitorear; publicar horarios | Fundador |
-| `NEON_DATABASE_URL` y staging | DOVEXO | Backup y continuidad | Configurar secreto y destino de restore | Fundador / devops |
+| Base de contacto lícita | Sales Agent | Primer lote de contacto | Definir permiso y registro; hoy `contact_permission=none` en los 21 prospectos | Fundador |
 | Credenciales de Meta | DOVEXO / Sales Agent | WhatsApp real | Cuenta, tokens, plantilla y webhook HTTPS | Fundador |
 | Dominio y Resend | DOVEXO | Email transaccional | Registrar dominio y verificar DNS | Fundador |
 | Dispositivo Android y cuenta Play | DOVEXO | Mobile | Probar APK/AAB y publicar prueba interna | Fundador / QA |
@@ -192,15 +274,19 @@ del fundador (ver ADR-005 en [`DECISIONS.md`](DECISIONS.md)).
 
 ## Estado comercial y foco
 
-- **21 prospectos** verificados en `PROSPECTS.csv`.
+- **21 prospectos** verificados en `PROSPECTS.csv`, todos con
+  `contact_permission=none`.
 - **0 entrevistas** realizadas (`INTERVIEW_RESULTS.md`).
+- `P-002` figura `Contacted` desde 2026-11-23 con una entrevista agendada para el
+  2026-11-24 y **sin resultado documentado**: no se cuenta como entrevista
+  realizada ni como interés validado.
 - No constan demos realizadas ni pilotos firmados.
 - **0 clientes pagos** documentados; no se pudo verificar la totalidad de las
   suscripciones de producción por falta de acceso administrativo.
 - DOVEXO tiene producto suficiente para una demo, pero no validación comercial.
-- El Sales Agent tiene **70 candidatas contactables** en la target list y 71
-  leads, pero **no hay prospección real ejecutada**: no se envió ningún mensaje
-  real a terceros.
+- El Sales Agent tiene **70 candidatas contactables**, una **shortlist local de
+  11** (7 capa A + 4 capa B) y 71 leads, pero **no hay prospección real
+  ejecutada**: no se envió ningún mensaje real a terceros.
 
 **Foco 2026-11-28 / 2026-12:** conseguir los primeros clientes de DOVEXO. El
 Sales Agent se usa como infraestructura para entrevistas y pipeline. NEXVIO queda
@@ -208,15 +294,17 @@ en discovery. Ver ADR-005.
 
 ## Prioridades
 
-1. **P0 DOVEXO:** backup/restore, precios, soporte, legal, alta real de tenant,
-   eliminación de datos, acuerdo de piloto, cobro manual, entrevistas/demos y
-   piloto firmado.
-2. **P0 Sales Agent:** verificar contactos, WhatsApp real, primer lote de
-   contacto y medición de respuestas.
+1. **P0 DOVEXO, en este orden:** backup real de Neon → restore en staging →
+   autorización → migraciones de precios `ad1d19f0512b` + `f3a7c1d9e5b2` → deploy
+   y verificación; en paralelo, soporte, legal, alta real de tenant, eliminación
+   de datos, acuerdo de piloto, cobro manual, entrevistas/demos y piloto firmado.
+2. **P0 Sales Agent:** aprobar la shortlist de 11, resolver la base de contacto
+   lícita, verificar contactos, WhatsApp real, primer lote y medición de
+   respuestas.
 3. **P1:** dominio/email, recuperación de contraseña, cobro automático, staging,
-   monitoreo, E2E, mobile, S3, 2FA, FAQ e incidentes; paginación, exportación
-   nacional, métricas, verificación de contactos y fallos históricos; CI y
-   discovery de NEXVIO.
+   monitoreo, E2E automatizado, mobile, S3, 2FA, FAQ e incidentes; paginación,
+   exportación nacional, métricas, verificación de contactos y fallos históricos;
+   CI y discovery de NEXVIO.
 4. **P2:** crecimiento y módulos nuevos, solo después de los P0.
 
 El detalle con criterios de aceptación está en [`BACKLOG.md`](BACKLOG.md).
@@ -254,26 +342,45 @@ El detalle con criterios de aceptación está en [`BACKLOG.md`](BACKLOG.md).
   empresas, 0 duplicados).
 - [x] Campañas ICP por rubro del 2026-11-28: **36/36 search runs**, 417 empresas
   y 64 con web. Target list de 70 candidatas, 71 leads y 68 leads nuevos por
-  CLI. Sin envíos reales.
+  CLI. Shortlist de 11 (7 capa A + 4 capa B). Sin envíos reales.
+- [x] Precios oficiales 29.900/59.900/99.900 con cupos v2 e IA sin tokens,
+  alineados en código local con landing, billing y migración `f3a7c1d9e5b2`
+  (2026-11-28). **No aplicados en Neon ni desplegados.**
+- [x] Ensayo local de backup/restore con PostgreSQL portable y datos ficticios:
+  32/32 tablas, 56 FKs validadas, dump de 97.667 bytes y SHA-256 registrado
+  (2026-11-28). **No reemplaza un backup de Neon.**
+- [x] Recorrido E2E local completo de registro, onboarding, importación,
+  presupuesto, orden, pago y portal sobre `saas_gestion_e2e`, con G-01
+  (invitación de equipo) corregido y verificado en navegador (2026-11-28).
 - [x] Exportación CSV de DOVEXO verificada en producción el 2026-11-27.
 - [x] NEXVIO Fase 0/1 local: 126 backend, 90 frontend, E2E 5/5, build de 16
   rutas; repo independiente `6298fb5`, sin remote.
 
 ## Qué no está verificado
 
-- Que la migración `ad1d19f0512b` esté aplicada en Neon: la API devuelve los
-  precios viejos, pero no se consultó `alembic_version`.
-- Que exista un backup real: no hay evidencia de corridas ni artifact.
+- Que las migraciones `ad1d19f0512b` y `f3a7c1d9e5b2` estén aplicadas en Neon:
+  no se consultó `alembic_version`. La API de producción devuelve
+  29.900/59.900/99.900 y la demo Professional 59.900, pero la landing de
+  producción sigue con 19.900/39.900/64.900 y la base conserva los cupos viejos
+  (`max_users` 1/5/20) y `ai_monthly_tokens`.
+- Que exista un backup real de Neon: el ensayo local con datos ficticios pasó,
+  pero no hay artifact de producción ni restore en staging.
 - Que `hola@arvokta.com` reciba correo.
 - Que haya un cliente pago: no consta, pero no se auditó toda la base de
   producción.
-- El recorrido E2E de registro/onboarding/importación con un tenant real.
+- El recorrido E2E de registro/onboarding/importación en **producción**: se
+  verificó solo en local.
 - La instalación y el uso del APK en un Android físico.
 - El envío real de WhatsApp: solo existe el modo consola.
-- Que los contactos de la target list tengan WhatsApp: solo 2 están verificados
-  manualmente; el resto son publicados.
+- Que los contactos de la target y de la shortlist tengan WhatsApp: no hay ningún
+  WhatsApp verificado; los 2 registros que figuraban así no resistieron el control
+  y el resto son publicados.
+- Que la shortlist de 11 esté aprobada o que exista una base de contacto lícita:
+  los 21 prospectos siguen con `contact_permission=none`.
 - Los tests de Sales Agent y NEXVIO: se tomaron los conteos de la verificación de
-  la sesión (196 backend, 158 frontend), no se re-ejecutaron en esta auditoría.
+  la sesión (196 backend, 158 frontend), no se re-ejecutaron en esta sesión.
+- Los conteos de backend 235 y frontend 326 de DOVEXO: provienen de la sesión de
+  implementación; esta actualización documental no re-ejecutó las suites.
 
 ## Regla
 

@@ -633,7 +633,10 @@ identidad bajara al dashboard, el portal, la PWA y la app móvil.
 `5ffb8399d836` y la tabla de `PRICING_VALIDATION.md` §1 vigente hasta el
 2026-11-14. **No reemplaza ADR-011**, que sigue vigente para el mecanismo de
 suscripciones, `price_snapshot` y el panel global; tampoco cambia el modo
-`trialing`.
+`trialing`. **Superada en precios por ADR-029 (2026-11-28):** los importes de la
+tabla siguiente quedan como registro histórico y el precio vigente vuelve a
+29.900 / 59.900 / 99.900. Los **cupos v2** de esta decisión (oficina, técnicos y
+órdenes por mes) siguen vigentes sin cambios.
 
 **Contexto:** la tabla anterior (Starter $29.900 / Professional $59.900 /
 Business $99.900, con “usuarios” y “técnicos” siempre iguales y tokens de IA por
@@ -772,3 +775,72 @@ abrir una vía de fuga entre tenants.
   `Content-Disposition` correcto (`clientes-2026-11-27.csv`) y BOM `EF BB BF`; la
   web descargó el archivo desde `/settings/export` sin errores de consola. Este
   ADR no re-ejecutó las suites.
+
+## ADR-029 — Precios oficiales 29.900/59.900/99.900, IA sin tokens y secuencia única de migración (2026-11-28)
+
+**Fecha:** 2026-11-28
+**Estado:** aceptada. **Supera ADR-027 solo en los precios**: los cupos v2
+separados de oficina/técnicos/órdenes, la IA sin cuota comercial y la
+mecánica de `price_snapshot` de ADR-011 se mantienen tal como están. La
+migración `ad1d19f0512b` queda como paso intermedio y no se ejecuta sola.
+
+**Contexto:** ADR-027 había bajado los precios a 19.900 / 39.900 / 64.900 y
+desplegado la landing con esos valores el 2026-11-24, dejando la base de
+producción con 29.900 / 59.900 / 99.900. El resultado fueron tres verdades
+distintas: la landing y el panel con un precio, `/api/v1/plans` con otro y
+`/settings/billing` con un override de display que ocultaba la diferencia. Un
+cliente que pidiera una propuesta podía recibir cualquiera de los dos números.
+Además, el override era una deuda de código que había que retirar en el mismo
+movimiento en que se alineara la base.
+
+**Decisión:**
+
+Precios oficiales aprobados (ARS/mes), con los cupos v2 de ADR-027:
+
+| Plan | Precio | Usuarios de oficina | Técnicos | Órdenes nuevas/mes |
+|---|---|---|---|---|
+| Starter | 29.900 | 1 | 1 | 100 |
+| Professional | 59.900 | 3 | 5 | 1.000 |
+| Business | 99.900 | 5 | 20 | 10.000 |
+
+- **La IA no se vende por tokens ni tiene cuota por plan.** El asistente está
+  incluido en los tres planes y el límite mensual sigue siendo interno, global
+  por empresa y igual para todos.
+- **Una sola secuencia de migraciones:** `ad1d19f0512b`
+  (`update_plan_pricing_and_demo_snapshot`) y luego `f3a7c1d9e5b2`
+  (`align_official_plan_pricing`). La segunda corrige los importes que la primera
+  dejó en 19.900 / 39.900 / 64.900 y fija el snapshot del tenant demo en
+  Professional 59.900. No se ejecuta una sin la otra: aplicar solo
+  `ad1d19f0512b` en producción dejaría los precios bajos.
+- **El override de display de `/settings/billing` se retira** en el código local:
+  el panel muestra lo que devuelve la API, sin traducción propia.
+- **Nada de esto se aplicó en producción.** No se corrió ninguna migración
+  contra Neon y no se desplegó la web ni la API. La landing de producción sigue
+  con los valores anteriores y la base conserva los cupos viejos y la cuota de
+  tokens; el único cambio es local.
+
+**Consecuencias:**
+
+- **Producción queda desalineada en dos planos distintos.** Los **precios** de la
+  API de producción ya son 29.900 / 59.900 / 99.900 y la suscripción demo tiene
+  `price_snapshot` 59.900, pero la **landing de producción** sigue con
+  19.900 / 39.900 / 64.900. Los **cupos** de la base de producción siguen viejos
+  (`max_users` 1/5/20) y conservan `ai_monthly_tokens`. No cotizar por la landing
+  ni prometer los cupos v2 hasta migrar y desplegar.
+- **El orden importa.** El preflight de
+  [`GO_TO_MARKET/PRICING_MIGRATION_PREFLIGHT.md`](GO_TO_MARKET/PRICING_MIGRATION_PREFLIGHT.md)
+  describe hoy solo `ad1d19f0512b` y **debe actualizarse** a la secuencia de dos
+  revisiones antes de usarse; después de aplicarla hay que
+  verificar `GET /api/v1/plans`, `GET /api/v1/subscription` del tenant demo y
+  `/settings/billing`, y recién entonces desplegar el código sin override.
+- **Requisito previo:** backup real de Neon con restore probado. El ensayo local
+  de `scripts/backup-restore-rehearsal.ps1` pasó, pero no reemplaza esa
+  evidencia (ver `BACKUP_STAGING_RUNBOOK.md`).
+- **Cobertura de tests:** tres pruebas de migración en
+  `apps/api/tests/test_migration_plan_pricing.py` (upgrade, downgrade y
+  coherencia de los importes), más los tests de billing que separan oficina y
+  técnicos. Backend 235 tests y frontend 326 tests con build de 33 rutas, según
+  la sesión de implementación; este ADR no re-ejecutó las suites.
+- **Riesgo comercial aceptado:** 29.900 de entrada queda por encima del piso de
+  la hipótesis H6 y no hay entrevistas que validen el número. Es una decisión de
+  posicionamiento, no un dato de mercado.

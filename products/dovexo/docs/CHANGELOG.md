@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-11-28 — Precios oficiales, backup local y E2E de onboarding
+
+- Se fijaron los precios oficiales **29.900 / 59.900 / 99.900** con cupos v2 y
+  sin tokens de IA por plan. La landing, la FAQ y `/settings/billing` locales
+  quedaron alineados; se retiró el override de display. La migración nueva
+  `f3a7c1d9e5b2` sucede a `ad1d19f0512b`. **No se aplicó en Neon ni se
+  desplegó.**
+- Se agregó un ensayo local de backup/restore con datos ficticios: 32/32 tablas,
+  56 FKs, dump de 97.667 bytes, SHA-256 y `health/ready` 200. **No es un backup
+  de Neon**; falta el secreto y un staging independiente.
+- Se recorrió el onboarding y la operación completos en local: registro,
+  4 pasos, importación, equipo, solicitud, orden, turno, PWA, presupuesto,
+  aprobación, pago y portal. G-01 (aceptación de invitación) se corrigió y
+  verificó en navegador; quedan G-02 a G-06 documentados en
+  `GO_TO_MARKET/PILOT_E2E_LOCAL_2026-11-28.md`.
+- Se agregaron los runbooks y materiales comerciales de activación, demo,
+  incidentes, cobro manual y proceso de ventas. Sin canales nuevos, cobros ni
+  SLA.
+- Tests: backend **235**, frontend **326**, build de **33 rutas**; sin deploy.
+
 ## 2026-11-28 — Paquete de readiness comercial (solo documentación)
 
 - Se agregó `docs/GO_TO_MARKET/COMMERCIAL_READINESS_2026-11-28.md` con el estado

@@ -146,3 +146,54 @@ NEXVIO no tiene validación comercial, CI, remoto ni producción.
   cerrar el primer trimestre, lo que ocurra primero.
 - Si el fundador no aprueba esta propuesta, el estado de NEXVIO y la asignación
   de tiempo deben quedar registrados en una decisión alternativa.
+
+## ADR-006 — Precios oficiales de DOVEXO y regla de no producción
+
+**Fecha:** 2026-11-28
+**Estado:** aceptada
+
+**Contexto:** los precios de DOVEXO quedaron con tres valores distintos según
+dónde se miraran (landing 19.900/39.900/64.900, API 29.900/59.900/99.900 y un
+override de display en `/settings/billing`). La causa fue una decisión de
+producto (ADR-027) aplicada en el código y la landing pero no en la base de
+producción, y después revertida en el código sin cerrar el circuito. Al mismo
+tiempo existe un ensayo local de backup/restore aprobado y todavía no hay
+`NEON_DATABASE_URL` ni staging, así que cualquier migración en Neon sigue sin red
+de seguridad.
+
+**Decisión:**
+
+1. Los precios oficiales de DOVEXO son **29.900 / 59.900 / 99.900 ARS/mes**
+   (Starter / Professional / Business), con los cupos v2 de ADR-027: oficina,
+   técnicos y órdenes nuevas por mes de 1/1/100, 3/5/1.000 y 5/20/10.000. La IA
+   está incluida, sin cuota comercial por plan y sin tokens vendidos como unidad.
+   El detalle y la secuencia de migraciones viven en el ADR-029 de DOVEXO:
+   [`products/dovexo/docs/DECISIONS.md`](../products/dovexo/docs/DECISIONS.md).
+2. La alineación de precios **no se aplicó en producción**: no se corrió ninguna
+   migración en Neon y no se desplegó la web ni la API. La API de producción ya
+   devuelve 29.900 / 59.900 / 99.900 y la demo Professional 59.900, pero la
+   landing de producción conserva 19.900 / 39.900 / 64.900 y la base mantiene los
+   cupos viejos y `ai_monthly_tokens` hasta que exista backup real, restore
+   probado y autorización escrita del fundador.
+3. Mientras eso no ocurra, **ningún documento de ARVOKTA puede afirmar** que
+   producción ya tiene los precios oficiales, los cupos v2 o el panel sin
+   override. La fuente de verdad de lo verificado es
+   [`PROJECT_STATUS.md`](PROJECT_STATUS.md).
+4. El ensayo local de backup/restore (`scripts/backup-restore-rehearsal.ps1`,
+   PASS con datos ficticios) **no cuenta como backup de producción**. La regla
+   de no producción se mantiene hasta que el workflow real genere un artifact de
+   Neon y se restaure en un entorno independiente.
+
+**Consecuencias:**
+
+- No se cotiza contra la landing ni el panel de producción hasta el deploy;
+  cualquier propuesta comercial usa los importes oficiales y aclara que el panel
+  se actualiza con el próximo despliegue.
+- No se aceptan clientes pagos ni datos de terceros por la vía de “ya está
+  arreglado en el código”: el criterio es la evidencia en producción.
+- Cualquier cambio de precios futuro necesita un ADR nuevo en DOVEXO y la misma
+  secuencia: migración, verificación de API y panel, deploy y actualización de la
+  landing en un solo movimiento.
+- El orden de trabajo queda: backup real de Neon → restore en staging →
+  autorización → migraciones `ad1d19f0512b` + `f3a7c1d9e5b2` → deploy y
+  verificación.

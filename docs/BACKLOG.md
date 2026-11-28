@@ -1,4 +1,4 @@
-# Backlog ejecutable de ARVOKTA
+﻿# Backlog ejecutable de ARVOKTA
 
 **Última actualización:** 2026-11-28
 **Fuente:** [`COMPANY_AUDIT_2026-11-28.md`](COMPANY_AUDIT_2026-11-28.md)
@@ -31,19 +31,19 @@
 
 | Prioridad | Producto | Tarea | Impacto | Dependencias | Dificultad | Criterio de aceptación | Estado |
 |---|---|---|---|---|---|---|---|
-| P0-DOV-01 | DOVEXO | Aplicar la migración `ad1d19f0512b` en Neon y unificar precios y límites | Hoy la API cotiza 29.900/59.900/99.900 y la landing 19.900/39.900/64.900; un cobro o una propuesta pueden usar el valor equivocado | Autorización escrita del fundador; backup real de P0-DOV-04 | Baja | `GET /api/v1/plans` devuelve 19.900/39.900/64.900 y los límites nuevos; la suscripción demo queda en 39.900; se retira el puente de `/settings/billing`; un test compara landing, migración y API | Bloqueado |
+| P0-DOV-01 | DOVEXO | Aplicar la secuencia `ad1d19f0512b` + `f3a7c1d9e5b2` en Neon y unificar precios y límites | Los precios oficiales ya están en el código local, pero no en la base de producción: la API ya devuelve 29.900/59.900/99.900 y la landing de producción sigue con 19.900/39.900/64.900, y la base conserva cupos viejos y `ai_monthly_tokens` | Autorización escrita del fundador; backup real de P0-DOV-04; restore probado en staging | Baja | `GET /api/v1/plans` devuelve 29.900/59.900/99.900 con cupos v2 (oficina/técnicos/órdenes 1/1/100, 3/5/1.000, 5/20/10.000) y sin tokens de IA por plan; la suscripción demo queda en Professional 59.900; `/settings/billing` sin override; un test compara landing, migración y API en CI | En curso: código local y tests listos, migración y deploy pendientes |
 | P0-DOV-02 | DOVEXO | Revisión legal de privacidad y términos, razón social, región, retención, derechos y jurisdicción | Sin legales revisados no se pueden recibir datos de terceros ni cobrar con respaldo | Abogado contratado; brief legal; decisión de razón social | Media | Documento final sin el cartel “Borrador”, con región (`gru1` + Vercel), retención, eliminación, encargado/responsable y jurisdicción; revisión escrita del abogado archivada | Bloqueado |
 | P0-DOV-03 | DOVEXO | Activar y monitorear un canal de soporte (buzón y/o WhatsApp directo) | La FAQ dice que no hay canal formal ni tiempos; un cliente que paga no tiene a quién reclamar | Dominio/buzón o número; responsable de guardia; política de soporte aprobada | Baja | Envío real recibido y respondido en el canal publicado; horario y tiempos objetivo publicados; registro de pedidos con fecha, empresa y estado; sin prometer SLA | Bloqueado |
-| P0-DOV-04 | DOVEXO | Configurar `NEON_DATABASE_URL`, ejecutar backup y probar restauración en staging | No hay backup ni restauración probada; una pérdida de datos de un cliente sería irreversible | Secreto en GitHub; destino de staging independiente | Media | Workflow `Database backup` en verde con artifact y SHA-256; restore completo en staging con conteos de tablas comparados; RPO/RTO documentados | Bloqueado |
-| P0-DOV-05 | DOVEXO | Recorrer un alta real de tenant en producción: registro, onboarding, importación, equipo, presupuesto, orden, pago y exportación | El código existe, pero nunca se creó un tenant real de prueba; el primer cliente puede chocar con fallas no vistas | P0-DOV-01 a P0-DOV-04; autorización para crear un tenant de prueba | Media | Tenant de prueba creado y eliminado; los cuatro pasos de onboarding completos; CSV y XLSX importados; técnico invitado; presupuesto aprobado; orden y pago registrados; exportación descargada; tiempos y bugs documentados | Pendiente |
+| P0-DOV-04 | DOVEXO | Configurar `NEON_DATABASE_URL`, ejecutar backup y probar restauración en staging | El ensayo local con PostgreSQL portable y datos ficticios pasó, pero no hay backup real de Neon ni restauración de producción: una pérdida de datos de un cliente seguiría siendo irreversible | Secreto en GitHub (`NEON_DATABASE_URL`, conexión directa sin `-pooler`, `sslmode=require`); destino de staging independiente | Media | Workflow `Database backup` en verde con artifact y SHA-256; restore completo en staging con conteos de tablas comparados; RPO/RTO documentados; runbook `BACKUP_STAGING_RUNBOOK.md` actualizado con el resultado real | En curso: ensayo local PASS (32/32 tablas, 56 FKs, dump 97.667 bytes, SHA-256 `ae93330a033d1a9958d2e0188959a248c45af3e57f79422bac315dde7e3fd837`); Neon bloqueado |
+| P0-DOV-05 | DOVEXO | Recorrer un alta real de tenant en producción: registro, onboarding, importación, equipo, presupuesto, orden, pago y exportación | El recorrido completo se verificó en local (registro, onboarding 4/4, importación, presupuesto, orden, pago, portal y PWA), pero nunca se creó un tenant real de prueba en producción: el primer cliente puede chocar con fallas no vistas | P0-DOV-01 a P0-DOV-04; autorización para crear un tenant de prueba | Media | Tenant de prueba creado y eliminado en producción; los cuatro pasos de onboarding completos; CSV y XLSX importados; técnico invitado y aceptado; presupuesto aprobado; orden y pago registrados; exportación descargada; tiempos y bugs documentados | Pendiente: E2E local PASS (`GO_TO_MARKET/PILOT_E2E_LOCAL_2026-11-28.md`); producción sin probar |
 | P0-DOV-06 | DOVEXO | Implementar o documentar la eliminación de datos de un tenant con auditoría | La exportación CSV no cubre el derecho de eliminación; es requisito legal y de confianza | P0-DOV-02; definición de retención | Media | Procedimiento auditado o endpoint probado en staging que borra o anonimiza los datos del tenant, conserva la auditoría exigible y devuelve evidencia | Pendiente |
 | P0-DOV-07 | DOVEXO | Cerrar un acuerdo de piloto con alcance, datos, soporte, precio y salida | Sin acuerdo firmado no se deben cargar datos reales ni crear expectativas de gratuidad indefinida | P0-DOV-02, P0-DOV-03 y P0-DOV-08 | Baja | Acuerdo firmado por ambas partes antes de cargar datos; incluye qué datos se usan, quién accede, soporte, duración, precio y devolución/borrado | Bloqueado |
 | P0-DOV-08 | DOVEXO | Definir un circuito de cobro manual para el piloto y el primer plan pago | No hay cobro automático ni proceso manual; sin esto no hay ingreso verificable | Decisión del fundador; asesor contable; P0-DOV-02 | Baja | Condiciones por escrito, precio vigente, medio de pago, comprobante y responsable definidos; primer cobro de prueba registrado sin simular un cliente real | Pendiente |
-| P0-DOV-09 | DOVEXO | Ejecutar la primera campaña comercial: 10 entrevistas, 3 demos y 1 piloto firmado | Hay 21 prospectos y 0 entrevistas; sin conversaciones no se valida el problema ni el precio | Las entrevistas y demos pueden empezar ya; el piloto firmado depende de P0-DOV-02, P0-DOV-03, P0-DOV-07 y P0-DOV-08 | Media | 10 entrevistas registradas con fecha y evidencia; 3 demos realizadas; 1 piloto firmado; `PROSPECTS.csv`, `INTERVIEW_RESULTS.md` y métricas actualizados con datos reales | Pendiente |
+| P0-DOV-09 | DOVEXO | Ejecutar la primera campaña comercial: 10 entrevistas, 3 demos y 1 piloto firmado | Hay 21 prospectos, 0 entrevistas y solo una shortlist local de 11 empresas sin contacto aprobado; sin conversaciones no se valida el problema ni el precio | Las entrevistas y demos pueden empezar ya; el piloto firmado depende de P0-DOV-02, P0-DOV-03, P0-DOV-07 y P0-DOV-08 | Media | 10 entrevistas registradas con fecha y evidencia; 3 demos realizadas; 1 piloto firmado; `PROSPECTS.csv`, `INTERVIEW_RESULTS.md` y métricas actualizados con datos reales. `P-002` figura `Contacted` desde 2026-11-23 sin resultado documentado: no cuenta como entrevista | Pendiente |
 | P0-SA-01 | Sales Agent | Segmentación por rubro: ejecutar las seis campañas ICP | El sesgo hacia soporte informático y la falta de cobertura por rubro limitaban la prospección | Worker operativo; límites de Overpass | Baja | Las seis campañas terminan 36/36; 417 empresas y 64 con web; distribución por rubro verificada; sin búsquedas pendientes de estas campañas | Hecho |
-| P0-SA-02 | Sales Agent | Verificar manualmente teléfono/WhatsApp de las 30 empresas con mejor encaje ICP | La target list de 70 candidatas son contactos publicados; solo 2 WhatsApp están verificados manualmente | P0-SA-01; target list; llamadas o mensajes de verificación; supresiones | Media | 30 empresas con teléfono o WhatsApp verificado, fuente y fecha; 0 números adivinados; lista de no contacto respetada; evidencia por empresa | Pendiente |
+| P0-SA-02 | Sales Agent | Verificar manualmente teléfono/WhatsApp de las 30 empresas con mejor encaje ICP | La shortlist local de 11 (7 capa A + 4 capa B) y la target de 70 son contactos publicados; **ningún WhatsApp de la campaña está verificado** y no hubo llamadas ni mensajes. Los 2 registros que figuraban como `verified` no resistieron el control: son números fijos, sin `verified_at` y con marcas de la prueba de consola, así que se tratan como publicados. Prof Instalaciones SRL quedó fuera de la lista final por tamaño/marca | P0-SA-01; informe `sales-agent/docs/GO_TO_MARKET/DOVEXO_SHORTLIST_2026-11-28.md`; llamadas o mensajes de verificación; supresiones | Media | 30 empresas con teléfono o WhatsApp verificado, fuente, fecha y actor; 0 números adivinados; lista de no contacto respetada; evidencia por empresa | Pendiente: shortlist de 11 aprobada solo para revisión, sin verificar contactos |
 | P0-SA-03 | Sales Agent | Probar WhatsApp real con Meta: credenciales, plantilla aprobada, webhook HTTPS y número autorizado | Hoy el provider es consola (`configured=false`); no se envió nada real | Cuenta Meta, tokens, plantilla aprobada, túnel HTTPS, número autorizado, `FOUNDER_PHONE` | Media | Webhook `GET` y `POST` verificados con firma; un primer contacto por plantilla a un número autorizado; un entrante respondido por el bot; aviso al fundador; evidencia y ningún envío masivo | Bloqueado |
-| P0-SA-04 | Sales Agent | Ejecutar el primer lote de contacto: 10 a 15 mensajes personalizados y aprobados | Hay 71 leads, 2 `replied` y un mensaje `pending_approval`; no hay envíos reales ni pipeline ejecutado | P0-SA-02, P0-SA-03, P0-DOV-03 (canal para respuestas); aprobación del fundador; base de contacto lícita | Media | 10 a 15 contactos efectivamente realizados con base de contacto lícita; respuestas y bajas registradas; 3 o más reuniones agendadas; sin envíos automáticos ni masivos | Pendiente |
+| P0-SA-04 | Sales Agent | Ejecutar el primer lote de contacto: 10 a 15 mensajes personalizados y aprobados | Hay 71 leads (70 en target), un mensaje `pending_approval` y ningún envío real; los 2 leads marcados `replied` son artefactos de la simulación de consola, no respuestas reales, y los 21 prospectos de DOVEXO siguen con `contact_permission=none` | P0-SA-02, P0-SA-03, P0-DOV-03 (canal para respuestas); aprobación del fundador; base de contacto lícita | Media | Normalizar el CRM simulado; 10 a 15 contactos efectivamente realizados con base de contacto lícita y permiso registrado; respuestas y bajas registradas; 3 o más reuniones agendadas; sin envíos automáticos ni masivos | Pendiente |
 | P0-SA-05 | Sales Agent | Cerrar la cola y documentar los fallos históricos | Las seis campañas completaron 36/36; quedan 15 jobs fallidos históricos que no son de estas campañas | Ninguna técnica; monitoreo básico | Baja | 36/36 confirmado; 15 fallos históricos clasificados por causa; política de reintento documentada; API y worker reiniciados sin pérdida de jobs | Hecho |
 
 ---
@@ -59,18 +59,18 @@
 | P1-DOV-05 | DOVEXO | Enforcement completo de límites de plan en todos los endpoints | La UI muestra límites, pero el backend no los aplica en todos lados | P0-DOV-01 | Media | Tests por plan y por endpoint; un tenant no puede superar usuarios, técnicos ni órdenes | Pendiente |
 | P1-DOV-06 | DOVEXO | Crear un entorno de staging separado de producción | Migraciones y restores se prueban hoy contra producción o no se prueban | Proveedor de base y deploy | Media | Staging con datos ficticios, migración aplicada y restore probado sin tocar producción | Pendiente |
 | P1-DOV-07 | DOVEXO | Monitoreo de errores y uptime con alertas | Las caídas se detectan por el cliente, no por ARVOKTA | Proveedor gratuito o de bajo costo | Baja | Alerta real recibida ante una falla simulada; panel con latencia y errores | Pendiente |
-| P1-DOV-08 | DOVEXO | Suite E2E Playwright de registro, onboarding, importación y presupuesto | El recorrido crítico se prueba a mano y se rompe sin aviso | CI; staging | Media | Suite en CI que corre contra preview y falla el merge si rompe el flujo | Pendiente |
+| P1-DOV-08 | DOVEXO | Suite E2E Playwright de registro, onboarding, importación y presupuesto | El recorrido crítico se probó a mano en local y se rompe sin aviso | CI; staging | Media | Suite en CI que corre contra preview y falla el merge si rompe el flujo | Pendiente: recorrido manual local completo documentado en `GO_TO_MARKET/PILOT_E2E_LOCAL_2026-11-28.md`; automatización sin hacer |
 | P1-DOV-09 | DOVEXO | Probar el APK/AAB en Android real y publicar la prueba interna en Play | La app existe, pero no hay evidencia de uso en dispositivo físico | Dispositivo; cuenta Play; keystore | Media | Recorrido técnico completo en dispositivo; build firmado subido a prueba interna | Bloqueado |
 | P1-DOV-10 | DOVEXO | Migrar fotos de técnicos de `BYTEA` a S3/R2 | PostgreSQL no es el lugar para archivos; encarece backup y restore | Proveedor S3-compatible; migración | Alta | Fotos nuevas en almacenamiento externo; migración de existentes probada; backup sigue íntegro | Pendiente |
 | P1-DOV-11 | DOVEXO | Agregar 2FA para dueños/admins y evaluar RLS | Una cuenta comprometida expone datos de todo el tenant | Producto; pruebas de aislamiento | Alta | 2FA obligatorio para roles admin; tests de aislamiento y RLS evaluados con decisión registrada | Pendiente |
-| P1-DOV-12 | DOVEXO | Agregar test automático de coherencia de precios y límites | Evita que landing, migración, seed y API vuelvan a divergir | P0-DOV-01 | Baja | El test falla si cambia un precio o límite en una sola fuente; corre en CI | Pendiente |
+| P1-DOV-12 | DOVEXO | Agregar test automático de coherencia de precios y límites | Evita que landing, migración, seed y API vuelvan a divergir | P0-DOV-01 | Baja | El test falla si cambia un precio o límite en una sola fuente; corre en CI | En curso: hay 3 tests de migración en `test_migration_plan_pricing.py` y tests de billing; falta el test cruzado landing/migración/API en CI |
 | P1-DOV-13 | DOVEXO | Publicar `/faq` y una página de estado/soporte | Hoy la FAQ solo vive embebida en la landing | P0-DOV-03 | Baja | Rutas públicas con canal, horarios, tiempos objetivo y limitaciones; sin SLA | Pendiente |
-| P1-DOV-14 | DOVEXO | Documentar y ejecutar el procedimiento de incidentes | Un cliente pago necesita saber qué pasa cuando algo falla | P1-DOV-07; P0-DOV-03 | Baja | Runbook con severidades, responsables, comunicación y post-mortem; simulacro realizado | Pendiente |
+| P1-DOV-14 | DOVEXO | Documentar y ejecutar el procedimiento de incidentes | Un cliente pago necesita saber qué pasa cuando algo falla | P1-DOV-07; P0-DOV-03 | Baja | Runbook con severidades, responsables, comunicación y post-mortem; simulacro realizado | En curso: `GO_TO_MARKET/INCIDENT_PROCESS.md` documentado; simulacro pendiente |
 | P1-SA-01 | Sales Agent | Agregar paginación a oportunidades | Hoy se muestran hasta 100 y el pipeline puede quedar oculto | API y UI | Baja | Listado paginado con total, filtros y pruebas; ninguna oportunidad queda inaccesible | Pendiente |
 | P1-SA-02 | Sales Agent | Exportar el dataset nacional con filtros y procedencia | El dataset crece y hoy no hay una entrega reproducible para análisis | P0-SA-01 | Baja | CSV/XLSX con empresas, rubros, contactos, fuente y fecha; BOM; pruebas de neutralización | Pendiente |
 | P1-SA-03 | Sales Agent | Reintentar solo los enriquecimientos fallidos que valga la pena | Quedaron 11 fallos de enriquecimiento dentro de los 15 históricos; reintentar todo agrega ruido y carga | Lista de fallos; política de reintento | Baja | Informe por job con causa; reintentos exitosos o descartados con motivo; sin datos inventados | Pendiente |
 | P1-SA-04 | Sales Agent | Completar la UI de campañas por rubro y su seguimiento | Las campañas se crearon, pero falta una vista operativa por rubro/provincia | P0-SA-01 | Media | Campaña con rubro, provincias, progreso, resultados y errores; pruebas de UI | Pendiente |
-| P1-SA-05 | Sales Agent | Flujo de verificación de contactos en lote con evidencia | La verificación manual no escala y hoy solo hay 2 contactos verificados | P0-SA-02 | Media | Selección de contactos, estado verificado, fuente, fecha y actor; auditoría; tests | Pendiente |
+| P1-SA-05 | Sales Agent | Flujo de verificación de contactos en lote con evidencia | La verificación manual no escala y hoy no hay ningún WhatsApp verificado: los 2 registros que figuraban así no resistieron el control y quedaron como publicados | P0-SA-02 | Media | Selección de contactos, estado verificado, fuente, fecha y actor; auditoría; tests | Pendiente |
 | P1-SA-06 | Sales Agent | Métricas por rubro, provincia y fuente, incluidas respuestas y reuniones | El dashboard actual no permite decidir dónde insistir ni medir el primer lote | P0-SA-01 | Baja | Panel con empresas, contactabilidad, respuestas y reuniones por segmento; datos reales | Pendiente |
 | P1-SA-07 | Sales Agent | Seguimientos y recordatorios de CRM sin envío automático | El pipeline se enfría si nadie recuerda el próximo paso | P1-SA-06 | Baja | Tareas de seguimiento con vencimiento, responsable y alerta; nunca envía solo | Pendiente |
 | P1-SA-08 | Sales Agent | Backup y restauración de la base SQLite local | El activo comercial vive en un archivo local sin respaldo probado | Script y destino externo | Baja | Backup diario cifrado y restore probado en una copia; retención definida | Pendiente |
@@ -113,26 +113,46 @@
 
 ## Orden de ejecución sugerido
 
-1. **Semana 1:** P0-DOV-04 (backup y restore) → P0-DOV-01 (precios) →
-   P0-DOV-03 (soporte) → P0-DOV-02 (abogado, en paralelo) → cerrar los 15 fallos
-   históricos del Sales Agent (P1-SA-03).
-2. **Semana 2:** P0-DOV-05 (tenant de prueba) → P0-DOV-06 y P0-DOV-07
-   (eliminación y acuerdo) → P0-DOV-08 (cobro manual) → P0-SA-02 (verificar la
-   target list y priorizar 30).
-3. **Semana 3:** P0-SA-03 (WhatsApp real) → P0-SA-04 (primer lote y medición) →
-   P0-DOV-09 (entrevistas, demos y piloto).
-4. **Después del primer piloto:** P1-DOV y P1-SA; NEXVIO solo discovery y CI.
+Estado al 2026-11-28: el trabajo de código de los P0 de precios y backup ya está
+hecho o ensayado en local; lo que falta es evidencia en producción.
+
+1. **Primero:** configurar `NEON_DATABASE_URL` y correr el workflow de backup con
+   artifact real (P0-DOV-04) → restore en un staging independiente → con esa
+   evidencia, pedir autorización y aplicar `ad1d19f0512b` + `f3a7c1d9e5b2` en una
+   sola secuencia, verificar API y panel, y desplegar el código sin override
+   (P0-DOV-01).
+2. **En paralelo:** P0-DOV-03 (soporte) y P0-DOV-02 (abogado). Aprobar la
+   shortlist de 11 (7 capa A + 4 capa B; Prof Instalaciones SRL fue retirada por
+   tamaño/marca) y resolver la base de contacto lícita antes de cualquier mensaje
+   (P0-SA-02 y P0-SA-04); revisar `P-002`, contactado sin resultado documentado.
+3. **Después:** P0-DOV-05 (tenant real en producción) → P0-DOV-06 y P0-DOV-07
+   (eliminación y acuerdo) → P0-DOV-08 (cobro manual).
+4. **Con envoltorio cerrado:** P0-SA-03 (WhatsApp real) → P0-SA-04 (primer lote y
+   medición) → P0-DOV-09 (entrevistas, demos y piloto).
+5. **Después del primer piloto:** P1-DOV y P1-SA. Antes del piloto hay que cerrar
+   G-02 (email y links manuales) y los gaps P2 del E2E local documentados en
+   `GO_TO_MARKET/PILOT_E2E_LOCAL_2026-11-28.md`.
+6. NEXVIO solo discovery y CI.
 
 ## No hacer todavía
 
-- No tratar la target list como contactos verificados: son datos publicados y
-  solo 2 WhatsApp están confirmados manualmente.
+- No tratar la shortlist de 11 (7 capa A + 4 capa B) ni la target list como
+  contactos verificados: son datos publicados, ningún WhatsApp de la campaña está
+  verificado (los 2 que figuraban como verificados no resistieron el control y
+  quedaron como publicados) y Prof Instalaciones SRL fue retirada por
+  tamaño/marca.
 - No cobrar ni cargar datos reales de terceros antes de P0-DOV-01 a P0-DOV-08.
 - No enviar WhatsApp masivo ni en frío; el primer contacto requiere aprobación
-  humana y una base de contacto lícita.
+  humana y una base de contacto lícita. Los 21 prospectos siguen con
+  `contact_permission=none`.
+- No afirmar que la migración de precios está aplicada en Neon ni que producción
+  ya muestra 29.900/59.900/99.900: el cambio es solo local y no se desplegó.
+- No declarar cerrado el P0 de backup con el ensayo local: faltan el backup real
+  de Neon y el restore en staging.
 - No construir módulos financieros de NEXVIO ni desplegarlo a producción antes
   de P1-NX-03 y P1-NX-04.
 - No declarar “cliente pago”, “backup verificado”, “legal revisado” ni
   “WhatsApp operativo” sin la evidencia del criterio de aceptación.
 - No agregar funciones nuevas a DOVEXO mientras los P0 comerciales estén
   abiertos, salvo que desbloqueen un piloto.
+

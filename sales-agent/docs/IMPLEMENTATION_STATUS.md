@@ -6,6 +6,34 @@ localmente. Las seis campañas ICP por rubro completaron **36/36 search runs** y
 dejaron **417 empresas**. La prueba real contra Meta/WhatsApp sigue pendiente: el
 provider activo es el de consola (`configured=false`, `mode=console`).
 
+## Cierre 2026-11-28 — depuración y shortlist
+
+- Target: **70 candidatas = 70 empresas = 70 leads**. En la base hay **71
+  leads**; el extra es el lead 2 (empresa 7, Servis Rosell), `new`, score 43,
+  fuera de la target por no tener contacto ICP. La target son **68 leads nuevos
+  + 2 existentes** (leads 1 y 3 con `replied` inyectado por la simulación de
+  consola: normalizar antes de usar).
+- Posibles duplicados en target: 0; teléfonos y dominios duplicados: 0;
+  empresas multi-rubro en target: 0. La depuración encontró un duplicado real no
+  detectado: **Refrigeración Pastoriza** (leads 45 y 46, misma página de
+  Facebook). Usar una sola ficha.
+- Rubros target: HVAC 21, seguridad 12, portones 4, electrodomésticos 24 y
+  eléctrico 9 (suma 70). El global tiene **417 empresas / 421 asignaciones
+  sectoriales** por solapamiento; no son 417 por rubro.
+- Enriquecimiento target: **38 jobs, 30 completed / 8 failed**; **29 empresas**
+  enriquecidas. Contactos publicados: 29 emails, 88 teléfonos y 32 WhatsApp.
+- **Ningún WhatsApp de la campaña está verificado**: los 2 que figuraban como
+  `verified` no resistieron el control. Todo es publicación, no recepción.
+- **Shortlist final: 11 empresas (7 capa A + 4 capa B)**, en
+  [`docs/GO_TO_MARKET/DOVEXO_SHORTLIST_2026-11-28.md`](GO_TO_MARKET/DOVEXO_SHORTLIST_2026-11-28.md)
+  y `backend/data/dovexo_shortlist_2026-11-28.csv`. **Prof Instalaciones SRL**
+  quedó fuera por tamaño/marca. No se envió ningún mensaje ni se hicieron
+  llamadas; la lista es para revisión y aprobación humana.
+- **P-002** figura `Contacted` desde 2026-11-23 con próxima acción “Entrevista
+  2026-11-24 mediodía” y **sin resultado documentado**; no cuenta como entrevista
+  realizada. Los 21 prospectos de `PROSPECTS.csv` siguen con
+  `contact_permission=none`; falta definir la base de contacto lícita.
+
 ## Fase 0 — Estructura y especificación
 
 - [x] Monorepo ARVOKTA con `products/dovexo` y `sales-agent`.
@@ -274,9 +302,10 @@ en `sales-agent/backend/.env` (no versionado).
   sitios que dependen de JS pueden quedar sin datos. Lee como máximo 5 páginas
   internas y 1 MB por página. El lote es de hasta 50 empresas y el valor por
   defecto de `ENRICHMENT_BATCH_LIMIT` es 20.
-- La target list de 70 candidatas contiene **contactos publicados, no
-  verificados**. Solo 2 WhatsApp están confirmados manualmente. El top 20
-  incluye empresas grandes que requieren revisión humana.
+- La target list de 70 candidatas y la shortlist de 11 contienen **contactos
+  publicados, no verificados**. Ningún WhatsApp de la campaña está confirmado
+  manualmente; los 2 que figuraban no resistieron el control. El top 20 incluye
+  empresas grandes que requieren revisión humana.
 - Quedaron **15 jobs fallidos históricos** (11 de enriquecimiento y 4 de
   búsquedas previas), ajenos a las seis campañas ICP, que completaron 36/36. No
   se reintentaron con datos inventados. Un caso `unsafe` (redirección a `0.0.0.0`)
