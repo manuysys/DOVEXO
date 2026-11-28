@@ -717,12 +717,12 @@ export type InvitationAcceptInput = {
 };
 
 /**
- * Respuesta de aceptar una invitación. Espeja `MobileAuthResponse` del backend:
- * trae `tenants` (array, con la empresa y el rol de la membresía recién creada)
- * y nunca un `tenant` singular.
+ * Respuesta de aceptar una invitación. Espeja `InvitationAcceptResponse` del
+ * backend: trae `tenants` (array, con la empresa y el rol de la membresía
+ * recién creada) y nunca un `tenant` singular. El refresh token no viaja en el
+ * cuerpo: el backend lo deja en la cookie HttpOnly.
  */
 export type InvitationAcceptResponse = AuthResponse & {
-  refresh_token: string;
   user: User | null;
 };
 

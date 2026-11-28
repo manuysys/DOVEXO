@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.statuses import OPERATIONAL_TRANSITIONS, TECHNICIAN_TRANSITIONS
@@ -22,7 +22,7 @@ from app.schemas.work_order import (
     WorkOrderTransition,
     WorkOrderUpdate,
 )
-from app.services import automation_service, push_service
+from app.services import audit_service, automation_service, push_service
 
 
 async def validate_assignee(db: AsyncSession, tenant_id: UUID, user_id: UUID) -> None:
@@ -203,13 +203,42 @@ async def transition_tenant_work_order(
     if target == "finished":
         order.finished_at = now
         # La solicitud de origen se cierra cuando la orden finaliza, para que el
-        # portal del cliente no la siga mostrando "En curso".
+        # portal del cliente no la siga mostrando "En curso". Solo se cierra si
+        # no quedan otras órdenes abiertas para la misma solicitud, y el cierre
+        # queda auditado con su actor.
         if order.service_request_id is not None:
             service_request = await get_service_request(
                 db, tenant_id=tenant_id, request_id=order.service_request_id
             )
             if service_request is not None and service_request.status != "closed":
-                service_request.status = "closed"
+                open_orders = await db.scalar(
+                    select(func.count())
+                    .select_from(WorkOrder)
+                    .where(
+                        WorkOrder.tenant_id == tenant_id,
+                        WorkOrder.service_request_id == order.service_request_id,
+                        WorkOrder.id != order.id,
+                        WorkOrder.operational_status.notin_(("finished", "cancelled")),
+                    )
+                )
+                if not open_orders:
+                    previous_status = service_request.status
+                    service_request.status = "closed"
+                    await audit_service.record(
+                        db,
+                        action="service_request_closed",
+                        entity_type="service_request",
+                        entity_id=str(service_request.id),
+                        tenant_id=tenant_id,
+                        actor_user_id=actor_user_id,
+                        metadata={
+                            "work_order_id": str(order.id),
+                            "work_order_code": order.code,
+                            "from_status": previous_status,
+                            "to_status": "closed",
+                            "trigger": "work_order_finished",
+                        },
+                    )
 
     await create_work_order_event(
         db,

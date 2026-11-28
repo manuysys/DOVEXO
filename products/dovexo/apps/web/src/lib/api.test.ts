@@ -11,10 +11,9 @@ function jsonResponse(status: number, body: unknown): Response {
   });
 }
 
-/** Respuesta real del backend: `MobileAuthResponse`, con `tenants` en plural. */
+/** Respuesta real del backend: `InvitationAcceptResponse`, con `tenants` en plural. */
 const acceptPayload: InvitationAcceptResponse = {
   access_token: "access-token",
-  refresh_token: "refresh-token",
   token_type: "bearer",
   expires_in: 900,
   tenants: [

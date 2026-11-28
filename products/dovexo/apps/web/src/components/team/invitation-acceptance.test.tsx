@@ -49,11 +49,10 @@ const invitation: PublicInvitation = {
   status: "pending",
 };
 
-/** Respuesta real del backend: `MobileAuthResponse`, con `tenants` en plural. */
+/** Respuesta real del backend: `InvitationAcceptResponse`, con `tenants` en plural. */
 function acceptResponse(overrides: Partial<InvitationAcceptResponse> = {}) {
   return {
     access_token: "access-token",
-    refresh_token: "refresh-token",
     token_type: "bearer",
     expires_in: 900,
     tenants: [

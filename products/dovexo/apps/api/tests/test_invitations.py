@@ -291,10 +291,13 @@ async def test_accept_invitation_creates_user_and_membership(
     assert accept.status_code == 200, accept.text
     body = accept.json()
     assert body["access_token"]
-    assert body["refresh_token"]
+    # M-2: el refresh token nunca viaja en el cuerpo público; solo en la cookie.
+    assert set(body) == {"access_token", "token_type", "expires_in", "tenants", "user"}
+    assert body["expires_in"] > 0
     assert body["tenants"][0]["role"] == "technician"
     assert body["user"]["email"] == "nuevo@example.com"
     assert "refresh_token=" in accept.headers.get("set-cookie", "")
+    assert "httponly" in accept.headers.get("set-cookie", "").lower()
 
     second = await client.post(
         f"/api/v1/public/invitations/{raw_token}/accept",
@@ -335,6 +338,8 @@ async def test_accept_with_authenticated_matching_email(
     )
     assert accept.status_code == 200, accept.text
     assert accept.json()["user"]["email"] == "existente-acepta@example.com"
+    assert "refresh_token" not in accept.json()
+    assert "refresh_token=" in accept.headers.get("set-cookie", "")
 
 
 async def test_accept_with_wrong_email_fails(

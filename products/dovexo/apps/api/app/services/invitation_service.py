@@ -43,8 +43,8 @@ from app.repositories.invitations import (
 )
 from app.repositories.tenants import create_membership
 from app.repositories.users import create_user, get_user_by_email
-from app.schemas.auth import MobileAuthResponse, TenantResponse, UserResponse
-from app.schemas.invitation import TeamMemberResponse
+from app.schemas.auth import TenantResponse, UserResponse
+from app.schemas.invitation import InvitationAcceptResponse, TeamMemberResponse
 from app.services import audit_service, email_service, plan_limits_service
 
 INVITATION_TTL_DAYS = 7
@@ -374,7 +374,12 @@ async def accept_invitation(
     current_user: User | None = None,
     client_ip: str | None = None,
     user_agent: str | None = None,
-) -> MobileAuthResponse:
+) -> tuple[InvitationAcceptResponse, str]:
+    """Acepta la invitación y devuelve la respuesta pública y el refresh token crudo.
+
+    El refresh token se devuelve separado a propósito: la ruta lo escribe en la
+    cookie HttpOnly y lo excluye del cuerpo JSON.
+    """
     token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
     invitation = await get_invitation_by_hash(db, token_hash=token_hash)
     if invitation is None:
@@ -469,20 +474,22 @@ async def accept_invitation(
     await db.refresh(user)
     await db.refresh(tenant)
 
-    return MobileAuthResponse(
-        access_token=access_token,
-        refresh_token=refresh_raw,
-        token_type="bearer",  # noqa: S106
-        expires_in=expires_in,
-        tenants=[
-            TenantResponse(
-                id=tenant.id,
-                name=tenant.name,
-                slug=tenant.slug,
-                role=invitation.role,
-            )
-        ],
-        user=UserResponse.model_validate(user),
+    return (
+        InvitationAcceptResponse(
+            access_token=access_token,
+            token_type="bearer",  # noqa: S106
+            expires_in=expires_in,
+            tenants=[
+                TenantResponse(
+                    id=tenant.id,
+                    name=tenant.name,
+                    slug=tenant.slug,
+                    role=invitation.role,
+                )
+            ],
+            user=UserResponse.model_validate(user),
+        ),
+        refresh_raw,
     )
 
 

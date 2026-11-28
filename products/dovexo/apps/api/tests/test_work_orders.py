@@ -2,9 +2,10 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from httpx import AsyncClient
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Membership
+from app.models import AuditLog, Membership
 
 CUSTOMER = {
     "name": "Cliente Ordenes",
@@ -319,3 +320,158 @@ async def test_technician_only_sees_and_moves_assigned_orders(
         headers=_headers(tech_token, tenant_id),
     )
     assert forbidden_create.status_code == 403
+
+
+async def test_finishing_order_audits_service_request_closure(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    """M-3: el cierre automático de la solicitud deja auditoría con actor."""
+    owner_token, tenant_id, owner_user_id = await _register(
+        client, "owner-audit-close@example.com", "Empresa Audit Close"
+    )
+    customer_id = await _create_customer(client, owner_token, tenant_id)
+
+    request_response = await client.post(
+        "/api/v1/service-requests",
+        json={
+            "customer_id": customer_id,
+            "title": "Microondas no calienta",
+            "priority": "normal",
+            "source": "phone",
+        },
+        headers=_headers(owner_token, tenant_id),
+    )
+    assert request_response.status_code == 201, request_response.text
+    request_id = request_response.json()["id"]
+
+    convert = await client.post(
+        f"/api/v1/service-requests/{request_id}/convert",
+        json={},
+        headers=_headers(owner_token, tenant_id),
+    )
+    assert convert.status_code == 201, convert.text
+    order = convert.json()
+
+    for target in ("scheduled", "in_progress", "finished"):
+        transition = await client.post(
+            f"/api/v1/work-orders/{order['id']}/transition",
+            json={"to_status": target},
+            headers=_headers(owner_token, tenant_id),
+        )
+        assert transition.status_code == 200, transition.text
+
+    closed = await client.get(
+        f"/api/v1/service-requests/{request_id}", headers=_headers(owner_token, tenant_id)
+    )
+    assert closed.json()["status"] == "closed"
+
+    result = await db_session.execute(
+        select(AuditLog).where(
+            AuditLog.tenant_id == UUID(tenant_id),
+            AuditLog.action == "service_request_closed",
+        )
+    )
+    audits = list(result.scalars().all())
+    assert len(audits) == 1, [audit.action for audit in audits]
+    audit = audits[0]
+    assert audit.entity_type == "service_request"
+    assert audit.entity_id == request_id
+    assert str(audit.actor_user_id) == owner_user_id
+    assert audit.details is not None
+    assert audit.details["work_order_id"] == order["id"]
+    assert audit.details["work_order_code"] == order["code"]
+    assert audit.details["from_status"] == "converted"
+    assert audit.details["to_status"] == "closed"
+
+
+async def test_service_request_stays_open_while_another_order_is_open(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    """M-3: con otra orden abierta la solicitud no se cierra ni se audita."""
+    owner_token, tenant_id, owner_user_id = await _register(
+        client, "owner-multi-order@example.com", "Empresa Multi Order"
+    )
+    customer_id = await _create_customer(client, owner_token, tenant_id)
+
+    request_response = await client.post(
+        "/api/v1/service-requests",
+        json={
+            "customer_id": customer_id,
+            "title": "Heladera con perdida",
+            "priority": "high",
+            "source": "manual",
+        },
+        headers=_headers(owner_token, tenant_id),
+    )
+    assert request_response.status_code == 201, request_response.text
+    request_id = request_response.json()["id"]
+
+    first = await client.post(
+        f"/api/v1/service-requests/{request_id}/convert",
+        json={},
+        headers=_headers(owner_token, tenant_id),
+    )
+    assert first.status_code == 201, first.text
+    first_order = first.json()
+
+    second = await client.post(
+        "/api/v1/work-orders",
+        json={
+            "customer_id": customer_id,
+            "service_request_id": request_id,
+            "title": "Segunda visita tecnica",
+        },
+        headers=_headers(owner_token, tenant_id),
+    )
+    assert second.status_code == 201, second.text
+    second_order = second.json()
+    assert second_order["operational_status"] == "new"
+
+    for target in ("scheduled", "in_progress", "finished"):
+        transition = await client.post(
+            f"/api/v1/work-orders/{first_order['id']}/transition",
+            json={"to_status": target},
+            headers=_headers(owner_token, tenant_id),
+        )
+        assert transition.status_code == 200, transition.text
+
+    still_open = await client.get(
+        f"/api/v1/service-requests/{request_id}", headers=_headers(owner_token, tenant_id)
+    )
+    assert still_open.json()["status"] == "converted"
+
+    open_audits = await db_session.scalar(
+        select(func.count())
+        .select_from(AuditLog)
+        .where(
+            AuditLog.tenant_id == UUID(tenant_id),
+            AuditLog.action == "service_request_closed",
+        )
+    )
+    assert open_audits == 0
+
+    # Al finalizar la última orden abierta, la solicitud se cierra y se audita.
+    for target in ("scheduled", "in_progress", "finished"):
+        transition = await client.post(
+            f"/api/v1/work-orders/{second_order['id']}/transition",
+            json={"to_status": target},
+            headers=_headers(owner_token, tenant_id),
+        )
+        assert transition.status_code == 200, transition.text
+
+    closed = await client.get(
+        f"/api/v1/service-requests/{request_id}", headers=_headers(owner_token, tenant_id)
+    )
+    assert closed.json()["status"] == "closed"
+
+    result = await db_session.execute(
+        select(AuditLog).where(
+            AuditLog.tenant_id == UUID(tenant_id),
+            AuditLog.action == "service_request_closed",
+        )
+    )
+    audits = list(result.scalars().all())
+    assert len(audits) == 1
+    assert audits[0].details is not None
+    assert audits[0].details["work_order_id"] == second_order["id"]
+    assert str(audits[0].actor_user_id) == owner_user_id

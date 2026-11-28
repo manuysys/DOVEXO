@@ -3,6 +3,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, EmailStr, Field
 
+from app.schemas.auth import TenantResponse, TokenResponse, UserResponse
+
 
 class TeamMemberResponse(BaseModel):
     id: UUID
@@ -52,3 +54,14 @@ class InvitationAcceptRequest(BaseModel):
     password: str | None = Field(default=None, min_length=8, max_length=128)
 
     model_config = {"extra": "ignore"}
+
+
+class InvitationAcceptResponse(TokenResponse):
+    """Respuesta pública de aceptación de una invitación.
+
+    Nunca incluye `refresh_token`: el token rotativo viaja solo en la cookie
+    HttpOnly que setea la ruta. `MobileAuthResponse` se reserva para la app móvil.
+    """
+
+    tenants: list[TenantResponse]
+    user: UserResponse | None = None

@@ -10,9 +10,9 @@ from app.api.deps import (
 from app.api.routes.auth import _set_refresh_cookie
 from app.core.db import get_db
 from app.models import User
-from app.schemas.auth import MobileAuthResponse
 from app.schemas.invitation import (
     InvitationAcceptRequest,
+    InvitationAcceptResponse,
     PublicInvitationResponse,
 )
 from app.services import invitation_service, security_service
@@ -37,14 +37,14 @@ async def get_public_invitation(
     )
 
 
-@router.post("/{token}/accept", response_model=MobileAuthResponse)
+@router.post("/{token}/accept", response_model=InvitationAcceptResponse)
 async def accept_public_invitation(
     token: str,
     payload: InvitationAcceptRequest,
     request: Request,
     response: Response,
     db: AsyncSession = Depends(get_db),
-) -> MobileAuthResponse:
+) -> InvitationAcceptResponse:
     validate_cookie_origin(request)
     await security_service.check_rate_limit(
         db,
@@ -58,7 +58,7 @@ async def accept_public_invitation(
     if credentials is not None:
         current_user = await get_current_user(credentials, db)
 
-    result = await invitation_service.accept_invitation(
+    result, refresh_token = await invitation_service.accept_invitation(
         db,
         raw_token=token,
         full_name=payload.full_name,
@@ -67,5 +67,5 @@ async def accept_public_invitation(
         client_ip=get_client_ip(request),
         user_agent=request.headers.get("user-agent"),
     )
-    _set_refresh_cookie(response, result.refresh_token)
+    _set_refresh_cookie(response, refresh_token)
     return result
