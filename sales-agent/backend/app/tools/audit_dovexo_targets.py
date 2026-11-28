@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import html
 import io
 import json
 import sys
@@ -1607,7 +1608,10 @@ def _cell(value: object) -> str:
         return "sí"
     if value is False:
         return "no"
-    return str(value).replace("|", "\\|").replace("\n", " ")
+    # Los valores vienen de OSM/sitios scrapeados: neutralizar HTML además de
+    # los pipes de la tabla para que un visor Markdown no ejecute markup.
+    text = str(value).replace("|", "\\|").replace("\n", " ")
+    return html.escape(text, quote=False)
 
 
 def _table(headers: Sequence[str], rows: Sequence[Sequence[object]]) -> str:

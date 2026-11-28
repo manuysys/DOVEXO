@@ -365,6 +365,14 @@ def test_writes_markdown_flags_csv_and_json(auth_client: TestClient, tmp_path: P
     assert payload["summary"]["target_leads"] == 2
 
 
+def test_markdown_cell_escapes_html_from_untrusted_sources() -> None:
+    rendered = tool._cell('<img src=x onerror="alert(1)">')
+    assert "<img" not in rendered
+    assert "&lt;img" in rendered
+    assert "&quot;" not in rendered
+    assert tool._cell("a | b\nc") == "a \\| b c"
+
+
 def test_rejects_invalid_options(auth_client: TestClient) -> None:
     with SessionLocal() as db:
         with pytest.raises(ValueError, match="No existe el producto"):
