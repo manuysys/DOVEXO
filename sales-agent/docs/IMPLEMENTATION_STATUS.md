@@ -32,10 +32,9 @@ provider activo es el de consola (`configured=false`, `mode=console`).
   `verified` no resistieron el control. Todo es publicación, no recepción.
 - **Shortlist final: 11 empresas (7 capa A + 4 capa B)**, en el informe
   [`GO_TO_MARKET/DOVEXO_SHORTLIST_2026-11-28.md`](GO_TO_MARKET/DOVEXO_SHORTLIST_2026-11-28.md)
-  y `backend/data/dovexo_shortlist_2026-11-28.csv`. **Prof Instalaciones SRL**
-  quedó fuera por tamaño/marca. El CSV debe quedar en **11 filas**: verificar que
-  no conserve la fila de Prof Instalaciones antes de usarlo. No se envió ningún
-  mensaje ni se hicieron llamadas; la lista es para revisión y aprobación humana.
+  y `backend/data/dovexo_shortlist_2026-11-28.csv` (**11 filas verificadas**, sin
+  Prof Instalaciones SRL, retirada por tamaño/marca). No se envió ningún mensaje
+  ni se hicieron llamadas; la lista es para revisión y aprobación humana.
 - **P-002** figura `Contacted` desde 2026-11-23 con próxima acción “Entrevista
   2026-11-24 mediodía” y **sin resultado documentado**; no cuenta como entrevista
   realizada. Los 21 prospectos de `PROSPECTS.csv` siguen con

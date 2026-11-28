@@ -208,11 +208,10 @@ DOVEXO como primer producto configurado.
 
 - `sales-agent/backend/data/dovexo_targets_2026-11-28.csv`: **70 filas**.
 - `sales-agent/backend/data/dovexo_targets_top20_2026-11-28.csv`: **20 filas**.
-- `sales-agent/backend/data/dovexo_shortlist_2026-11-28.csv`: **11 empresas**
-  (7 capa A + 4 capa B) según el informe
-  `sales-agent/docs/GO_TO_MARKET/DOVEXO_SHORTLIST_2026-11-28.md`. El archivo debe
-  quedar sin **Prof Instalaciones SRL**, retirada por tamaño/marca; verificar que
-  no quede esa fila antes de usarlo.
+- `sales-agent/backend/data/dovexo_shortlist_2026-11-28.csv`: **11 filas
+  verificadas** (7 capa A + 4 capa B), sin Prof Instalaciones SRL. Detalle en
+  `sales-agent/docs/GO_TO_MARKET/DOVEXO_SHORTLIST_2026-11-28.md`. El archivo es
+  local y no se versiona.
 - Ordenadas por score y confianza. Son **contactos publicados, no verificados**:
   no hay ningún WhatsApp verificado para la campaña.
 - El top 20 incluye empresas grandes que requieren revisión humana antes de
