@@ -343,6 +343,38 @@ def _invitation_status(invitation: Invitation) -> str:
     return "pending"
 
 
+async def _assert_role_seat_available(db: AsyncSession, *, invitation: Invitation) -> None:
+    """B-6: revalida el cupo del plan al aceptar, no solo al emitir.
+
+    Una invitación puede emitirse con cupo disponible y aceptarse después de un
+    cambio de plan (baja de plan o cupo ya ocupado por otra aceptación). Antes de
+    crear la membresía se repite la validación del cupo que corresponde al rol,
+    excluyendo la propia invitación del conteo de pendientes porque el invitado
+    está consumiendo justamente ese lugar.
+    """
+    try:
+        if invitation.role == TECHNICIAN_ROLE:
+            await plan_limits_service.assert_can_invite_technician(
+                db,
+                tenant_id=invitation.tenant_id,
+                exclude_invitation_id=invitation.id,
+            )
+        else:
+            await plan_limits_service.assert_can_invite_user(
+                db,
+                tenant_id=invitation.tenant_id,
+                exclude_invitation_id=invitation.id,
+            )
+    except HTTPException as exc:
+        raise InvitationError(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                "No se puede aceptar la invitación: el plan actual de la empresa "
+                f"no tiene cupo disponible para ese rol. {exc.detail}"
+            ),
+        ) from exc
+
+
 async def get_public_invitation(
     db: AsyncSession, *, raw_token: str
 ) -> tuple[Tenant, Invitation, str]:
@@ -444,6 +476,11 @@ async def accept_invitation(
             status_code=status.HTTP_409_CONFLICT,
             detail="Ya sos miembro de esta empresa",
         )
+
+    # B-6: el cupo se valida también al aceptar. Si el plan bajó desde que se
+    # emitió la invitación, la aceptación falla sin marcar la invitación ni
+    # crear la membresía.
+    await _assert_role_seat_available(db, invitation=invitation)
 
     await create_membership(
         db,

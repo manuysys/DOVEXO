@@ -99,9 +99,20 @@ async def _count_active_technicians(db: AsyncSession, tenant_id: UUID) -> int:
     return int(result or 0)
 
 
-async def _count_pending_office_invitations(db: AsyncSession, tenant_id: UUID) -> int:
+async def _count_pending_office_invitations(
+    db: AsyncSession,
+    tenant_id: UUID,
+    *,
+    exclude_invitation_id: UUID | None = None,
+) -> int:
+    """Invitaciones pendientes que consumen cupo de oficina.
+
+    `exclude_invitation_id` permite no contar la invitación que se está
+    aceptando: en ese momento sigue pendiente aunque ya ocupe el cupo que el
+    invitado está por consumir como membresía.
+    """
     now = datetime.now(UTC)
-    result = await db.scalar(
+    statement = (
         select(func.count())
         .select_from(Invitation)
         .where(
@@ -112,12 +123,21 @@ async def _count_pending_office_invitations(db: AsyncSession, tenant_id: UUID) -
             Invitation.expires_at > now,
         )
     )
+    if exclude_invitation_id is not None:
+        statement = statement.where(Invitation.id != exclude_invitation_id)
+    result = await db.scalar(statement)
     return int(result or 0)
 
 
-async def _count_pending_technician_invitations(db: AsyncSession, tenant_id: UUID) -> int:
+async def _count_pending_technician_invitations(
+    db: AsyncSession,
+    tenant_id: UUID,
+    *,
+    exclude_invitation_id: UUID | None = None,
+) -> int:
+    """Invitaciones pendientes que consumen cupo de técnicos."""
     now = datetime.now(UTC)
-    result = await db.scalar(
+    statement = (
         select(func.count())
         .select_from(Invitation)
         .where(
@@ -128,6 +148,9 @@ async def _count_pending_technician_invitations(db: AsyncSession, tenant_id: UUI
             Invitation.expires_at > now,
         )
     )
+    if exclude_invitation_id is not None:
+        statement = statement.where(Invitation.id != exclude_invitation_id)
+    result = await db.scalar(statement)
     return int(result or 0)
 
 
@@ -153,12 +176,18 @@ async def assert_can_create_work_order(db: AsyncSession, *, tenant_id: UUID) -> 
         )
 
 
-async def assert_can_invite_user(db: AsyncSession, *, tenant_id: UUID) -> None:
+async def assert_can_invite_user(
+    db: AsyncSession,
+    *,
+    tenant_id: UUID,
+    exclude_invitation_id: UUID | None = None,
+) -> None:
     """Valida que el tenant no haya alcanzado el límite de usuarios de oficina.
 
     El cálculo incluye membresías activas de oficina (owner, admin, dispatcher,
     viewer) más invitaciones pendientes a esos roles. Los técnicos no consumen
-    este cupo.
+    este cupo. Al aceptar una invitación se pasa `exclude_invitation_id` para no
+    contar la invitación que el invitado está consumiendo.
     """
     plan = await _resolve_plan_for_update(db, tenant_id)
     if plan is None:
@@ -169,7 +198,9 @@ async def assert_can_invite_user(db: AsyncSession, *, tenant_id: UUID) -> None:
         return
 
     active = await _count_active_office_users(db, tenant_id)
-    pending = await _count_pending_office_invitations(db, tenant_id)
+    pending = await _count_pending_office_invitations(
+        db, tenant_id, exclude_invitation_id=exclude_invitation_id
+    )
     if active + pending >= limit:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -180,10 +211,17 @@ async def assert_can_invite_user(db: AsyncSession, *, tenant_id: UUID) -> None:
         )
 
 
-async def assert_can_invite_technician(db: AsyncSession, *, tenant_id: UUID) -> None:
+async def assert_can_invite_technician(
+    db: AsyncSession,
+    *,
+    tenant_id: UUID,
+    exclude_invitation_id: UUID | None = None,
+) -> None:
     """Valida que el tenant no haya alcanzado el límite de técnicos.
 
     El cálculo incluye técnicos activos más invitaciones pendientes a técnicos.
+    Al aceptar una invitación se pasa `exclude_invitation_id` para no contar la
+    invitación que el invitado está consumiendo.
     """
     plan = await _resolve_plan_for_update(db, tenant_id)
     if plan is None:
@@ -194,7 +232,9 @@ async def assert_can_invite_technician(db: AsyncSession, *, tenant_id: UUID) -> 
         return
 
     active = await _count_active_technicians(db, tenant_id)
-    pending = await _count_pending_technician_invitations(db, tenant_id)
+    pending = await _count_pending_technician_invitations(
+        db, tenant_id, exclude_invitation_id=exclude_invitation_id
+    )
     if active + pending >= limit:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

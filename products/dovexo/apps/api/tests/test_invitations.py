@@ -1,10 +1,11 @@
 import hashlib
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from uuid import UUID
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import create_access_token, hash_password
@@ -650,3 +651,204 @@ async def test_pending_technician_invitation_is_not_counted_as_office_user(
     )
     assert viewer.status_code == 403, viewer.text
     assert "1 usuario de oficina" in viewer.json()["detail"]
+
+
+# --- B-6: revalidación de cupos al aceptar una invitación -------------------
+
+
+async def _reload_invitation(db_session: AsyncSession, email: str) -> Invitation:
+    """Lee la invitación desde una transacción nueva, sin caché de identidad."""
+    await db_session.rollback()
+    db_session.expire_all()
+    result = await db_session.execute(
+        select(Invitation).where(Invitation.email_normalized == email)
+    )
+    return result.scalar_one()
+
+
+async def _active_membership_count(db_session: AsyncSession, tenant_id: str) -> int:
+    total = await db_session.scalar(
+        select(func.count())
+        .select_from(Membership)
+        .where(
+            Membership.tenant_id == UUID(tenant_id),
+            Membership.status == "active",
+        )
+    )
+    return int(total or 0)
+
+
+async def _user_exists(db_session: AsyncSession, email: str) -> bool:
+    result = await db_session.scalar(
+        select(func.count()).select_from(User).where(User.email == email)
+    )
+    return bool(result)
+
+
+async def test_accept_invitation_uses_the_last_available_seat(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    plans_fixture: list[Plan],
+) -> None:
+    """Regresión B-6: aceptar la invitación que ocupa el último cupo funciona.
+
+    Con `max_users=2`, el dueño ocupa un lugar y la invitación pendiente el otro.
+    La invitación aceptada se excluye del conteo de pendientes porque se
+    convierte en membresía; sin esa exclusión la aceptación se bloquearía a sí
+    misma.
+    """
+    starter = plans_fixture[0]
+    starter.limits = {"max_users": 2, "max_technicians": 1, "max_orders_per_month": 100}
+    await db_session.commit()
+
+    token, tenant_id = await _register(
+        client, "owner-accept-seat@example.com", "Empresa Accept Seat"
+    )
+
+    created = await client.post(
+        "/api/v1/team/invitations",
+        json={"email": "last-seat@example.com", "role": "viewer"},
+        headers=_headers(token, tenant_id),
+    )
+    assert created.status_code == 201, created.text
+    raw_token = created.json()["invitation_url"].split("/")[-1]
+
+    accept = await client.post(
+        f"/api/v1/public/invitations/{raw_token}/accept",
+        json={"full_name": "Last Seat", "password": "super-secret-123"},
+    )
+    assert accept.status_code == 200, accept.text
+    assert accept.json()["tenants"][0]["role"] == "viewer"
+
+    invitation = await _reload_invitation(db_session, "last-seat@example.com")
+    assert invitation.accepted_at is not None
+    assert await _active_membership_count(db_session, tenant_id) == 2
+
+
+async def test_accept_invitation_fails_when_plan_no_longer_has_the_seat(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    plans_fixture: list[Plan],
+) -> None:
+    """B-6: si el plan bajó, la aceptación devuelve 403 y no deja estado parcial."""
+    starter = plans_fixture[0]
+    starter.limits = {"max_users": 2, "max_technicians": 1, "max_orders_per_month": 100}
+    await db_session.commit()
+
+    token, tenant_id = await _register(client, "owner-downgrade@example.com", "Empresa Downgrade")
+
+    created = await client.post(
+        "/api/v1/team/invitations",
+        json={"email": "downgraded@example.com", "role": "viewer"},
+        headers=_headers(token, tenant_id),
+    )
+    assert created.status_code == 201, created.text
+    raw_token = created.json()["invitation_url"].split("/")[-1]
+
+    # La empresa baja de plan: solo queda el cupo que ocupa el dueño.
+    starter.limits = {"max_users": 1, "max_technicians": 1, "max_orders_per_month": 100}
+    await db_session.commit()
+
+    accept = await client.post(
+        f"/api/v1/public/invitations/{raw_token}/accept",
+        json={"full_name": "Downgraded", "password": "super-secret-123"},
+    )
+    assert accept.status_code == 403, accept.text
+    detail = accept.json()["detail"]
+    assert "cupo" in detail
+    assert "1 usuario de oficina" in detail
+
+    # La invitación sigue pendiente: no se marcó aceptada ni revocada.
+    invitation = await _reload_invitation(db_session, "downgraded@example.com")
+    assert invitation.accepted_at is None
+    assert invitation.revoked_at is None
+    public = await client.get(f"/api/v1/public/invitations/{raw_token}")
+    assert public.status_code == 200
+    assert public.json()["status"] == "pending"
+
+    # No se creó membresía ni cuenta para el invitado.
+    assert await _active_membership_count(db_session, tenant_id) == 1
+    assert await _user_exists(db_session, "downgraded@example.com") is False
+
+
+async def test_accept_technician_invitation_ignores_office_seat(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    plans_fixture: list[Plan],
+) -> None:
+    """El cupo de técnicos se revalida por separado del de oficina.
+
+    Con `max_users=1` y `max_technicians=1`, el dueño ocupa todo el cupo de
+    oficina y la invitación de técnico se acepta igual porque consume el cupo de
+    técnicos.
+    """
+    starter = plans_fixture[0]
+    starter.limits = {"max_users": 1, "max_technicians": 1, "max_orders_per_month": 100}
+    await db_session.commit()
+
+    token, tenant_id = await _register(client, "owner-tech-seat@example.com", "Empresa Tech Seat")
+
+    created = await client.post(
+        "/api/v1/team/invitations",
+        json={"email": "tech-seat@example.com", "role": "technician"},
+        headers=_headers(token, tenant_id),
+    )
+    assert created.status_code == 201, created.text
+    raw_token = created.json()["invitation_url"].split("/")[-1]
+
+    accept = await client.post(
+        f"/api/v1/public/invitations/{raw_token}/accept",
+        json={"full_name": "Tech Seat", "password": "super-secret-123"},
+    )
+    assert accept.status_code == 200, accept.text
+    assert accept.json()["tenants"][0]["role"] == "technician"
+
+    invitation = await _reload_invitation(db_session, "tech-seat@example.com")
+    assert invitation.accepted_at is not None
+
+
+async def test_accept_technician_invitation_fails_when_technician_seat_is_taken(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    plans_fixture: list[Plan],
+) -> None:
+    """Si el cupo de técnicos ya está ocupado, la aceptación falla con 403."""
+    starter = plans_fixture[0]
+    starter.limits = {"max_users": 1, "max_technicians": 1, "max_orders_per_month": 100}
+    await db_session.commit()
+
+    token, tenant_id = await _register(client, "owner-tech-full@example.com", "Empresa Tech Full")
+
+    created = await client.post(
+        "/api/v1/team/invitations",
+        json={"email": "tech-full@example.com", "role": "technician"},
+        headers=_headers(token, tenant_id),
+    )
+    assert created.status_code == 201, created.text
+    raw_token = created.json()["invitation_url"].split("/")[-1]
+
+    # Otro técnico activo ocupa el único cupo antes de que se acepte la invitación.
+    other_tech = User(
+        email="tech-ocupado@example.com",
+        password_hash=hash_password("super-secret-123"),
+        full_name="Tech Ocupado",
+    )
+    db_session.add(other_tech)
+    await db_session.flush()
+    db_session.add(Membership(tenant_id=tenant_id, user_id=other_tech.id, role="technician"))
+    await db_session.commit()
+
+    accept = await client.post(
+        f"/api/v1/public/invitations/{raw_token}/accept",
+        json={"full_name": "Tech Full", "password": "super-secret-123"},
+    )
+    assert accept.status_code == 403, accept.text
+    detail = accept.json()["detail"]
+    assert "cupo" in detail
+    assert "técnicos" in detail
+
+    invitation = await _reload_invitation(db_session, "tech-full@example.com")
+    assert invitation.accepted_at is None
+    assert invitation.revoked_at is None
+    assert await _active_membership_count(db_session, tenant_id) == 2
+    assert await _user_exists(db_session, "tech-full@example.com") is False
