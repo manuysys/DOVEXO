@@ -55,8 +55,13 @@ class ScoreResult:
     evidence_ids: list[int]
 
 
+def _scoring_config(product: Product) -> dict[str, Any]:
+    config = product.scoring_config
+    return config if isinstance(config, dict) else {}
+
+
 def _factor_config(product: Product) -> list[dict[str, Any]]:
-    factors = (product.scoring_config or {}).get("factors")
+    factors = _scoring_config(product).get("factors")
     if not isinstance(factors, list) or not factors:
         return [dict(factor) for factor in DEFAULT_FACTORS]
 
@@ -78,6 +83,21 @@ def _factor_config(product: Product) -> list[dict[str, Any]]:
 def _matches(text: str, terms: tuple[str, ...]) -> list[str]:
     folded = fold_text(text)
     return [term for term in terms if term in folded]
+
+
+def _priority_sector_slugs(product: Product, target_slugs: set[str]) -> set[str]:
+    """Rubros que el producto considera prioritarios.
+
+    Se configuran en `scoring_config["priority_sectors"]`. Si no están
+    definidos, todos los rubros objetivo del producto son prioritarios, que es
+    el comportamiento histórico.
+    """
+    raw = _scoring_config(product).get("priority_sectors")
+    if isinstance(raw, list):
+        priority = {slug.strip() for slug in raw if isinstance(slug, str) and slug.strip()}
+        if priority:
+            return priority
+    return set(target_slugs)
 
 
 def _company_text(company: Company, sources: list[CompanySource]) -> str:
@@ -155,6 +175,9 @@ def score_lead(db: Session, lead: Lead, product: Product) -> ScoreResult:
     sector_slugs = {sector.slug for sector in sectors}
     target_slugs = {str(slug) for slug in (product.target_sectors or []) if isinstance(slug, str)}
     matched_slugs = sector_slugs & target_slugs
+    priority_slugs = _priority_sector_slugs(product, target_slugs)
+    matched_sectors = [sector for sector in sectors if sector.slug in matched_slugs]
+    priority_matched = [sector for sector in matched_sectors if sector.slug in priority_slugs]
     evidence_text = _company_text(company, sources)
     source_ids = [source.id for source in sources]
 
@@ -181,12 +204,28 @@ def score_lead(db: Session, lead: Lead, product: Product) -> ScoreResult:
         if key == "sector_affinity":
             if matched_slugs:
                 points = max_points
-                names = ", ".join(sector.name for sector in sectors if sector.slug in matched_slugs)
-                reason = f"Rubro compatible: {names}."
+                names = ", ".join(sector.name for sector in matched_sectors)
+                if priority_matched:
+                    reason = f"Rubro prioritario para el producto: {names}."
+                    if len(matched_sectors) > len(priority_matched):
+                        extra = ", ".join(
+                            sector.name
+                            for sector in matched_sectors
+                            if sector.slug not in priority_slugs
+                        )
+                        reason += f" También declara rubros fuera de la prioridad: {extra}."
+                else:
+                    reason = f"Rubro compatible, aunque fuera de la lista prioritaria: {names}."
+                if len(matched_sectors) > 1:
+                    reason += " La ficha combina más de un rubro del perfil."
             elif sectors:
-                reason = "El rubro registrado no coincide con el perfil del producto."
+                names = ", ".join(sector.name for sector in sectors)
+                reason = (
+                    f"Rubro registrado sin coincidencia con el perfil del producto ({names}): "
+                    "no se otorgan puntos."
+                )
             else:
-                reason = "La empresa no tiene rubro registrado."
+                reason = "La empresa no tiene rubro registrado; no hay afinidad verificable."
 
         elif key == "field_services_evidence":
             components = [
@@ -199,11 +238,13 @@ def score_lead(db: Session, lead: Lead, product: Product) -> ScoreResult:
             ratio = sum(weight for weight, present, _ in components if present)
             points = round(max_points * ratio)
             present = [label for _, active, label in components if active]
-            reason = (
-                f"Evidencia disponible: {', '.join(present)}."
-                if present
-                else "No hay web, contacto ni fuente que respalden la actividad."
-            )
+            missing = [label for _, active, label in components if not active]
+            if present:
+                reason = f"Evidencia disponible: {', '.join(present)}."
+                if missing:
+                    reason += f" Falta {', '.join(missing)}."
+            else:
+                reason = "No hay web, contacto ni fuente que respalden la actividad."
 
         elif key in {"repairs_maintenance", "budget_and_scheduling", "recurring_clients"}:
             terms = {
@@ -222,15 +263,21 @@ def score_lead(db: Session, lead: Lead, product: Product) -> ScoreResult:
                 reason = "No hay texto que mencione este tipo de actividad."
 
         elif key == "commercial_evidence_quality":
-            ratio = (
-                (0.30 if has_website else 0)
-                + (0.30 if has_published else 0)
-                + (0.20 if sources else 0)
-                + (0.20 if has_address else 0)
-            )
+            components = [
+                (0.30, has_website, "sitio web"),
+                (0.30, has_published, "contacto publicado o verificado"),
+                (0.20, bool(sources), "fuente registrada"),
+                (0.20, has_address, "dirección"),
+            ]
+            ratio = sum(weight for weight, present, _ in components if present)
             points = round(max_points * ratio)
-            if points:
-                reason = "Hay canales comerciales y fuentes que respaldan los datos."
+            present = [label for _, active, label in components if active]
+            missing = [label for _, active, label in components if not active]
+            if ratio >= 1:
+                reason = "Evidencia comercial completa: web, contacto, fuente y dirección."
+            elif present:
+                reason = f"Evidencia comercial parcial: {', '.join(present)}."
+                reason += f" Falta {', '.join(missing)}."
             else:
                 reason = "La evidencia comercial es escasa o no está registrada."
 
@@ -253,6 +300,35 @@ def score_lead(db: Session, lead: Lead, product: Product) -> ScoreResult:
     raw = sum(factor["points"] for factor in factors)
     score = round(raw * 100 / total_max) if total_max else 0
     score = max(0, min(100, score))
+
+    if priority_matched:
+        priority_names = ", ".join(sector.name for sector in priority_matched)
+        verb = "están" if len(priority_matched) > 1 else "está"
+        reasons.append(
+            f"Priorización: {priority_names} {verb} entre los rubros objetivo de {product.name}."
+        )
+    else:
+        reasons.append(
+            f"Priorización: el rubro no está entre los prioritarios de {product.name}; "
+            "se puede contactar, pero con menor prioridad."
+        )
+
+    channels = [
+        label
+        for active, label in (
+            (has_website, "sitio web"),
+            (has_phone, "teléfono"),
+            (bool(sources), "fuente registrada"),
+        )
+        if active
+    ]
+    if channels:
+        reasons.append(f"Verificación: hay {', '.join(channels)} para confirmar los datos.")
+    else:
+        reasons.append(
+            "Verificación: no hay web, teléfono ni fuente; conviene completar la ficha "
+            "antes de priorizar el contacto."
+        )
 
     confidence, confidence_components = _confidence_components(company, sectors, contacts, sources)
     missing = [

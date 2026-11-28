@@ -28,6 +28,52 @@ MESSAGE_LABELS = {
     "demo_invite": "Invitación a demo",
 }
 
+# Frases por rubro. Describen un problema operativo general del sector; nunca
+# afirman cuántos técnicos, sucursales o clientes tiene la empresa ni prometen
+# funciones que DOVEXO no tenga. El rubro lo nombra la ficha de la empresa, así
+# que la frase empieza directamente por el problema.
+SECTOR_HOOKS: dict[str, str] = {
+    "hvac": (
+        "Coordinar instalaciones, services y urgencias con la agenda de los "
+        "técnicos suele ser el punto más complicado."
+    ),
+    "industrial_maintenance": (
+        "Sostener el mantenimiento preventivo, con el calendario de visitas y los "
+        "reportes de cada cliente, suele llevar más tiempo del que parece."
+    ),
+    "electrical_installations": (
+        "Responder a las urgencias eléctricas sin frenar las obras que ya están en "
+        "marcha suele ser el punto más complicado."
+    ),
+    "electronic_security": (
+        "Sostener el mantenimiento de alarmas y cámaras, con la visita a cada "
+        "instalación, suele pedir un seguimiento ordenado."
+    ),
+    "gates_automation": (
+        "Ordenar instalaciones, reclamos de service y urgencias de portones suele "
+        "ser lo más trabajoso del día a día."
+    ),
+    "appliance_repair": (
+        "Coordinar visitas a domicilio, repuestos y el estado de cada equipo suele "
+        "ser lo más trabajoso."
+    ),
+    "it_support": (
+        "Ordenar los pedidos de asistencia y su seguimiento suele ser lo más trabajoso."
+    ),
+}
+
+# Orden determinístico cuando una ficha tiene varios rubros: primero los de
+# mayor intensidad de trabajo de campo y agenda, que es el encaje con DOVEXO.
+SECTOR_HOOK_PRIORITY: tuple[str, ...] = (
+    "hvac",
+    "industrial_maintenance",
+    "electrical_installations",
+    "electronic_security",
+    "gates_automation",
+    "appliance_repair",
+    "it_support",
+)
+
 MISSING_TEMPLATE_ERROR = (
     "El primer contacto por Meta requiere una plantilla aprobada: configurá "
     "WHATSAPP_FIRST_CONTACT_TEMPLATE. Fuera de la ventana de atención no se envía "
@@ -72,6 +118,69 @@ def _company_sectors(db: Session, company_id: int) -> list[Sector]:
     )
 
 
+def _sector_hook_config(product: Product) -> tuple[dict[str, str], tuple[str, ...]]:
+    """Frases por rubro y orden de prioridad del producto.
+
+    Un producto puede sobrescribir o ampliar las frases desde
+    `messaging_config["sector_hooks"]` y el orden con
+    `messaging_config["sector_hook_priority"]`. Sin configuración se usan los
+    valores por defecto del catálogo, así que la lógica central no depende de un
+    producto en particular.
+    """
+    hooks = dict(SECTOR_HOOKS)
+    config = product.messaging_config if isinstance(product.messaging_config, dict) else {}
+
+    configured_hooks = config.get("sector_hooks")
+    if isinstance(configured_hooks, dict):
+        for slug, sentence in configured_hooks.items():
+            if isinstance(slug, str) and isinstance(sentence, str) and sentence.strip():
+                hooks[slug.strip()] = sentence.strip()
+
+    priority: list[str] = []
+    configured_priority = config.get("sector_hook_priority")
+    if isinstance(configured_priority, list):
+        for slug in configured_priority:
+            if isinstance(slug, str) and slug.strip() and slug.strip() not in priority:
+                priority.append(slug.strip())
+    for slug in SECTOR_HOOK_PRIORITY:
+        if slug not in priority:
+            priority.append(slug)
+    # Rubros agregados por configuración: orden alfabético para que el resultado
+    # siga siendo determinístico.
+    for slug in sorted(hooks):
+        if slug not in priority:
+            priority.append(slug)
+
+    return hooks, tuple(priority)
+
+
+def _select_sector_hook(product: Product, sectors: list[Sector]) -> tuple[Sector | None, str]:
+    """Elige una sola frase de rubro, por prioridad y sin concatenar sectores."""
+    hooks, priority = _sector_hook_config(product)
+    by_slug = {sector.slug: sector for sector in sectors if sector.slug in hooks}
+    for slug in priority:
+        sector = by_slug.get(slug)
+        if sector is not None:
+            return sector, hooks[slug]
+    return None, ""
+
+
+def _conjunction_for(word: str) -> str:
+    lowered = word.strip().lower()
+    if lowered.startswith("i"):
+        return "e"
+    if lowered.startswith("hi") and not lowered.startswith(("hia", "hie")):
+        return "e"
+    return "y"
+
+
+def _sector_phrase(names: list[str]) -> str:
+    mentioned = names[:2]
+    if len(mentioned) == 1:
+        return f"en el rubro {mentioned[0]}"
+    return f"en los rubros {mentioned[0]} {_conjunction_for(mentioned[1])} {mentioned[1]}"
+
+
 def _ensure_not_blocked(
     db: Session,
     *,
@@ -106,6 +215,15 @@ def build_message_text(
 
     general = not sector_names or not company.locality
 
+    # Un solo rubro protagonista: la frase elegida y el rubro mencionado primero
+    # coinciden, incluso si la ficha tiene varios sectores.
+    hook_sector, hook_sentence = _select_sector_hook(product, sectors)
+    if hook_sector is not None:
+        used_fields.append("sector_hook")
+        sector_names = [hook_sector.name] + [
+            name for name in sector_names if name != hook_sector.name
+        ]
+
     if message_type == "follow_up":
         opener = "Hola, soy Juan Manuel, de ARVOKTA. Te escribo para retomar el contacto."
     elif message_type == "demo_invite":
@@ -119,7 +237,7 @@ def build_message_text(
         if company.province:
             facts += f", {company.province}"
     if sector_names:
-        facts += f", en el rubro {', '.join(sector_names[:2])}"
+        facts += f", {_sector_phrase(sector_names)}"
     facts += "."
     if general:
         facts += " No tengo más datos públicos cargados, así que prefiero no asumir nada."
@@ -142,7 +260,9 @@ def build_message_text(
 
     opt_out = "Si preferís no recibir más mensajes, respondé BAJA."
 
-    text = "\n\n".join(part for part in (opener, facts, product_line, ask, opt_out) if part).strip()
+    text = "\n\n".join(
+        part for part in (opener, facts, hook_sentence, product_line, ask, opt_out) if part
+    ).strip()
     return text[:1200], general, used_fields
 
 

@@ -306,6 +306,15 @@ DOVEXO_PRODUCT: dict[str, Any] = {
                 "max_points": 10,
             },
         ],
+        "priority_sectors": [
+            "hvac",
+            "industrial_maintenance",
+            "electrical_installations",
+            "electronic_security",
+            "gates_automation",
+            "appliance_repair",
+            "it_support",
+        ],
         "notes": (
             "La compatibilidad no implica certeza. Las empresas pequeñas no se "
             "penalizan automáticamente."
