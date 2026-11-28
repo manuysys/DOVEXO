@@ -76,14 +76,22 @@ corridos** desde la fecha de alta, con el alcance del Anexo A.
 
 1. El piloto es **sin costo**.
 2. Los precios de referencia de los planes son, a la fecha de este borrador:
-   Starter ARS 19.900, Professional ARS 39.900 y Business ARS 64.900 por mes.
-   Estos valores pueden cambiar y no generan derecho adquirido.
-3. **No se realiza ningún cobro automático.** No hay débito, tarjeta ni
+   Starter ARS **29.900**, Professional ARS **59.900** y Business ARS
+   **99.900** por mes. Estos valores pueden cambiar y no generan derecho
+   adquirido.
+3. Los cupos de referencia son: Starter 1 usuario de oficina, 1 técnico y 100
+   órdenes nuevas por mes; Professional 3, 5 y 1.000; Business 5, 20 y 10.000.
+   El asistente de IA está incluido en los tres planes, **sin tokens por plan**;
+   tiene un límite mensual global por empresa que puede pausarlo. La base de
+   producción puede conservar cupos y tokens anteriores hasta que se apliquen
+   las migraciones pendientes; ningún cupo de este borrador constituye una
+   garantía si no está reflejado en el plan activo.
+4. **No se realiza ningún cobro automático.** No hay débito, tarjeta ni
    Mercado Pago configurado.
-4. Si al finalizar el piloto las partes deciden continuar, deberán firmar un
+5. Si al finalizar el piloto las partes deciden continuar, deberán firmar un
    contrato de servicio separado con plan, precio, forma de pago, facturación y
    plazo. La continuidad no se presume por el uso.
-5. El Cliente no paga por el piloto ni por la evaluación. Cualquier costo de
+6. El Cliente no paga por el piloto ni por la evaluación. Cualquier costo de
    conectividad, dispositivos o servicios de terceros corre por su cuenta.
 
 ---
@@ -277,7 +285,7 @@ firma ni se envía como obligatorio**.
 | Importación CSV/XLSX | Disponible, 500 filas / 2 MB por archivo |
 | Exportación CSV | Disponible y verificada |
 | Onboarding de cuatro pasos | Disponible |
-| Asistente de IA | Disponible con límite mensual; puede pausarse |
+| Asistente de IA | Disponible con límite mensual global, sin tokens por plan; puede pausarse |
 | Automatizaciones | Disponibles; notificaciones in-app |
 | WhatsApp real | **No disponible** |
 | Email transaccional | **No disponible** |

@@ -4,6 +4,15 @@
 público de DOVEXO. No pudo autenticarse ni completar formularios desde su
 entorno; la revisión de la experiencia real queda pendiente de una grabación.
 
+> **Nota de vigencia (2026-11-28):** este documento conserva citas históricas
+> del **2026-11-26**. Los valores 19.900 / 39.900 / 64.900 de DOVEXO que
+> aparecen abajo quedaron **obsoletos**. Los precios oficiales son
+> **29.900 / 59.900 / 99.900 ARS/mes**. La primera fila de la tabla llama
+> “precios viejos” a 29.900/59.900/99.900: esa es la redacción del auditor en
+> esa fecha, no la denominación vigente; hoy son los precios oficiales. Las
+> citas no se reescriben: se leen con esta aclaración. Ver
+> `PRICING_VALIDATION.md` §1.
+
 ## 1. Verificación de hallazgos
 
 | Hallazgo | Estado | Evidencia |

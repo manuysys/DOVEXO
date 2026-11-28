@@ -7,6 +7,10 @@
 **Objetivo:** descubrir cómo organizan pedidos, presupuestos y técnicos. No vender
 en la primera charla. Si hay fit, proponer un piloto de 30 días.
 
+> **Nota de vigencia (2026-11-28):** este guion corresponde al **2026-11-24**.
+> Solo se actualizó la respuesta de precio a los valores oficiales. El resto del
+> contenido conserva el contexto, los enlaces y el estado de esa fecha.
+
 ## Antes de la llamada
 
 - Confirmar a las 11:45: “Hola, soy Juan Manuel. Quedamos en hablar hoy al
@@ -97,11 +101,12 @@ manuales funciona. Está en etapa piloto; no tenemos cobros online ni facturaci�
 fiscal integrada.
 
 **“¿Cuánto sale?”**
-Hay planes desde ARS 19.900/mes (Starter), con Professional a ARS 39.900 y
-Business a ARS 64.900; cambian los cupos, no las funciones. Para el piloto
+Hay planes desde ARS 29.900/mes (Starter), con Professional a ARS 59.900 y
+Business a ARS 99.900; cambian los cupos, no las funciones. Para el piloto
 inicial puedo ofrecer 30 días sin costo, con acompañamiento y 3 cupos. No quiero
 cerrar precio antes de entender el volumen y el uso real. Detalle en
-`PLANES_EXPLICADOS.md`.
+`PLANES_EXPLICADOS.md`. (Precios oficiales al 2026-11-28; la migración de cupos
+y tokens en la base sigue pendiente, no afecta la conversación de precio.)
 
 **“¿Se integra con WhatsApp?”**
 La API oficial de WhatsApp está contemplada, pero requiere credenciales y

@@ -1,7 +1,7 @@
 # Programa de pilotos de DOVEXO
 
 **Última actualización:** 2026-11-14 (referencia de precios actualizada el
-2026-11-24, ADR-027)
+2026-11-28)
 **Fuente:** `PREVENTA_ENTREVISTA_LISTA.txt` (sección 12).
 **Restricción:** no prometer disponibilidad, soporte ni integraciones que no
 estén garantizadas. Ver `DEMO_SCRIPT.md` §5 para el estado real de cada
@@ -76,10 +76,12 @@ funcionalidad.
 - Al finalizar los 30 días: reunión de evaluación → si hay encaje, proponer
   plan; si no hay encaje, cerrar bien la relación (ver
   `SALES_MESSAGES.md`, "Cierre por falta de encaje").
-- Referencia de precios vigentes (actualizado 2026-11-24): Starter ARS 19.900 ·
-  Professional ARS 39.900 · Business ARS 64.900 (fuente en
+- Referencia de precios oficiales (actualizado 2026-11-28): Starter ARS 29.900 ·
+  Professional ARS 59.900 · Business ARS 99.900 (fuente en
   `PRICING_VALIDATION.md` §1; explicación para clientes en
-  `PLANES_EXPLICADOS.md`). El piloto no se cobra; el precio se conversa al
+  `PLANES_EXPLICADOS.md`). Cupos: 1/1/100, 3/5/1.000 y 5/20/10.000; sin tokens
+  de IA por plan. La base de producción todavía conserva cupos viejos y tokens
+  (migraciones pendientes). El piloto no se cobra; el precio se conversa al
   cierre y no se activa ningún cobro automático.
 
 ## 6. Checklist de inicio de piloto

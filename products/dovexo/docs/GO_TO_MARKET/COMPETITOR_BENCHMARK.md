@@ -23,10 +23,10 @@ decisión comercial, repetir la verificación con el skill `competitive-research
   (talleres de reparación de celulares, electrodomésticos, mecánica). Solo
   **Ordion** y **AppTec** atacan el servicio a domicilio de forma nativa: ese
   es el espacio donde compite DOVEXO.
-- Precio de entrada: DOVEXO Starter (19.900 desde el 2026-11-24) queda por
-  debajo de Ordion Emprendedor (25.000, incluye 3 técnicos + 1 admin) y de
-  AppTec Starter (49.000). La comparación de capacidad no es directa (1 usuario
-  de oficina y 1 técnico en DOVEXO Starter).
+- Precio de entrada: DOVEXO Starter (29.900 desde el 2026-11-28) queda por
+  encima de Ordion Emprendedor (25.000, incluye 3 técnicos + 1 admin) y por
+  debajo de AppTec Starter (49.000). La comparación de capacidad no es directa
+  (1 usuario de oficina y 1 técnico en DOVEXO Starter).
 - Diferenciales posibles con base en lo implementado: presupuesto público con
   precio histórico (ADR-008), transparencia de límites, PWA sin tienda de
   aplicaciones. **No declarar un diferencial si la función no está
@@ -52,7 +52,7 @@ Detalle completo (WhatsApp, IA, app, offline, plan free) en
 ## 2. Estructura de comparación (dimensiones del mandato §13)
 
 Al actualizar el benchmark, comparar cada competidor en estas dimensiones
-(fila DOVEXO actualizada el 2026-11-24 con los precios v2 de ADR-027; el
+(fila DOVEXO actualizada el 2026-11-28 con los precios oficiales; el
 relevamiento de competidores sigue al 2026-11-08):
 
 | Dimensión | DOVEXO (estado real) | Qué verificar del competidor |
@@ -66,7 +66,7 @@ relevamiento de competidores sigue al 2026-11-08):
 | Automatizaciones | Reglas por evento con notificaciones in-app | Notificaciones automáticas, recordatorios |
 | Soporte | Contacto directo con el fundador (sin SLA) | Canal, horario, SLA |
 | Integraciones | Mercado Pago no implementado; email sin dominio verificado | Pagos online, facturación, WhatsApp |
-| Precio | 19.900 / 39.900 / 64.900 (evaluación de 14 días; sin cobro automático) | Entrada y techo, con fecha de verificación |
+| Precio | 29.900 / 59.900 / 99.900 (evaluación de 14 días; sin cobro automático; cupos v2 en código, migración pendiente en la base) | Entrada y techo, con fecha de verificación |
 
 ## 3. Filas por categoría de competidor
 

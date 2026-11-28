@@ -1,7 +1,9 @@
 # GO TO MARKET — Etapa de preventa y primeras ventas de DOVEXO
 
-**Última actualización:** 2026-11-28 (se agregó el paquete de readiness
-comercial; el estado de prospección sigue siendo el del 2026-11-14).
+**Última actualización:** 2026-11-28 (precios oficiales 29.900 / 59.900 /
+99.900; migraciones de cupos/tokens todavía no aplicadas en Neon. El estado
+comercial sigue siendo 0 conversaciones, 0 entrevistas, 0 pilotos y 0 clientes
+pagos).
 **Mandato fuente:** `PREVENTA_ENTREVISTA_LISTA.txt` (raíz del repo).
 **Estado real del producto:** `docs/PROJECT_STATUS.md` y `docs/PILOT_READINESS.md`.
 
@@ -29,7 +31,24 @@ realidad de las PyMEs de servicios técnicos.
 
 Estas cantidades son objetivos de trabajo, no resultados garantizados.
 
-### Estado comercial real (al 2026-11-14)
+### Objetivo operativo del ciclo 2026-11-28 / 2026-12
+
+Para este ciclo el foco se concreta en un funnel medible, documentado en
+[`SALES_PROCESS_2026-11-28.md`](SALES_PROCESS_2026-11-28.md):
+
+| Hito | Meta del ciclo |
+|---|---|
+| Conversaciones de descubrimiento | **20** |
+| Entrevistas realizadas | **10** |
+| Demos realizadas | **5** |
+| Pilotos activos | **3** |
+| Primeros clientes pagos | Los que permitan los P0 cerrados |
+
+Esta meta operativa reemplaza, solo para este ciclo, el objetivo anterior de
+8 a 12 conversaciones. No cambia los objetivos del mandato ni autoriza a
+contactar sin aprobación. **Al 2026-11-28 el avance real sigue en cero.**
+
+### Estado comercial real (investigación 2026-11-14, actualizado al 2026-11-28)
 
 - **0 entrevistas realizadas.** No existe ningún cliente, conversación ni
   resultado comercial. Ver `docs/CUSTOMER_RESEARCH.md` (0 de 10 entrevistas).
@@ -38,13 +57,21 @@ Estas cantidades son objetivos de trabajo, no resultados garantizados.
   (`MARKET_RESEARCH.md`). Incluye los 4 conocidos (UBE Refrigeración, TOTALAIR,
   El Mejor Clima, Multitecnia) y una recomendación de orden de entrevistas.
   **Ninguno confirmó interés en DOVEXO.** Son contactos públicos, no clientes
-  ni acuerdos. No se contactó a ninguna empresa.
-- `docs/GO_TO_MARKET/PROSPECTS.csv` ya está completo (2026-11-14): 21 prospectos
-  (P-001 a P-021), todos `Verified` con `source_url` y `verified_at`; los 4
-  conocidos enriquecidos con sus teléfonos publicados. `public_email` queda
-  vacío en el CSV cuando no está publicado (el por qué de cada caso, con el
-  detalle de las fichas, está en `MARKET_RESEARCH.md`);
+  ni acuerdos. Al 2026-11-28 el CSV registra **1 prospecto en `Contacted`**
+  (2026-11-23), sin entrevista ni respuesta registrada; el resto no fue
+  contactado.
+- `docs/GO_TO_MARKET/PROSPECTS.csv` está completo (2026-11-14): 21 prospectos
+  (P-001 a P-021) con `source_url` y `verified_at`; al 2026-11-28 el CSV tiene
+  20 en estado `Verified` y 1 en `Contacted`. Los 4 conocidos están enriquecidos
+  con sus teléfonos publicados. `public_email` queda vacío cuando no está
+  publicado (el por qué de cada caso está en `MARKET_RESEARCH.md`);
   `contact_permission=none` en todos.
+- **Dataset del Sales Agent (2026-11-28):** 417 empresas relevadas y una target
+  list local de 70 candidatas (20 en el top 20), con contactos **publicados, no
+  verificados**. Es un insumo de prospección, no una lista de interesados ni una
+  autorización para contactar. No cambia el estado comercial: sigue en 0
+  conversaciones y 0 entrevistas. Ver
+  [`SALES_PROCESS_2026-11-28.md`](SALES_PROCESS_2026-11-28.md) §14.
 
 ---
 
@@ -79,7 +106,11 @@ Estas cantidades son objetivos de trabajo, no resultados garantizados.
 7. **No pedir datos reales hasta validar privacidad, seguridad y backups.** La
    restauración de backups todavía no está probada (`docs/PILOT_READINESS.md`,
    criterio 18).
-8. **No cambiar precios sin autorización.** Ver `PRICING_VALIDATION.md`.
+8. **No cambiar precios sin autorización.** Precios oficiales: Starter ARS
+   29.900 · Professional ARS 59.900 · Business ARS 99.900. Los cupos v2 son
+   1/1/100, 3/5/1.000 y 5/20/10.000, sin tokens de IA por plan. Las migraciones
+   `ad1d19f0512b` → `f3a7c1d9e5b2` no están aplicadas en Neon. Ver
+   `PRICING_VALIDATION.md` y `PRICING_MIGRATION_PREFLIGHT.md`.
 9. **Nunca describir como implementado algo que solo está planificado.**
 
 ---
@@ -97,17 +128,22 @@ Estas cantidades son objetivos de trabajo, no resultados garantizados.
 | `DEMO_SCRIPT.md` | Guion de demo de 10-15 min con datos de `servicios-demo` y tabla de qué se puede mostrar (evidencia HTTP del 2026-11-14). | Completo |
 | `PILOT_PROGRAM.md` | Programa de pilotos: 30 días, 3 cupos, condiciones y conversión. | Completo |
 | `SALES_MESSAGES.md` | Mensajes para cada etapa del proceso comercial, listos para personalizar. | Completo |
-| `PRICING_VALIDATION.md` | Precios actuales con fuente, qué incluye cada plan y protocolo de validación en entrevistas. | Completo (precios v2, 2026-11-24) |
-| `PLANES_EXPLICADOS.md` | Explicación de los tres planes para clientes: cupos, qué es un usuario de oficina y una orden nueva, IA incluida, qué no incluye, evaluación vs piloto, FAQ y mensajes cortos. | Completo (2026-11-24) |
+| `PRICING_VALIDATION.md` | Precios oficiales (29.900/59.900/99.900) con fuente, cupos v2, qué incluye cada plan y protocolo de validación en entrevistas. | Completo (precios oficiales, 2026-11-28); base sin migrar |
+| `PLANES_EXPLICADOS.md` | Explicación de los tres planes para clientes: precios oficiales, cupos, qué es un usuario de oficina y una orden nueva, IA sin tokens, qué no incluye, evaluación vs piloto, FAQ y mensajes cortos. | Completo (2026-11-28) |
 | `COMPETITOR_BENCHMARK.md` | Resumen del benchmark competitivo existente y estructura para ampliarlo. | Completo (datos al 2026-11-08, reverificar) |
 | `PRODUCT_FEEDBACK.md` | Clasificación y priorización de feedback de entrevistas y pilotos. | Estructura vacía |
 | `METRICS.md` | Métricas comerciales con definiciones y tabla semanal. | Estructura vacía |
 | `NEXT_ACTIONS.md` | Plan de acción de los próximos 14 días, dividido entre IA y fundador. | Investigación completada (2026-11-14); pendientes de research y autorización del fundador registrados |
 | `COMMERCIAL_READINESS_2026-11-28.md` | Readiness comercial: estados VERIFICADO/DOCUMENTADO/PENDIENTE/BLOQUEADO, P0/P1, responsables y evidencia. | Completo como diagnóstico; **bloqueos abiertos** |
 | `PILOT_ONBOARDING.md` | Proceso de 12 pasos para dar de alta un piloto con funciones reales. | Documentado; **no ejecutado con un cliente real** |
-| `PRICING_MIGRATION_PREFLIGHT.md` | Preflight de la migración `ad1d19f0512b`: verificación, backup, staging, rollback. | Plan listo; **no ejecutado** |
+| `PRICING_MIGRATION_PREFLIGHT.md` | Preflight de la cadena `ad1d19f0512b` → `f3a7c1d9e5b2`: verificación, backup, staging, secuencia única, rollback completo y criterios de aceptación. | Plan listo; **no ejecutado**; migraciones **NO aplicadas en Neon** |
 | `LEGAL_COUNSEL_BRIEF.md` | Preguntas y borradores para el abogado, con fuentes oficiales. | Documentado; **requiere abogado** |
 | `PILOT_AGREEMENT_DRAFT.md` | Borrador de acuerdo de piloto. | Borrador; **sin validez ni firma** |
+| `SALES_PROCESS_2026-11-28.md` | Proceso repetible prospectar → investigar → calificar → aprobar → contactar → seguir → demo → piloto → cobro; estados del CRM, campos, cadencia y métricas. | Documentado; **sin ejecución real** |
+| `ACTIVATION_CHECKLIST.md` | Checklist pre-piloto y de primer mes: puertas, alta, configuración, equipo, importación, primera orden, presupuesto, agenda, pago, portal, capacitación y éxito a 30 días. | Plantilla; **nunca ejecutada con un tenant real** |
+| `MANUAL_PAYMENT_PROCEDURE.md` | Cobro manual de pilotos: condiciones, comprobante, conciliación, estados, comunicación y revisión contable. | Borrador; **sin datos bancarios ni cobros** |
+| `DEMO_MATERIAL.md` | Demo de 20–30 minutos: preparación, tenant ficticio, recorrido, preguntas, cierre a piloto, límites y plan de fallas. | Guion ampliado; **no ejecutado con un prospecto** |
+| `INCIDENT_PROCESS.md` | Incidentes: canal pendiente, severidades S1–S4, registro, escalamiento, comunicación, cierre y postmortem. | Borrador; **canal sin activar y sin SLA** |
 
 ---
 
@@ -116,10 +152,19 @@ Estas cantidades son objetivos de trabajo, no resultados garantizados.
 1. El agente `research` investiga prospectos y completa `PROSPECTS.csv` y
    `MARKET_RESEARCH.md`, siempre con fuente y fecha de verificación.
 2. El fundador revisa los prospectos, aprueba contactos y envía los mensajes de
-   `SALES_MESSAGES.md` personalizados.
+   `SALES_MESSAGES.md` personalizados. El funnel y la cadencia están en
+   `SALES_PROCESS_2026-11-28.md`; el Sales Agent prepara, **no envía**.
 3. Cada entrevista se registra con `INTERVIEW_TEMPLATE.md` y se carga en
    `INTERVIEW_RESULTS.md`.
-4. El feedback se clasifica en `PRODUCT_FEEDBACK.md`; las métricas se actualizan
+4. La demo se ejecuta con `DEMO_MATERIAL.md` y el tenant ficticio
+   `servicios-demo`; nunca con datos reales de otra empresa.
+5. Un piloto se abre solo con acuerdo firmado y P0 habilitados, siguiendo
+   `ACTIVATION_CHECKLIST.md` y `PILOT_ONBOARDING.md`.
+6. El cobro, si corresponde, sigue `MANUAL_PAYMENT_PROCEDURE.md`. No hay cobro
+   automático ni facturación dentro del producto.
+7. Un incidente durante el piloto se registra y se trata con
+   `INCIDENT_PROCESS.md`. No hay SLA ni canal activo al 2026-11-28.
+8. El feedback se clasifica en `PRODUCT_FEEDBACK.md`; las métricas se actualizan
    semanalmente en `METRICS.md`.
-5. Los documentos deben mantenerse completos, relacionados y actualizados.
+9. Los documentos deben mantenerse completos, relacionados y actualizados.
    No dejar conversaciones sin próxima acción.

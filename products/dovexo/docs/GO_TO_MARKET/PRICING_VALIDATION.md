@@ -1,6 +1,6 @@
 # Pricing y protocolo de validación
 
-**Última actualización:** 2026-11-24 (precios de lanzamiento v2; ADR-027)
+**Última actualización:** 2026-11-28 (precios oficiales; ADR-027)
 **Regla:** **no cambiar precios sin autorización del fundador.** Este documento
 registra los precios actuales con fuente y define cómo validar disposición a
 pagar en entrevistas, sin inducir.
@@ -10,22 +10,28 @@ pagar en entrevistas, sin inducir.
 ## 1. Precios actuales (verificados en el código)
 
 Fuente: `apps/web/src/lib/brand.ts` (precios y cupos que muestra la landing) y
-la migración de planes `ad1d19f0512b` (`update_plan_pricing_and_demo_snapshot`),
-que carga los mismos valores en la base y quita `ai_monthly_tokens` de los
-límites. **No consta aplicada en Neon** al 2026-11-24; la landing y
-`/settings/billing` muestran los valores nuevos, pero `/api/v1/plans` y
-`/api/v1/subscription` siguen con los viejos hasta aplicarla. Contraste:
-`apps/api/app/services/plan_limits_service.py` (validación de cupos) y
+la migración `f3a7c1d9e5b2` (`align_official_plan_pricing`), que fija los
+precios oficiales en la base. La migración anterior `ad1d19f0512b`
+(`update_plan_pricing_and_demo_snapshot`) define los cupos v2 y quita
+`ai_monthly_tokens` de los límites. **Ninguna de las dos consta aplicada en
+Neon** al 2026-11-28: la landing y `/settings/billing` ya están actualizados en
+el código local, la API de producción devuelve 29.900 / 59.900 / 99.900, pero la
+base conserva los cupos viejos (`max_users` 1 / 5 / 20) y `ai_monthly_tokens`.
+Contraste: `apps/api/app/services/plan_limits_service.py` (validación de cupos) y
 `apps/web/src/lib/marketing/pricing.ts` + `pricing.test.ts` (formato).
 
 | Plan | Precio (ARS/mes) | Usuarios de oficina | Técnicos | Órdenes nuevas por mes | Asistente de IA |
 |---|---|---|---|---|---|
-| **Starter** | **19.900** | 1 | 1 | 100 | Incluido, sin tokens aparte |
-| **Professional** | **39.900** | 3 | 5 | 1.000 | Incluido, sin tokens aparte |
-| **Business** | **64.900** | 5 | 20 | 10.000 | Incluido, sin tokens aparte |
+| **Starter** | **29.900** | 1 | 1 | 100 | Incluido, sin tokens aparte |
+| **Professional** | **59.900** | 3 | 5 | 1.000 | Incluido, sin tokens aparte |
+| **Business** | **99.900** | 5 | 20 | 10.000 | Incluido, sin tokens aparte |
 
 Notas que cambian desde la versión anterior de esta tabla:
 
+- **Precios oficiales:** 29.900 / 59.900 / 99.900 ARS/mes. Son los que publica
+  la landing y los que debe devolver la API desde la base. El valor 19.900 /
+  39.900 / 64.900 fue un precio intermedio de la migración `ad1d19f0512b` y
+  quedó **obsoleto**; `f3a7c1d9e5b2` lo corrige.
 - **Cupos separados:** `max_users` cuenta solo usuarios de oficina
   (`owner`/`admin`/`dispatcher`/`viewer`) e **incluye al dueño**;
   `max_technicians` cuenta solo técnicos. Un técnico **no** consume cupo de
@@ -79,9 +85,11 @@ implementadas y verificadas (`docs/PROJECT_STATUS.md`, "Hecho y verificado"):
 - IA: incluida en los tres planes, sin tokens comerciales. No ejecuta acciones y
   tiene un límite mensual de uso por empresa igual para todos; si se alcanza, se
   pausa el asistente hasta el mes siguiente.
-- Precios y cupos de la base: la migración `ad1d19f0512b` **no consta aplicada
-  en Neon** al 2026-11-24. No cotizar contra producción sin verificar la fila de
-  `plans` primero.
+- Precios y cupos de la base: las migraciones `ad1d19f0512b` →
+  `f3a7c1d9e5b2` **no constan aplicadas en Neon** al 2026-11-28. La API ya
+  devuelve los precios oficiales, pero la base conserva cupos viejos y
+  `ai_monthly_tokens`. No cotizar contra los límites de la base ni afirmar que
+  producción está migrada.
 
 ## 3. Protocolo de validación en entrevistas
 
@@ -123,11 +131,11 @@ realizadas). La afirmación previa de un rango "validado en entrevistas" en
 `docs/COMPETITIVE_ANALYSIS.md` fue identificada como sin sustento
 (inconsistencia B-01 del benchmark) y debe tratarse como hipótesis.
 
-Con los precios v2 (2026-11-24), Starter ($19.900) queda **por debajo del piso**
-de esa hipótesis y Business ($64.900) **dentro del techo**. Eso no valida nada:
-sigue sin haber entrevistas. Si al cotizar aparece rechazo por precio, registrar
-la reacción literal en `INTERVIEW_RESULTS.md` y no ajustar el precio en la
-conversación.
+Con los precios oficiales (2026-11-28), Starter ($29.900) queda **por encima
+del piso** de esa hipótesis (25.000) y Business ($99.900) **por encima del
+techo** (65.000). Eso no valida ni invalida nada: sigue sin haber entrevistas.
+Si al cotizar aparece rechazo por precio, registrar la reacción literal en
+`INTERVIEW_RESULTS.md` y no ajustar el precio en la conversación.
 
 ## 5. Registro de decisiones de precio
 

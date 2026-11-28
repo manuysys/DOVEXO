@@ -1,11 +1,13 @@
 # Planes explicados
 
-**Última actualización:** 2026-11-24
+**Última actualización:** 2026-11-28
 **Para quién:** clientes y prospectos (documento de lectura, sin jerga técnica).
 **Fuente de los datos:** `apps/web/src/lib/brand.ts` (precios y cupos de la
-landing) y `apps/api` (`plan_limits_service.py`, `billing.py`). Los precios y
-cupos de la base se cargan con una migración nueva, **todavía no aplicada en
-Neon** (ver §12).
+landing) y `apps/api` (`plan_limits_service.py`, `billing.py`). Los precios
+oficiales son **29.900 / 59.900 / 99.900 ARS/mes**. La base de producción
+conserva cupos viejos y `ai_monthly_tokens` porque las migraciones
+`ad1d19f0512b` → `f3a7c1d9e5b2` **todavía no están aplicadas en Neon** (ver
+§12).
 **Regla:** no cambiar precios ni prometer funciones que no estén operativas.
 Antes de cotizar, re-verificar `PRICING_VALIDATION.md` §1.
 
@@ -26,9 +28,9 @@ Starter y también en Business.
 
 | Plan | Precio (ARS/mes) | Usuarios de oficina | Técnicos | Órdenes nuevas por mes |
 |---|---|---|---|---|
-| **Starter** | **$19.900** | 1 | 1 | 100 |
-| **Professional** | **$39.900** | 3 | 5 | 1.000 |
-| **Business** | **$64.900** | 5 | 20 | 10.000 |
+| **Starter** | **$29.900** | 1 | 1 | 100 |
+| **Professional** | **$59.900** | 3 | 5 | 1.000 |
+| **Business** | **$99.900** | 5 | 20 | 10.000 |
 
 - Montos en pesos argentinos, por mes, sin decimales.
 - Los usuarios de oficina **incluyen al dueño**.
@@ -79,7 +81,7 @@ calendario**, contando desde el día 1 a las 00:00 hora argentina.
 
 ## 5. Los tres planes, uno por uno
 
-### Starter — $19.900/mes
+### Starter — $29.900/mes
 
 **Para quién:** el técnico independiente o el dueño que hace todo: atiende,
 presupuesta, coordina y cobra. También sirve para una empresa chica que recién
@@ -95,7 +97,7 @@ mes. Las funciones completas de §6.
 - hay un segundo técnico en la calle, o
 - se superan las 100 órdenes nuevas en un mes.
 
-### Professional — $39.900/mes
+### Professional — $59.900/mes
 
 **Para quién:** la empresa con oficina y equipo en la calle. Alguien coordina,
 otro presupuesta y varios técnicos hacen las visitas.
@@ -108,7 +110,7 @@ otro presupuesta y varios técnicos hacen las visitas.
 - hay más de 5 técnicos, o
 - se superan las 1.000 órdenes nuevas en un mes.
 
-### Business — $64.900/mes
+### Business — $99.900/mes
 
 **Para quién:** operaciones grandes, con varias cuadrillas y volumen alto de
 visitas.
@@ -260,9 +262,9 @@ Tono argentino, claro, sin jerga. No prometen nada que no esté operativo.
 > agenda con asignación de técnicos, PWA para el celular del técnico, pagos y
 > saldos, automatizaciones y asistente de IA.
 >
-> Lo que cambia es la capacidad: Starter $19.900 por mes (1 usuario de oficina,
-> 1 técnico, 100 órdenes nuevas), Professional $39.900 (3 usuarios, 5 técnicos,
-> 1.000 órdenes) y Business $64.900 (5 usuarios, 20 técnicos, 10.000 órdenes).
+> Lo que cambia es la capacidad: Starter $29.900 por mes (1 usuario de oficina,
+> 1 técnico, 100 órdenes nuevas), Professional $59.900 (3 usuarios, 5 técnicos,
+> 1.000 órdenes) y Business $99.900 (5 usuarios, 20 técnicos, 10.000 órdenes).
 > Los usuarios de oficina incluyen al dueño; los técnicos no ocupan ese cupo.
 > Hoy no se cobra automáticamente: al registrarte se activa un acceso de
 > evaluación.
@@ -270,7 +272,7 @@ Tono argentino, claro, sin jerga. No prometen nada que no esté operativo.
 ### Starter
 
 > Starter es para el que hace todo: 1 usuario de oficina (el dueño), 1 técnico y
-> 100 órdenes nuevas por mes, a $19.900. Incluye las funciones completas:
+> 100 órdenes nuevas por mes, a $29.900. Incluye las funciones completas:
 > presupuestos con link para aprobar sin cuenta, agenda, pagos y PWA para el
 > técnico. Cuando entra una segunda persona a la oficina, un segundo técnico o
 > pasás las 100 órdenes en el mes, conviene Professional.
@@ -278,14 +280,14 @@ Tono argentino, claro, sin jerga. No prometen nada que no esté operativo.
 ### Professional
 
 > Professional es para la empresa con oficina y gente en la calle: 3 usuarios de
-> oficina, 5 técnicos y 1.000 órdenes nuevas por mes, a $39.900. Mismas
+> oficina, 5 técnicos y 1.000 órdenes nuevas por mes, a $59.900. Mismas
 > funciones que Starter, más capacidad. Si necesitás más de 3 personas en
 > oficina, más de 5 técnicos o más de 1.000 órdenes, el plan es Business.
 
 ### Business
 
 > Business es para operaciones grandes: 5 usuarios de oficina, 20 técnicos y
-> 10.000 órdenes nuevas por mes, a $64.900. Mismas funciones que los otros dos
+> 10.000 órdenes nuevas por mes, a $99.900. Mismas funciones que los otros dos
 > planes. Si la operación supera esos cupos, lo vemos caso por caso: hoy no hay
 > un plan más grande publicado.
 
@@ -311,7 +313,9 @@ Tono argentino, claro, sin jerga. No prometen nada que no esté operativo.
 |---|---|
 | Precios y cupos que muestra la landing | `apps/web/src/lib/brand.ts` |
 | Validación de cupos en el backend | `apps/api/app/services/plan_limits_service.py`, `apps/api/app/repositories/billing.py` |
-| Precios y cupos en la base | Migración `ad1d19f0512b` (`update_plan_pricing_and_demo_snapshot`); **no consta aplicada en Neon** |
+| Cupos v2 en la base | Migración `ad1d19f0512b` (`update_plan_pricing_and_demo_snapshot`) |
+| Precios oficiales en la base | Migración `f3a7c1d9e5b2` (`align_official_plan_pricing`), posterior a `ad1d19f0512b` |
+| Estado de las migraciones | **Ninguna de las dos consta aplicada en Neon** |
 | Protocolo de validación de precios | `PRICING_VALIDATION.md` |
 | Programa de pilotos | `PILOT_PROGRAM.md` |
 | Estado real del producto | `docs/PROJECT_STATUS.md` |
@@ -319,11 +323,13 @@ Tono argentino, claro, sin jerga. No prometen nada que no esté operativo.
 
 **Pendientes que afectan lo que se puede prometer:**
 
-- La migración de planes `ad1d19f0512b` todavía no consta aplicada en Neon; la
-  API `/api/v1/plans` y `/api/v1/subscription` siguen con los valores viejos.
-- La landing con estos precios está **desplegada en producción desde el
-  2026-11-24**; el dashboard muestra el catálogo nuevo con un override de
-  display en `/settings/billing`.
+- Las migraciones `ad1d19f0512b` → `f3a7c1d9e5b2` todavía no constan aplicadas
+  en Neon. La API `/api/v1/plans` ya devuelve 29.900 / 59.900 / 99.900, pero la
+  base conserva los **cupos viejos** (`max_users` 1 / 5 / 20) y
+  `ai_monthly_tokens` por plan. Hasta migrar, el enforcement real no coincide
+  con los cupos publicados.
+- La landing y `/settings/billing` ya están actualizados en el código local con
+  los precios oficiales. Reverificar el HTML desplegado antes de cotizar.
 - El cobro automático no está implementado: cambiar de plan desde
   `/settings/billing` solo registra el plan y el precio contratado. No hay pago,
   prorrateo ni factura.

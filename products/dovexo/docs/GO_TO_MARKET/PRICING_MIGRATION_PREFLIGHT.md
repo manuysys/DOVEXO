@@ -1,10 +1,11 @@
-# Preflight de migración de precios `ad1d19f0512b`
+# Preflight de migración de precios y cupos `ad1d19f0512b` → `f3a7c1d9e5b2`
 
 **Fecha:** 2026-11-28
 **Estado:** **PREFLIGHT. No ejecutar.** No hay autorización para migrar
 producción.
-**Objetivo:** dejar listo el procedimiento para alinear la base con la landing,
-con verificación previa, backup, staging, rollback y criterios de aceptación.
+**Objetivo:** dejar listo el procedimiento para alinear la base con los precios
+oficiales y los cupos v2, con verificación previa, backup, staging, rollback y
+criterios de aceptación.
 
 > **No ejecutar `alembic upgrade` contra producción en esta sesión.** El
 > presente documento es un plan. La ejecución requiere autorización escrita del
@@ -12,52 +13,95 @@ con verificación previa, backup, staging, rollback y criterios de aceptación.
 
 ---
 
-## 1. Estado actual verificado
+## 1. Estado actual
+
+### 1.1 Precios y cupos
 
 | Superficie | Starter | Professional | Business | Evidencia |
 |---|---|---|---|---|
-| Landing (`apps/web/src/lib/brand.ts`) | 19.900 | 39.900 | 64.900 | HTML de producción |
+| Landing (`apps/web/src/lib/brand.ts`) | 29.900 | 59.900 | 99.900 | Código local actualizado; **reverificar el HTML desplegado** antes de cotizar |
+| `/settings/billing` | 29.900 | 59.900 | 99.900 | Código local actualizado; confirmar el deployment |
 | `GET /api/v1/plans` (login demo) | 29.900 | 59.900 | 99.900 | Respuesta de producción |
 | `GET /api/v1/subscription` (tenant demo) | — | 59.900 | — | Respuesta de producción |
-| Migración `ad1d19f0512b` | 19.900 | 39.900 | 64.900 | Código, **no aplicada en Neon** |
+| Base de producción: `plans.price_ars` | 29.900 | 59.900 | 99.900 | Estado reportado; **confirmar con el `SELECT` de §5** |
+| Base de producción: `plans.limits` | Cupos viejos + `ai_monthly_tokens` | Cupos viejos + `ai_monthly_tokens` | Cupos viejos + `ai_monthly_tokens` | Estado reportado; confirmar con §5 |
+| Migración `ad1d19f0512b` | 19.900 | 39.900 | 64.900 | Código; **NO aplicada en Neon** |
+| Migración `f3a7c1d9e5b2` | 29.900 | 59.900 | 99.900 | Código; **NO aplicada en Neon** |
 
-La migración vive en
-`apps/api/migrations/versions/ad1d19f0512b_update_plan_pricing_and_demo_snapshot.py`
-y su revisión padre es `e5f6a7b8c9d0`.
+Los cupos viejos que conserva la base son `max_users` 1 / 5 / 20,
+`max_technicians` 1 / 5 / 20, `max_orders_per_month` 100 / 1.000 / 10.000 y
+`ai_monthly_tokens` 50.000 / 200.000 / 1.000.000. Los cupos v2 oficiales son
+`max_users` **1 / 3 / 5**, `max_technicians` 1 / 5 / 20,
+`max_orders_per_month` 100 / 1.000 / 10.000 y **sin** `ai_monthly_tokens`.
 
-**Nota:** `/settings/billing` muestra los valores nuevos mediante un “puente de
-display” explícito en
-`apps/web/src/app/(app)/settings/billing/page.tsx`. Ese puente debe retirarse
-**después** de migrar y verificar, no antes.
+### 1.2 Qué cambia al aplicar las dos migraciones juntas
+
+Las migraciones están encadenadas:
+
+```text
+e5f6a7b8c9d0  →  ad1d19f0512b  →  f3a7c1d9e5b2
+```
+
+- `ad1d19f0512b` baja los precios a 19.900 / 39.900 / 64.900, instala los cupos
+  v2, quita `ai_monthly_tokens` y deja el snapshot demo en 39.900.
+- `f3a7c1d9e5b2` vuelve a fijar los precios oficiales 29.900 / 59.900 / 99.900,
+  reescribe los mismos cupos v2 sin tokens y deja el snapshot demo en 59.900.
+
+**Consecuencia:** aplicar solo `ad1d19f0512b` dejaría la base con precios
+**19.900 / 39.900 / 64.900** y el snapshot demo en **39.900**. Para llegar a los
+precios oficiales hay que aplicar la cadena completa hasta `f3a7c1d9e5b2`.
+
+Aplicadas las dos, y si la base está como se reporta, el efecto neto sobre los
+precios y el snapshot demo es **nulo** (29.900 / 59.900 / 99.900 y demo 59.900).
+El cambio real es de **cupos y tokens**: `max_users` pasa de 1 / 5 / 20 a
+**1 / 3 / 5** y desaparecen los `ai_monthly_tokens` por plan.
 
 ---
 
-## 2. Qué hace la migración
+## 2. Qué hace cada migración
 
-### Upgrade
+### 2.1 `ad1d19f0512b` — cupos v2 (precios viejos)
 
-1. Actualiza `plans.price_ars` y `plans.limits` para `starter`, `professional`
-   y `business`:
-   - Starter: 19.900; `max_users=1`, `max_technicians=1`,
+Archivo:
+`apps/api/migrations/versions/ad1d19f0512b_update_plan_pricing_and_demo_snapshot.py`.
+Revisión padre: `e5f6a7b8c9d0`.
+
+**Upgrade:**
+
+1. Actualiza `plans.price_ars` y `plans.limits`:
+   - Starter: **19.900**; `max_users=1`, `max_technicians=1`,
      `max_orders_per_month=100`.
-   - Professional: 39.900; `max_users=3`, `max_technicians=5`,
+   - Professional: **39.900**; `max_users=3`, `max_technicians=5`,
      `max_orders_per_month=1000`.
-   - Business: 64.900; `max_users=5`, `max_technicians=20`,
+   - Business: **64.900**; `max_users=5`, `max_technicians=20`,
      `max_orders_per_month=10000`.
-2. Elimina `ai_monthly_tokens` de los límites de los tres planes. El límite de
-   IA pasa a ser global y configurable en el backend.
-3. Actualiza el `price_snapshot` de la suscripción del tenant `servicios-demo`
-   al plan `professional` a **39.900**. Si no existe esa suscripción, el
-   `UPDATE` no afecta filas (no-op).
+2. Elimina `ai_monthly_tokens` de los límites de los tres planes.
+3. Deja el `price_snapshot` de la suscripción del tenant `servicios-demo` (plan
+   `professional`) en **39.900**. Si no existe, el `UPDATE` no afecta filas.
 
-**No toca** otras suscripciones, tenants, clientes ni datos operativos. **No
-cambia el esquema**: solo datos.
+**Downgrade:** restaura 29.900 / 59.900 / 99.900, los límites viejos con
+`ai_monthly_tokens` (50.000 / 200.000 / 1.000.000) y el snapshot demo en 59.900.
 
-### Downgrade
+### 2.2 `f3a7c1d9e5b2` — precios oficiales
 
-1. Restaura 29.900 / 59.900 / 99.900 y los límites viejos, incluido
-   `ai_monthly_tokens` (50.000 / 200.000 / 1.000.000).
-2. Restaura el snapshot demo a 59.900.
+Archivo:
+`apps/api/migrations/versions/f3a7c1d9e5b2_align_official_plan_pricing.py`.
+Revisión padre: `ad1d19f0512b`.
+
+**Upgrade:**
+
+1. Fija `plans.price_ars` en **29.900 / 59.900 / 99.900**.
+2. Reescribe `plans.limits` con los cupos v2 (1 / 3 / 5 usuarios de oficina;
+   1 / 5 / 20 técnicos; 100 / 1.000 / 10.000 órdenes) y deja el JSON sin
+   `ai_monthly_tokens`.
+3. Deja el snapshot de la suscripción demo `professional` en **59.900**.
+
+**Downgrade:** vuelve a los precios v2 (19.900 / 39.900 / 64.900) y al snapshot
+demo 39.900. **No reintroduce `ai_monthly_tokens`.** Por eso un downgrade de una
+sola revisión no devuelve la base al estado previo a la migración.
+
+**No toca** otras suscripciones, tenants, clientes ni datos operativos. Ninguna
+de las dos cambia el esquema: solo datos.
 
 ---
 
@@ -70,7 +114,8 @@ cambia el esquema**: solo datos.
 | Backup | No hay backup verificado ni restauración probada. |
 | Staging | No hay entorno de staging separado. |
 | Ventana | No se definió horario ni comunicación. |
-| Deuda asociada | El puente de display de `/settings/billing` sigue activo. |
+| Revisión previa | No consta verificada la revisión actual de Neon (`e5f6a7b8c9d0`). |
+| Web desplegada | La landing y `/settings/billing` están actualizadas en local; falta confirmar el deployment. |
 
 **Regla:** sin backup verificado y sin autorización escrita, la migración es
 **NO-GO**.
@@ -79,16 +124,17 @@ cambia el esquema**: solo datos.
 
 ## 4. Precondiciones (todas obligatorias)
 
-- [ ] Autorización escrita del fundador, con fecha y alcance.
+- [ ] Autorización escrita del fundador, con fecha y alcance, que incluya
+      explícitamente las **dos** revisiones (`ad1d19f0512b` y `f3a7c1d9e5b2`).
 - [ ] Confirmación de que `e5f6a7b8c9d0` es la revisión actual en Neon.
+- [ ] Confirmación de que `ad1d19f0512b` y `f3a7c1d9e5b2` son las únicas
+      revisiones pendientes hasta `head`.
 - [ ] Backup real con artifact, SHA-256 y verificación de que no está vacío.
 - [ ] Restauración de ese backup en staging, con conteos coherentes.
-- [ ] Verificación de que `ad1d19f0512b` es la única revisión pendiente hasta
-      `head` (o decisión explícita de aplicar otras).
+- [ ] Prueba en staging de `upgrade f3a7c1d9e5b2` y de
+      `downgrade e5f6a7b8c9d0`.
 - [ ] Ventana definida y aviso a los usuarios de la demo.
-- [ ] Plan de rollback probado en staging.
-- [ ] Responsable de ejecutar y responsable de verificar (pueden ser la misma
-      persona, pero deben quedar registrados).
+- [ ] Responsable de ejecutar y responsable de verificar registrados.
 
 ---
 
@@ -112,6 +158,11 @@ uv run python -c "from sqlalchemy.engine import make_url; from app.core.config i
 uv run python -c "from sqlalchemy import create_engine, text; from app.core.config import settings; e=create_engine(settings.database_url_sync); print(e.connect().execute(text('SELECT code, price_ars, limits FROM plans ORDER BY price_ars')).all())"
 ```
 
+```powershell
+# 4. Snapshot de la suscripción demo.
+uv run python -c "from sqlalchemy import create_engine, text; from app.core.config import settings; e=create_engine(settings.database_url_sync); print(e.connect().execute(text('SELECT t.slug, p.code, s.status, s.price_snapshot FROM subscriptions s JOIN tenants t ON t.id=s.tenant_id JOIN plans p ON p.id=s.plan_id WHERE t.slug = :slug'), {'slug': 'servicios-demo'}).all())"
+```
+
 Si se usa `psql`, convertir antes la URL al formato `postgresql://` (sin el
 sufijo `+psycopg`) y no pegarla en la consola.
 
@@ -126,8 +177,16 @@ Invoke-RestMethod -Uri "https://saas-gestion-api.vercel.app/api/v1/subscription"
   ConvertTo-Json -Depth 5
 ```
 
-**Resultado esperado antes de migrar:** planes 29900/59900/99900 y suscripción
-demo 59900.
+**Resultado esperado antes de migrar:**
+
+- `alembic current` = `e5f6a7b8c9d0`.
+- `plans.price_ars` = 29900 / 59900 / 99900.
+- `plans.limits` con cupos viejos (`max_users` 1 / 5 / 20) y
+  `ai_monthly_tokens` 50000 / 200000 / 1000000.
+- Suscripción demo `professional` con `price_snapshot` 59900.
+
+Si la revisión actual ya es otra, **detenerse**: el plan de rollback y el estado
+esperado cambian.
 
 ---
 
@@ -159,14 +218,22 @@ Hoy no existe un entorno de staging separado. Opciones, en orden de preferencia:
    producción.
 3. **Base nueva** en Neon para staging, si el plan lo permite.
 
-En staging:
+En staging, aplicar **la cadena completa en un solo comando**:
 
 ```powershell
-uv run alembic upgrade ad1d19f0512b
+uv run alembic upgrade f3a7c1d9e5b2
 ```
 
 Luego repetir las consultas de la sección 5 y comparar con los valores
-esperados. Si algo falla, probar el downgrade antes de tocar producción.
+esperados de la sección 10. Después probar el rollback completo:
+
+```powershell
+uv run alembic downgrade e5f6a7b8c9d0
+uv run alembic upgrade f3a7c1d9e5b2
+```
+
+Si el rollback no devuelve precios 29900 / 59900 / 99900 con los cupos viejos y
+los tokens, **no tocar producción**.
 
 ---
 
@@ -175,46 +242,59 @@ esperados. Si algo falla, probar el downgrade antes de tocar producción.
 1. Avisar la ventana y el cambio.
 2. Confirmar backup y restore en staging.
 3. Confirmar revisión actual `e5f6a7b8c9d0`.
-4. Ejecutar **explícitamente** la revisión, no `head`:
+4. Ejecutar **la cadena completa en un solo comando**:
 
    ```powershell
-   uv run alembic upgrade ad1d19f0512b
+   uv run alembic upgrade f3a7c1d9e5b2
    ```
 
 5. Verificar de inmediato:
-   - `alembic current` = `ad1d19f0512b`;
-   - `plans` con 19900/39900/64900;
-   - `/api/v1/plans` con los tres valores nuevos;
-   - `/api/v1/subscription` del demo con 39900;
-   - landing sin cambios;
+   - `alembic current` = `f3a7c1d9e5b2`;
+   - `plans.price_ars` = 29900 / 59900 / 99900;
+   - `plans.limits`: `max_users` 1 / 3 / 5, `max_technicians` 1 / 5 / 20,
+     `max_orders_per_month` 100 / 1000 / 10000;
+   - `plans.limits` **sin** `ai_monthly_tokens`;
+   - suscripción demo = Professional 59900;
+   - `/api/v1/plans` con 29.900 / 59.900 / 99.900 y los cupos v2;
+   - `/api/v1/subscription` del demo con 59900;
+   - landing y `/settings/billing` con 29.900 / 59.900 / 99.900;
    - exportación CSV sigue respondiendo 200.
 6. Si algo falla: evaluar rollback (sección 9) y comunicar.
 7. Registrar evidencia (sección 12).
 
-**Por qué `upgrade ad1d19f0512b` y no `head`:** evita aplicar otras revisiones
-pendientes sin revisarlas. Si `alembic heads` muestra más de una ruta, detenerse
-y analizar.
+**Por qué un solo `upgrade f3a7c1d9e5b2` y no `upgrade ad1d19f0512b`:** el
+primero aplica las dos revisiones en orden y termina en los precios oficiales.
+Aplicar solo `ad1d19f0512b` dejaría precios 19.900 / 39.900 / 64.900 y el
+snapshot demo en 39.900: una regresión comercial.
+
+**Por qué no `upgrade head`:** evita aplicar otras revisiones pendientes sin
+revisarlas. Si `alembic heads` muestra más de una ruta, detenerse y analizar.
 
 ---
 
 ## 9. Rollback
 
-**Opción A — downgrade de la migración:**
+**Opción A — deshacer la cadena completa (recomendada):**
 
 ```powershell
 uv run alembic downgrade e5f6a7b8c9d0
 ```
 
-Restaura precios viejos, límites con `ai_monthly_tokens` y snapshot demo
-59.900. Es la opción más rápida y no requiere restore completo.
+Aplica el downgrade de `f3a7c1d9e5b2` y luego el de `ad1d19f0512b`. Restaura
+precios 29.900 / 59.900 / 99.900, los límites viejos (`max_users` 1 / 5 / 20),
+`ai_monthly_tokens` y el snapshot demo 59.900. Es el único rollback que devuelve
+la base al estado previo a la migración.
+
+**No usar como rollback `uv run alembic downgrade ad1d19f0512b`:** solo deshace
+`f3a7c1d9e5b2` y deja precios **19.900 / 39.900 / 64.900**, snapshot demo
+**39.900** y los límites v2 sin tokens. No es el estado anterior.
 
 **Opción B — restaurar el backup previo:** usar si el downgrade falla o si se
-detecta cualquier otra modificación inesperada. Restaurar **solo** sobre
-staging o sobre producción con autorización explícita; nunca ejecutar un reset
-global.
+detecta cualquier otra modificación inesperada. Restaurar **solo** sobre staging
+o sobre producción con autorización explícita; nunca ejecutar un reset global.
 
-**Después del rollback:** verificar `/api/v1/plans`, `/api/v1/subscription` y
-que el puente de display siga funcionando.
+**Después del rollback:** verificar `/api/v1/plans`, `/api/v1/subscription`,
+`plans.limits` y que la web siga mostrando los precios oficiales.
 
 ---
 
@@ -222,27 +302,34 @@ que el puente de display siga funcionando.
 
 | # | Criterio | Evidencia |
 |---|---|---|
-| 1 | Revisión aplicada | `alembic current` = `ad1d19f0512b` |
-| 2 | Planes alineados | `SELECT` y `/api/v1/plans` con 19900/39900/64900 |
-| 3 | Límites correctos | `max_users`, `max_technicians`, `max_orders_per_month` según sección 2 |
+| 1 | Cadena aplicada | `alembic current` = `f3a7c1d9e5b2` |
+| 2 | Precios oficiales | `SELECT` y `/api/v1/plans` con 29900 / 59900 / 99900 |
+| 3 | Cupos v2 | `max_users` 1 / 3 / 5; `max_technicians` 1 / 5 / 20; `max_orders_per_month` 100 / 1000 / 10000 |
 | 4 | Sin tokens de IA por plan | `limits` sin `ai_monthly_tokens` |
-| 5 | Suscripción demo | `/api/v1/subscription` = Professional 39900 |
-| 6 | Sin regresiones | Landing, login, dashboard y exportación CSV 200 |
-| 7 | Deuda retirada | Puente de display eliminado en un cambio posterior |
-| 8 | Documentación | `PRICING_VALIDATION.md`, `PROJECT_STATUS.md` y `CHANGELOG.md` actualizados |
+| 5 | Suscripción demo | `/api/v1/subscription` = Professional 59900 |
+| 6 | Web alineada | Landing y `/settings/billing` con 29900 / 59900 / 99900 |
+| 7 | Sin regresiones | Login, dashboard y exportación CSV 200 |
+| 8 | Rollback probado | `downgrade e5f6a7b8c9d0` en staging devuelve 29900 / 59900 / 99900 con cupos viejos y tokens |
+| 9 | Documentación | `PRICING_VALIDATION.md`, `PROJECT_STATUS.md` y `CHANGELOG.md` actualizados |
+
+**Valores finales esperados:** 29.900 / 59.900 / 99.900; `max_users` 1 / 3 / 5;
+`max_technicians` 1 / 5 / 20; `max_orders_per_month` 100 / 1.000 / 10.000; sin
+`ai_monthly_tokens`; demo Professional 59.900.
 
 ---
 
 ## 11. Qué no hacer
 
 - No ejecutar la migración sin autorización escrita.
+- No aplicar solo `ad1d19f0512b`: deja precios 19.900 / 39.900 / 64.900.
 - No leer, imprimir ni copiar el valor de `DATABASE_URL_SYNC`.
 - No apuntar el `.env` local a producción “para probar”.
 - No usar `alembic upgrade head` sin revisar qué revisiones aplica.
 - No editar filas de `plans` a mano en Neon.
 - No correr el downgrade en producción sin autorización.
-- No prometer precios definitivos hasta verificar la API.
-- No borrar el puente de display antes de migrar.
+- No usar `downgrade ad1d19f0512b` como si fuera un rollback completo.
+- No prometer precios definitivos hasta verificar la API y la base.
+- No declarar producción migrada hasta registrar la evidencia.
 
 ---
 
@@ -255,9 +342,10 @@ que el puente de display siga funcionando.
 | Revisión previa | `e5f6a7b8c9d0` |
 | Backup usado (artifact/SHA-256) | |
 | Restore en staging (resultado) | |
-| Comando ejecutado | `alembic upgrade ad1d19f0512b` |
+| Comando ejecutado | `alembic upgrade f3a7c1d9e5b2` |
 | Revisión posterior | |
 | `/api/v1/plans` | |
+| `plans.limits` | |
 | `/api/v1/subscription` | |
 | Incidencias | |
 | Rollback (sí/no) | |
@@ -269,10 +357,11 @@ que el puente de display siga funcionando.
 
 El fundador debe decidir:
 
-1. Si autoriza la migración y en qué ventana.
+1. Si autoriza la migración de las dos revisiones y en qué ventana.
 2. Cómo se obtiene el backup previo y dónde se restaura.
 3. Si se crea una rama de Neon para staging o se usa el PostgreSQL local.
 4. Quién ejecuta y quién verifica.
 
-Hasta entonces, la landing y la API siguen con precios distintos y **no se debe
-cotizar contra el panel ni contra la API**.
+Hasta entonces, los precios oficiales son 29.900 / 59.900 / 99.900 y la base
+conserva cupos viejos y tokens. **No se debe cotizar contra los cupos de la base
+ni afirmar que producción ya tiene los límites v2.**

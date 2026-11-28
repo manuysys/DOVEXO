@@ -11,7 +11,7 @@ o **BLOQUEADO**.
 
 - [`PILOT_ONBOARDING.md`](PILOT_ONBOARDING.md) — proceso de alta de un piloto.
 - [`PRICING_MIGRATION_PREFLIGHT.md`](PRICING_MIGRATION_PREFLIGHT.md) — preflight
-  de la migración de precios.
+  de la cadena de migraciones de precios y cupos.
 - [`LEGAL_COUNSEL_BRIEF.md`](LEGAL_COUNSEL_BRIEF.md) — preguntas para el abogado.
 - [`PILOT_AGREEMENT_DRAFT.md`](PILOT_AGREEMENT_DRAFT.md) — borrador de acuerdo.
 - [`../SUPPORT_POLICY_DRAFT.md`](../SUPPORT_POLICY_DRAFT.md) — política de
@@ -33,7 +33,7 @@ necesario para recibir dinero y datos de un cliente real.
 | Área | Estado | Qué falta para aceptar un cliente real |
 |---|---|---|
 | Producto en producción | **VERIFICADO** | Nada bloqueante para una demo. |
-| Precios coherentes | **BLOQUEADO** | Autorización para aplicar `ad1d19f0512b` en Neon. |
+| Precios y cupos de la base | **BLOQUEADO** | Precios oficiales ya alineados en código y API; falta autorización y backup para aplicar `ad1d19f0512b` → `f3a7c1d9e5b2` (cupos v2 y sin tokens). |
 | Legal (privacidad/términos) | **BLOQUEADO** | Revisión de abogado; hoy dicen “Borrador”. |
 | Soporte | **BLOQUEADO** | Canal y buzón activos y monitoreados. |
 | Backups y restauración | **BLOQUEADO** | `NEON_DATABASE_URL` + backup real + restore probado. |
@@ -72,24 +72,33 @@ de la sección 5.
 - La base corre en Neon, plan Free, región `gru1`. El frontend y la API corren
   en Vercel. **No hay SLA** ni entorno de staging separado.
 
-### 3.2 Precios: dos fuentes de verdad
+### 3.2 Precios y cupos: alineados en código, base pendiente
 
 | Fuente | Valores | Estado |
 |---|---|---|
-| Landing (`apps/web/src/lib/brand.ts`) | 19.900 / 39.900 / 64.900 | **VERIFICADO** en producción |
-| `GET /api/v1/plans` con login demo | 29.900 / 59.900 / 99.900 | **VERIFICADO** en producción |
+| Landing (`apps/web/src/lib/brand.ts`) | 29.900 / 59.900 / 99.900 | Actualizada en el código local; **reverificar el HTML desplegado** |
+| `/settings/billing` | 29.900 / 59.900 / 99.900 | Actualizado en el código local; confirmar el deployment |
+| `GET /api/v1/plans` con login demo | 29.900 / 59.900 / 99.900 | **VERIFICADO** en producción (precios) |
 | `GET /api/v1/subscription` (tenant demo) | Professional 59.900 | **VERIFICADO** en producción |
-| Migración `ad1d19f0512b` | Carga 19.900 / 39.900 / 64.900 y deja el snapshot demo en 39.900 | **NO aplicada en Neon** |
+| Base de producción: `plans.price_ars` | 29.900 / 59.900 / 99.900 | Estado reportado; confirmar con `SELECT` |
+| Base de producción: `plans.limits` | Cupos viejos (`max_users` 1 / 5 / 20) + `ai_monthly_tokens` | **NO migrada** |
+| Migración `ad1d19f0512b` | Deja precios 19.900 / 39.900 / 64.900, cupos v2 y demo 39.900 | **NO aplicada en Neon** |
+| Migración `f3a7c1d9e5b2` | Vuelve a 29.900 / 59.900 / 99.900, cupos v2 y demo 59.900 | **NO aplicada en Neon** |
 
-La migración existe en
-`apps/api/migrations/versions/ad1d19f0512b_update_plan_pricing_and_demo_snapshot.py`.
-`/settings/billing` tiene un puente de display explícito para mostrar los
-precios nuevos mientras la base conserva los viejos.
+La divergencia de **precios** ya está resuelta en código: landing, panel y API
+usan 29.900 / 59.900 / 99.900. Lo que sigue desalineado es la **base**:
+conserva los cupos viejos (`max_users` 1 / 5 / 20) y `ai_monthly_tokens` por
+plan, mientras los cupos publicados son 1 / 3 / 5 sin tokens.
 
-**Consecuencia comercial:** hoy no se puede cotizar contra la API ni contra el
-panel sin aclarar la discrepancia. Cualquier propuesta enviada debe usar los
-valores de la landing y aclarar por escrito que la migración está pendiente.
-Detalle y preflight en [`PRICING_MIGRATION_PREFLIGHT.md`](PRICING_MIGRATION_PREFLIGHT.md).
+`/settings/billing` y la landing se actualizaron en local. Falta confirmar el
+deployment y aplicar la cadena completa de migraciones; **no consta** que
+producción esté migrada.
+
+**Consecuencia comercial:** se puede cotizar con los precios oficiales
+(29.900 / 59.900 / 99.900), pero **no** afirmar que los cupos de la base ya son
+los v2 ni que producción está migrada. Cualquier propuesta debe aclarar que la
+migración de cupos/tokens está pendiente. Detalle y preflight en
+[`PRICING_MIGRATION_PREFLIGHT.md`](PRICING_MIGRATION_PREFLIGHT.md).
 
 ### 3.3 Legal
 
@@ -151,8 +160,8 @@ Detalle y preflight en [`PRICING_MIGRATION_PREFLIGHT.md`](PRICING_MIGRATION_PREF
 
 | # | Contradicción | Riesgo | Resolución propuesta |
 |---|---|---|---|
-| C-01 | Landing 19.900/39.900/64.900 vs. API 29.900/59.900/99.900 | Cotizar distinto según dónde se mire; perder confianza | Aplicar `ad1d19f0512b` con autorización y backup previo |
-| C-02 | El panel muestra precios nuevos con un puente de display | El puente puede quedar como deuda permanente | Quitarlo después de migrar y verificar |
+| C-01 | Precios alineados, pero la base conserva cupos viejos (`max_users` 1/5/20) y `ai_monthly_tokens` | El enforcement real no coincide con los cupos publicados; vender un límite que la base no aplica | Aplicar `ad1d19f0512b` → `f3a7c1d9e5b2` con autorización y backup previo |
+| C-02 | La landing y `/settings/billing` están actualizadas en local; falta confirmar el deployment | Cotizar con precios viejos si el deploy no salió | Verificar el HTML desplegado y desplegar si hace falta |
 | C-03 | La landing promete “acceso de evaluación”; la suscripción nace `trialing` 14 días | El cliente puede interpretar una prueba con vencimiento | Abogado + copy: definir qué pasa al día 14 |
 | C-04 | `/privacy` dice que la región está pendiente, pero la base está en `gru1` | Transferencia internacional sin tratamiento explícito | Confirmar región de Vercel/Neon y redactar con abogado |
 | C-05 | `hola@arvokta.com` figura en la marca sin buzón verificado | Reclamos que nunca llegan | Activar buzón o quitar el correo hasta activarlo |
@@ -168,7 +177,7 @@ cerrados con evidencia.
 
 | ID | Criterio | Estado | Responsable | Dependencia | Evidencia de aceptación |
 |---|---|---|---|---|---|
-| P0-01 | Una sola fuente de precios entre landing, API y panel | **BLOQUEADO** | Fundador + devops | Autorización escrita para migrar Neon | `/api/v1/plans` devuelve 19.900/39.900/64.900 y el puente de display se retiró |
+| P0-01 | Una sola fuente de precios y cupos entre landing, API, panel y base | **BLOQUEADO** | Fundador + devops | Autorización escrita y backup para migrar Neon | `/api/v1/plans` devuelve 29.900/59.900/99.900 con `max_users` 1/3/5, sin `ai_monthly_tokens`, y demo Professional 59.900 |
 | P0-02 | Privacidad y términos revisados por abogado | **BLOQUEADO** | Fundador + abogado | Honorarios y disponibilidad del abogado | Documento final sin el cartel “Borrador”, con región, retención y derechos |
 | P0-03 | Canal de soporte activo y monitoreado | **BLOQUEADO** | Fundador | Buzón/WhatsApp y responsable de guardia | Correo de prueba recibido y respondido; canal publicado solo después |
 | P0-04 | Backup real + restauración probada en staging | **BLOQUEADO** | Fundador + devops | `NEON_DATABASE_URL` y destino de staging | Artifact con SHA-256 y registro de restore con conteos verificados |
@@ -204,17 +213,21 @@ documento escrito. Necesita la evidencia de la última columna.
 
 ## 7. Precios
 
-- **Vigentes para comunicar:** Starter ARS 19.900 · Professional ARS 39.900 ·
-  Business ARS 64.900 (fuente: `apps/web/src/lib/brand.ts`,
-  `PRICING_VALIDATION.md` §1).
-- **La API y la base todavía tienen** 29.900 / 59.900 / 99.900. La migración
-  `ad1d19f0512b` no está aplicada en Neon.
+- **Oficiales para comunicar:** Starter ARS 29.900 · Professional ARS 59.900 ·
+  Business ARS 99.900 (fuente: `apps/web/src/lib/brand.ts` y migración
+  `f3a7c1d9e5b2`; `PRICING_VALIDATION.md` §1).
+- **Cupos publicados:** usuarios de oficina 1 / 3 / 5; técnicos 1 / 5 / 20;
+  órdenes nuevas 100 / 1.000 / 10.000. Sin `ai_monthly_tokens` por plan.
+- **La base todavía conserva** cupos viejos (`max_users` 1 / 5 / 20) y
+  `ai_monthly_tokens`. Las migraciones `ad1d19f0512b` → `f3a7c1d9e5b2` no están
+  aplicadas en Neon. La API devuelve los precios oficiales; los cupos de la base
+  no coinciden con los publicados.
 - **No cambiar precios sin autorización del fundador.** Cualquier ajuste se
   registra en `PRICING_VALIDATION.md`.
 - **No prometer cobro automático.** No hay Mercado Pago ni facturación de
   suscripciones implementada.
-- **No usar los precios viejos en una propuesta comercial.** Si se cotiza, se
-  usa la landing y se aclara que la migración de la base está pendiente.
+- **No afirmar que producción está migrada.** Si se cotiza, se usan los precios
+  oficiales y se aclara que la migración de cupos/tokens está pendiente.
 
 ---
 
@@ -309,7 +322,7 @@ documento escrito. Necesita la evidencia de la última columna.
 | Abogado externo | A designar | Privacidad, términos, acuerdo de piloto, transferencia internacional |
 | Contador externo | A designar | Facturación y circuito de cobro manual |
 | Devops | Fundador o agente técnico | Backup/restore, migración, staging, monitoreo |
-| Producto/backend | Agente técnico | Eliminación de tenant, limpieza del puente de display, E2E |
+| Producto/backend | Agente técnico | Eliminación de tenant, verificación del deployment de precios, E2E |
 | Comercial | Fundador | Entrevistas, demos, pilotos, seguimiento |
 
 **Dependencias críticas:** autorización para migrar producción, acceso al
@@ -322,7 +335,7 @@ facturación. Ninguna se resuelve con código.
 
 | Criterio | Se acepta cuando… | Evidencia |
 |---|---|---|
-| Precios | Las tres superficies coinciden | Salida de `/api/v1/plans`, HTML de landing y captura de `/settings/billing` |
+| Precios y cupos | Las tres superficies y la base coinciden | Salida de `/api/v1/plans` con 29.900/59.900/99.900, `max_users` 1/3/5 y sin tokens; captura de `/settings/billing` y HTML de landing |
 | Legal | El abogado devuelve texto final | Documento firmado o aprobación escrita |
 | Soporte | Un correo real se recibe y responde | Hilo con fecha y hora |
 | Backups | Se restaura en staging | Log de `pg_restore`, `alembic current` y conteos |
@@ -338,7 +351,10 @@ facturación. Ninguna se resuelve con código.
 - Que los backups funcionan o que hay recuperación garantizada.
 - Que existe soporte 24/7, SLA o tiempos contractuales.
 - Que `hola@arvokta.com` está activo.
-- Que los precios de la API coinciden con la landing.
+- Que la base de producción ya tiene los cupos v2 y está libre de
+  `ai_monthly_tokens` por plan.
+- Que la landing desplegada ya muestra 29.900 / 59.900 / 99.900 sin verificar
+  el HTML de producción.
 - Que hay clientes, pilotos o entrevistas.
 - Que el cobro automático o Mercado Pago están operativos.
 - Que la eliminación de datos está implementada.
@@ -347,15 +363,16 @@ facturación. Ninguna se resuelve con código.
 
 ## 17. Próximos pasos sugeridos
 
-1. **Fundador:** decidir si autoriza la migración de precios y con qué backup
-   previo. Sin esa decisión, el resto de precios queda bloqueado.
+1. **Fundador:** decidir si autoriza la migración `ad1d19f0512b` →
+   `f3a7c1d9e5b2` y con qué backup previo. Sin esa decisión, los cupos y tokens
+   de la base siguen desalineados.
 2. **Fundador:** designar abogado y contador; enviar
    [`LEGAL_COUNSEL_BRIEF.md`](LEGAL_COUNSEL_BRIEF.md).
 3. **Fundador:** definir el canal de soporte y activar el buzón; recién
    después publicarlo.
 4. **Devops:** verificar el run de backup y ejecutar la primera restauración en
    staging.
-5. **Producto:** implementar la eliminación de tenant y quitar el puente de
-   display después de migrar.
+5. **Producto:** implementar la eliminación de tenant y confirmar que el
+   deployment de la web usa los precios oficiales.
 6. **Comercial:** agendar entrevistas; no prometer nada de la sección 16.
 7. **Recién con P0 cerrados:** alta del primer tenant real y primer piloto.
