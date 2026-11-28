@@ -8,9 +8,41 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import Tenant
 from app.schemas.onboarding import OnboardingState, OnboardingUpdate
 
+_PLACEHOLDER_COMPANY_NAME = "Mi Empresa"
+
 
 def _default_state() -> OnboardingState:
     return OnboardingState()
+
+
+def _tenant_company_name(tenant: Tenant) -> str:
+    name = (tenant.name or "").strip()
+    return name or _PLACEHOLDER_COMPANY_NAME
+
+
+def _state_template(tenant: Tenant) -> dict[str, object]:
+    """Estado base con el nombre real del tenant en lugar del placeholder."""
+    template: dict[str, object] = _default_state().model_dump(mode="json")
+    company = template.get("company")
+    if isinstance(company, dict):
+        company["name"] = _tenant_company_name(tenant)
+    return template
+
+
+def _normalize_company_name(merged: dict[str, object], tenant: Tenant) -> dict[str, object]:
+    """Reemplaza el placeholder o un nombre vacío por el nombre real del tenant."""
+    company = merged.get("company")
+    if not isinstance(company, dict):
+        company = {}
+        merged["company"] = company
+    current = company.get("name")
+    if (
+        not isinstance(current, str)
+        or not current.strip()
+        or current.strip() == _PLACEHOLDER_COMPANY_NAME
+    ):
+        company["name"] = _tenant_company_name(tenant)
+    return merged
 
 
 def _deep_merge(base: dict, patch: dict) -> dict:
@@ -43,7 +75,8 @@ async def get_onboarding_state(
     raw: dict[str, object] = dict(tenant.onboarding_state) if tenant.onboarding_state else {}
     completed = bool(raw.get("completed", False))
     state_dict = {k: v for k, v in raw.items() if k != "completed"}
-    merged = _deep_merge(_default_state().model_dump(mode="json"), state_dict)
+    merged = _deep_merge(_state_template(tenant), state_dict)
+    merged = _normalize_company_name(merged, tenant)
     return completed, OnboardingState.model_validate(merged)
 
 
@@ -57,7 +90,7 @@ async def update_onboarding_state(
     completed = bool(raw.get("completed", False))
     state_dict = {k: v for k, v in raw.items() if k != "completed"}
 
-    merged = _deep_merge(_default_state().model_dump(mode="json"), state_dict)
+    merged = _deep_merge(_state_template(tenant), state_dict)
     patch_dict = patch.model_dump(exclude_unset=True, exclude_none=True)
 
     # El horario se reemplaza completo: el frontend envia solo los dias activos.
@@ -69,6 +102,7 @@ async def update_onboarding_state(
         patch_dict.pop("schedule")
 
     merged = _deep_merge(merged, patch_dict)
+    merged = _normalize_company_name(merged, tenant)
 
     state = OnboardingState.model_validate(merged)
     tenant.onboarding_state = _serialize_state(completed, state)
@@ -85,6 +119,7 @@ async def complete_onboarding(
     state_dict = {k: v for k, v in raw.items() if k != "completed"}
 
     merged = _deep_merge(_default_state().model_dump(mode="json"), state_dict)
+    merged = _normalize_company_name(merged, tenant)
     merged["step"] = 4
     state = OnboardingState.model_validate(merged)
 

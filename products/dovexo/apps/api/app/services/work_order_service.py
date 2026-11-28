@@ -202,6 +202,14 @@ async def transition_tenant_work_order(
         order.started_at = now
     if target == "finished":
         order.finished_at = now
+        # La solicitud de origen se cierra cuando la orden finaliza, para que el
+        # portal del cliente no la siga mostrando "En curso".
+        if order.service_request_id is not None:
+            service_request = await get_service_request(
+                db, tenant_id=tenant_id, request_id=order.service_request_id
+            )
+            if service_request is not None and service_request.status != "closed":
+                service_request.status = "closed"
 
     await create_work_order_event(
         db,

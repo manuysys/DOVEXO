@@ -115,6 +115,114 @@ async def test_request_conversion_and_transitions(client: AsyncClient) -> None:
     assert invalid.status_code == 409
 
 
+async def test_finishing_order_closes_service_request(client: AsyncClient) -> None:
+    """G-04: al finalizar la orden, la solicitud de origen queda cerrada."""
+    token, tenant_id, _ = await _register(client, "owner-close@example.com", "Empresa Cierre")
+    customer_id = await _create_customer(client, token, tenant_id)
+
+    request_response = await client.post(
+        "/api/v1/service-requests",
+        json={
+            "customer_id": customer_id,
+            "title": "Heladera sin frio",
+            "priority": "high",
+            "source": "whatsapp",
+        },
+        headers=_headers(token, tenant_id),
+    )
+    assert request_response.status_code == 201, request_response.text
+    request_id = request_response.json()["id"]
+
+    convert = await client.post(
+        f"/api/v1/service-requests/{request_id}/convert",
+        json={},
+        headers=_headers(token, tenant_id),
+    )
+    assert convert.status_code == 201, convert.text
+    order_id = convert.json()["id"]
+
+    # Convertir no cierra la solicitud: queda en "converted".
+    converted = await client.get(
+        f"/api/v1/service-requests/{request_id}", headers=_headers(token, tenant_id)
+    )
+    assert converted.json()["status"] == "converted"
+
+    for target in ("scheduled", "in_progress", "finished"):
+        transition = await client.post(
+            f"/api/v1/work-orders/{order_id}/transition",
+            json={"to_status": target},
+            headers=_headers(token, tenant_id),
+        )
+        assert transition.status_code == 200, transition.text
+
+    closed = await client.get(
+        f"/api/v1/service-requests/{request_id}", headers=_headers(token, tenant_id)
+    )
+    assert closed.status_code == 200, closed.text
+    assert closed.json()["status"] == "closed"
+
+
+async def test_technician_finishing_order_closes_service_request(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    """G-04: el tecnico finaliza por el mismo servicio y la solicitud se cierra."""
+    owner_token, tenant_id, owner_user_id = await _register(
+        client, "owner-tech-close@example.com", "Empresa Tecnico"
+    )
+    tech_token, _, tech_user_id = await _register(client, "tech-close@example.com", "Tech Co")
+    customer_id = await _create_customer(client, owner_token, tenant_id)
+
+    db_session.add(
+        Membership(
+            tenant_id=UUID(tenant_id),
+            user_id=UUID(tech_user_id),
+            role="technician",
+        )
+    )
+    await db_session.commit()
+
+    request_response = await client.post(
+        "/api/v1/service-requests",
+        json={
+            "customer_id": customer_id,
+            "title": "Aire acondicionado sin gas",
+            "priority": "normal",
+            "source": "phone",
+        },
+        headers=_headers(owner_token, tenant_id),
+    )
+    assert request_response.status_code == 201, request_response.text
+    request_id = request_response.json()["id"]
+
+    convert = await client.post(
+        f"/api/v1/service-requests/{request_id}/convert",
+        json={
+            "assigned_user_id": tech_user_id,
+            "scheduled_at": (datetime.now(UTC) + timedelta(days=1)).isoformat(),
+        },
+        headers=_headers(owner_token, tenant_id),
+    )
+    assert convert.status_code == 201, convert.text
+    order = convert.json()
+    assert order["operational_status"] == "scheduled"
+    assert order["assigned_user_id"] == tech_user_id
+    assert owner_user_id != tech_user_id
+
+    for target in ("in_progress", "finished"):
+        transition = await client.post(
+            f"/api/v1/work-orders/{order['id']}/transition",
+            json={"to_status": target},
+            headers=_headers(tech_token, tenant_id),
+        )
+        assert transition.status_code == 200, transition.text
+
+    closed = await client.get(
+        f"/api/v1/service-requests/{request_id}", headers=_headers(owner_token, tenant_id)
+    )
+    assert closed.status_code == 200, closed.text
+    assert closed.json()["status"] == "closed"
+
+
 async def test_work_order_isolation_between_tenants(client: AsyncClient) -> None:
     token_a, tenant_a, _ = await _register(client, "owner-a@example.com", "Empresa A")
     token_b, tenant_b, _ = await _register(client, "owner-b@example.com", "Empresa B")

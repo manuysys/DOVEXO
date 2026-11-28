@@ -80,9 +80,52 @@ async def test_get_onboarding_returns_default_state(
     body = response.json()
     assert body["completed"] is False
     assert body["state"]["step"] == 1
-    assert body["state"]["company"]["name"] == "Mi Empresa"
+    # G-05: el nombre por defecto sale del tenant, no del placeholder.
+    assert body["state"]["company"]["name"] == "Onboarding Test"
     assert body["state"]["team_invited"] is False
     assert body["state"]["first_customer"] is False
+
+
+async def test_onboarding_default_company_name_uses_tenant_name(
+    client: AsyncClient, owner: tuple[str, str]
+) -> None:
+    """G-05: sin estado guardado el nombre es el del tenant, nunca el placeholder."""
+    token, tenant_id = owner
+
+    response = await client.get("/api/v1/onboarding", headers=_headers(token, tenant_id))
+    assert response.status_code == 200, response.text
+    name = response.json()["state"]["company"]["name"]
+    assert name == "Onboarding Test"
+    assert name != "Mi Empresa"
+
+    # Un PATCH parcial sin nombre tampoco reintroduce el placeholder.
+    patched = await client.patch(
+        "/api/v1/onboarding",
+        json={"company": {"timezone": "America/Argentina/Cordoba"}},
+        headers=_headers(token, tenant_id),
+    )
+    assert patched.status_code == 200, patched.text
+    assert patched.json()["state"]["company"]["name"] == "Onboarding Test"
+
+    # Al completar se conserva el nombre del tenant.
+    completed = await client.post("/api/v1/onboarding/complete", headers=_headers(token, tenant_id))
+    assert completed.status_code == 200, completed.text
+    assert completed.json()["state"]["company"]["name"] == "Onboarding Test"
+
+
+async def test_onboarding_replaces_legacy_placeholder_name(
+    client: AsyncClient, db_session: AsyncSession, owner: tuple[str, str]
+) -> None:
+    """G-05: un estado viejo con "Mi Empresa" se normaliza al nombre del tenant."""
+    token, tenant_id = owner
+    tenant = await db_session.scalar(select(Tenant).where(Tenant.id == tenant_id))
+    assert tenant is not None
+    tenant.onboarding_state = {"completed": False, "step": 1, "company": {"name": "Mi Empresa"}}
+    await db_session.commit()
+
+    response = await client.get("/api/v1/onboarding", headers=_headers(token, tenant_id))
+    assert response.status_code == 200, response.text
+    assert response.json()["state"]["company"]["name"] == "Onboarding Test"
 
 
 async def test_patch_onboarding_merges_partial_state(
@@ -216,7 +259,7 @@ async def test_onboarding_is_isolated_by_tenant(
 
     response = await client.get("/api/v1/onboarding", headers=_headers(other_token, other_tenant))
     assert response.status_code == 200, response.text
-    assert response.json()["state"]["company"]["name"] == "Mi Empresa"
+    assert response.json()["state"]["company"]["name"] == "Other Tenant"
 
     owner_response = await client.get(
         "/api/v1/onboarding", headers=_headers(owner_token, owner_tenant)
