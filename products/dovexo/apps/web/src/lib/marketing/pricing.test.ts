@@ -6,23 +6,23 @@ import { formatCount, formatPlanPrice, planLimitItems } from "./pricing";
 
 describe("formatPlanPrice", () => {
   it("formats ARS without decimals", () => {
-    const formatted = formatPlanPrice(19_900);
-    expect(formatted).toContain("19.900");
+    const formatted = formatPlanPrice(29_900);
+    expect(formatted).toContain("29.900");
     expect(formatted).not.toContain(",00");
   });
 
   it("formats the three plans from the centralized table", () => {
-    expect(formatPlanPrice(19_900)).toContain("19.900");
-    expect(formatPlanPrice(39_900)).toContain("39.900");
-    expect(formatPlanPrice(64_900)).toContain("64.900");
+    expect(formatPlanPrice(29_900)).toContain("29.900");
+    expect(formatPlanPrice(59_900)).toContain("59.900");
+    expect(formatPlanPrice(99_900)).toContain("99.900");
   });
 
   it("keeps brand plans aligned with the public price list", () => {
     const prices = plans.map((plan) => [plan.code, plan.priceArs] as const);
     expect(prices).toEqual([
-      ["starter", 19_900],
-      ["professional", 39_900],
-      ["business", 64_900],
+      ["starter", 29_900],
+      ["professional", 59_900],
+      ["business", 99_900],
     ]);
   });
 });

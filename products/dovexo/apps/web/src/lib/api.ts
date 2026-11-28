@@ -716,11 +716,14 @@ export type InvitationAcceptInput = {
   password: string;
 };
 
-export type InvitationAcceptResponse = {
-  access_token: string;
-  token_type: string;
-  tenant: { id: string; name: string; slug: string; role: string };
-  user: { id: string; email: string; full_name: string };
+/**
+ * Respuesta de aceptar una invitación. Espeja `MobileAuthResponse` del backend:
+ * trae `tenants` (array, con la empresa y el rol de la membresía recién creada)
+ * y nunca un `tenant` singular.
+ */
+export type InvitationAcceptResponse = AuthResponse & {
+  refresh_token: string;
+  user: User | null;
 };
 
 /** `access_url` trae el token en claro: se muestra una sola vez y expira. */
@@ -750,15 +753,24 @@ function errorDetail(body: unknown, fallback = "Error inesperado del servidor"):
   return fallback;
 }
 
-/** Request sin credenciales ni token: para endpoints públicos por token. */
-async function publicRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+/**
+ * Request sin token: para endpoints públicos por token. Por defecto no envía ni
+ * guarda cookies. Con `credentials: "include"` el navegador conserva las cookies
+ * HttpOnly que emita la respuesta (p. ej. el refresh token al aceptar una
+ * invitación); usarlo solo cuando el endpoint las necesita.
+ */
+async function publicRequest<T>(
+  path: string,
+  options: RequestInit = {},
+  session: { credentials?: RequestCredentials } = {},
+): Promise<T> {
   const headers = new Headers(options.headers);
   headers.set("Content-Type", "application/json");
 
   const response = await fetch(`${API_URL}${path}`, {
     ...options,
     headers,
-    credentials: "omit",
+    credentials: session.credentials ?? "omit",
   });
 
   const body: unknown = await response.json().catch(() => null);
@@ -1286,11 +1298,16 @@ export const api = {
   publicInvitations: {
     get: (token: string) =>
       publicRequest<PublicInvitation>(`/api/v1/public/invitations/${encodeURIComponent(token)}`),
-    /** Usuario nuevo: crea la cuenta y la membresía. */
+    /**
+     * Usuario nuevo: crea la cuenta y la membresía. El backend responde con el
+     * refresh token en una cookie HttpOnly, así que esta llamada debe incluir
+     * credenciales aunque no haya sesión previa.
+     */
     acceptNewUser: (token: string, input: InvitationAcceptInput) =>
       publicRequest<InvitationAcceptResponse>(
         `/api/v1/public/invitations/${encodeURIComponent(token)}/accept`,
         { method: "POST", body: JSON.stringify(input) },
+        { credentials: "include" },
       ),
     /** Usuario ya autenticado: el backend valida que el email coincida con la invitación. */
     acceptWithSession: (token: string) =>

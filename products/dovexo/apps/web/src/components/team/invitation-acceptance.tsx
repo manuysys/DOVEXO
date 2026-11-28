@@ -68,8 +68,24 @@ export function InvitationAcceptance({ token }: { token: string }) {
         ? api.publicInvitations.acceptNewUser(token, input)
         : api.publicInvitations.acceptWithSession(token),
     onSuccess: async (response: InvitationAcceptResponse) => {
-      await adoptSession(response.access_token, response.tenant.id);
-      router.replace(homePathForRole(response.tenant.role));
+      const tenants = response.tenants ?? [];
+      const tenant = tenants.find((item) => Boolean(item.role)) ?? tenants[0] ?? null;
+      if (!tenant?.role) {
+        setServerError(
+          "Aceptamos la invitación, pero no pudimos identificar tu empresa. Ingresá con tu email y contraseña.",
+        );
+        return;
+      }
+      const { id: tenantId, role } = tenant;
+      try {
+        await adoptSession(response.access_token, tenantId);
+      } catch {
+        setServerError(
+          "Aceptamos la invitación, pero no pudimos iniciar tu sesión. Ingresá con tu email y contraseña.",
+        );
+        return;
+      }
+      router.replace(homePathForRole(role));
     },
     onError: (error) => {
       setServerError(userFacingError(error, "No pudimos aceptar la invitación. Intentá de nuevo."));

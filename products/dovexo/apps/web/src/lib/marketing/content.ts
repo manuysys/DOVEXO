@@ -229,7 +229,7 @@ export const faqItems = [
   {
     question: "¿Cuánto cuesta y hay período de evaluación?",
     answer:
-      "Starter desde $19.900 por mes; Professional $39.900 y Business $64.900, en pesos argentinos. Cambia la cantidad de usuarios de oficina, técnicos y órdenes, no las funciones. Al registrarte se activa un acceso de evaluación. Hoy no se cobra, y los medios de pago y la facturación se informarán antes de cualquier cobro.",
+      "Starter desde $29.900 por mes; Professional $59.900 y Business $99.900, en pesos argentinos. Cambia la cantidad de usuarios de oficina, técnicos y órdenes, no las funciones. Al registrarte se activa un acceso de evaluación. Hoy no se cobra, y los medios de pago y la facturación se informarán antes de cualquier cobro.",
   },
   {
     question: "¿Puedo cambiar de plan?",

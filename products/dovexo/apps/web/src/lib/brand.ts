@@ -48,7 +48,7 @@ export const plans: Plan[] = [
   {
     code: "starter",
     name: "Starter",
-    priceArs: 19_900,
+    priceArs: 29_900,
     tagline:
       "Para el técnico independiente que quiere ordenar sus trabajos y dejar las planillas.",
     limits: { users: 1, technicians: 1, ordersPerMonth: 100 },
@@ -56,7 +56,7 @@ export const plans: Plan[] = [
   {
     code: "professional",
     name: "Professional",
-    priceArs: 39_900,
+    priceArs: 59_900,
     tagline:
       "Para la empresa con oficina y equipo en la calle que coordina varias visitas.",
     limits: { users: 3, technicians: 5, ordersPerMonth: 1_000 },
@@ -64,7 +64,7 @@ export const plans: Plan[] = [
   {
     code: "business",
     name: "Business",
-    priceArs: 64_900,
+    priceArs: 99_900,
     tagline: "Para operaciones grandes con más técnicos y más volumen.",
     limits: { users: 5, technicians: 20, ordersPerMonth: 10_000 },
   },
