@@ -396,6 +396,25 @@ ante errores de lectura; un resultado `unsafe` no se reintenta.
 - Todo lo que no tiene datos devuelve cero; no se generan empresas ni contactos
   de ejemplo.
 
+## Auditoría de calidad de la target
+
+`app/tools/audit_dovexo_targets.py` revisa la target DOVEXO **sin escribir en la
+base** (`PRAGMA query_only` en SQLite) y genera un reporte Markdown y un CSV de
+flags en `data/`, ignorado por git:
+
+```powershell
+uv run python -m app.tools.audit_dovexo_targets
+uv run python -m app.tools.audit_dovexo_targets --json --fuzzy-threshold 95
+```
+
+Cubre duplicados por nombre/dominio/teléfono/email, teléfonos inválidos con
+`phonenumbers`, WhatsApp `verified` sin `verified_at`, leads respondidos con
+evidencia solo simulada, huecos de evidencia (sin web, sin email, sin
+enriquecer, solo OSM), distribución por rubro y provincia, score y riesgos
+priorizados. Todo se marca para revisión humana: no fusiona empresas, no cambia
+estados y no envía mensajes. Detalle y catálogo de flags en
+[`docs/QUALITY_AUDIT.md`](../docs/QUALITY_AUDIT.md).
+
 ## Verificación
 
 ```powershell
