@@ -5,9 +5,12 @@ name: Restore staging (from backup artifact)
 # Reglas de diseno:
 # - Solo manual (workflow_dispatch) y solo desde la rama main.
 # - No lee NEON_DATABASE_URL: la unica credencial es secrets.STAGING_DATABASE_URL.
-# - No puede apuntar a produccion de forma silenciosa: exige sslmode, rechaza el
-#   pooler de Neon, compara el host contra PRODUCTION_DB_HOST cuando existe y,
-#   sin --clean, exige una base destino vacia (produccion nunca lo esta).
+# - Valida el run de origen contra la API de GitHub: backup.yml, conclusion
+#   success y sin pull_request.
+# - Guardas de base fail-closed: sin vars.PRODUCTION_DB_HOST no se restaura, el
+#   host debe ser distinto del de produccion, el nombre de base debe contener
+#   'staging' y expected_sha256 es obligatorio para restaurar.
+# - validate_only=true no abre ninguna conexion y omite las guardas de base.
 # - Nunca imprime la URL, el host ni el nombre de la base.
 #
 # Documentacion y limitaciones: products/dovexo/docs/BACKUP_STAGING_RUNBOOK.md
@@ -25,16 +28,16 @@ on:
         required: false
         type: string
       expected_sha256:
-        description: "SHA-256 esperado del dump (opcional, 64 hex)"
+        description: "SHA-256 del dump (64 hex). Obligatorio para restaurar; opcional con validate_only=true"
         required: false
         type: string
       validate_only:
-        description: "Solo descargar y verificar el artifact; no toca la base"
+        description: "Solo descargar y verificar el artifact; no toca la base ni exige guardas de base"
         required: false
         type: boolean
         default: false
       clean:
-        description: "Restaurar con --clean --if-exists (destructivo, solo staging descartable)"
+        description: "Restaurar con --clean --if-exists --single-transaction (exige PRODUCTION_DB_HOST validada)"
         required: false
         type: boolean
         default: false
@@ -123,6 +126,14 @@ jobs:
             sha=$(printf '%s' "$sha" | tr '[:upper:]' '[:lower:]')
           fi
 
+          if [ "${VALIDATE_ONLY_INPUT:-false}" = "true" ] && [ "${CLEAN_INPUT:-false}" = "true" ]; then
+            fail "clean=true no tiene sentido con validate_only=true: no se restaura nada. Quitar clean o desmarcar validate_only."
+          fi
+
+          if [ "${VALIDATE_ONLY_INPUT:-false}" != "true" ] && [ -z "$sha" ]; then
+            fail "expected_sha256 es obligatorio para un restore real: el .sha256 viaja dentro del artifact y no sirve como control. Copiar el SHA-256 que publico el run de backup."
+          fi
+
           {
             echo "artifact=$artifact"
             echo "run_id=$RUN_ID_INPUT"
@@ -143,11 +154,23 @@ jobs:
             exit 1
           }
 
+          # validate_only no abre ninguna conexion: no exige el secret ni las guardas de base.
+          if [ "${VALIDATE_ONLY_INPUT:-false}" = "true" ]; then
+            mkdir -p "$RUNNER_TEMP/restore-sql"
+            echo "db_guards=omitidas (validate_only)" > "$RUNNER_TEMP/restore-sql/db_guards.txt"
+            echo "validate_only=true: se omiten las guardas de base; no se restaura ni se abre conexion."
+            exit 0
+          fi
+
           url="${STAGING_DATABASE_URL:-}"
           if [ -z "$url" ]; then
             fail "STAGING_DATABASE_URL no configurada: el restore no se ejecuta. Cargar el secret (entorno 'staging') y reintentar. Ver products/dovexo/docs/BACKUP_STAGING_RUNBOOK.md."
           fi
           echo "::add-mask::$url"
+
+          if [ -z "${PRODUCTION_DB_HOST:-}" ]; then
+            fail "PRODUCTION_DB_HOST no configurada: sin el host de produccion no se puede descartar que el destino sea produccion. El restore queda bloqueado. Configurar la variable (entorno 'staging' o repositorio) o usar validate_only=true para verificar el artifact sin tocar la base."
+          fi
 
           case "$url" in
             postgres://*|postgresql://*) ;;
@@ -175,14 +198,13 @@ jobs:
               ;;
           esac
 
-          if [ -n "${PRODUCTION_DB_HOST:-}" ]; then
-            host_lc=$(printf '%s' "$host" | tr '[:upper:]' '[:lower:]')
-            prod_lc=$(printf '%s' "${PRODUCTION_DB_HOST}" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')
-            if [ "$host_lc" = "$prod_lc" ]; then
-              fail "El host de STAGING_DATABASE_URL coincide con PRODUCTION_DB_HOST: restore bloqueado."
-            fi
-          else
-            echo "::warning::PRODUCTION_DB_HOST no configurada: no se compara el host contra produccion. Configurarla (variable del entorno 'staging' o de repositorio) para cerrar esta guarda."
+          host_lc=$(printf '%s' "$host" | tr '[:upper:]' '[:lower:]')
+          prod_lc=$(printf '%s' "$PRODUCTION_DB_HOST" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')
+          if [ -z "$prod_lc" ]; then
+            fail "PRODUCTION_DB_HOST esta vacia: sin host de produccion conocido no se permite restaurar, tampoco con clean=true."
+          fi
+          if [ "$host_lc" = "$prod_lc" ]; then
+            fail "El host de STAGING_DATABASE_URL coincide con PRODUCTION_DB_HOST: restore bloqueado."
           fi
 
           if printf '%s' "$rest" | grep -q '/'; then
@@ -194,8 +216,82 @@ jobs:
           if [ -z "$dbname" ]; then
             fail "STAGING_DATABASE_URL debe incluir el nombre de la base."
           fi
+          dbname_lc=$(printf '%s' "$dbname" | tr '[:upper:]' '[:lower:]')
+          case "$dbname_lc" in
+            *staging*) ;;
+            *) fail "El nombre de la base destino no contiene 'staging'. Se exige una base con 'staging' en el nombre para no confundirla con produccion." ;;
+          esac
 
-          echo "Guardas de conexion: OK (no se imprime URL, host ni base)."
+          mkdir -p "$RUNNER_TEMP/restore-sql"
+          {
+            echo "db_guards=activas"
+            echo "host_guard=activa"
+          } > "$RUNNER_TEMP/restore-sql/db_guards.txt"
+
+          echo "Guardas de conexion: OK (host distinto de produccion, base con 'staging'; no se imprime URL, host ni base)."
+
+      - name: Validar run de backup en GitHub
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          fail() {
+            echo "::error::$1"
+            exit 1
+          }
+
+          sql_dir="$RUNNER_TEMP/restore-sql"
+          mkdir -p "$sql_dir"
+
+          command -v jq >/dev/null 2>&1 || fail "jq no esta disponible en el runner: no se puede validar el run de backup."
+
+          api="${GITHUB_API_URL:-https://api.github.com}/repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID_INPUT}"
+          http=$(curl -sS --max-time 30 -o "$sql_dir/run.json" -w '%{http_code}' \
+            -H "Authorization: Bearer ${GH_TOKEN:-}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "$api") || fail "No se pudo consultar la API de GitHub para el run $RUN_ID_INPUT."
+
+          if [ "$http" != "200" ]; then
+            fail "El run $RUN_ID_INPUT no existe o no es accesible (HTTP $http). Revisar Actions > Database backup."
+          fi
+
+          run_path=$(jq -r '.path // empty' "$sql_dir/run.json") || fail "No se pudo interpretar la respuesta de la API."
+          run_event=$(jq -r '.event // empty' "$sql_dir/run.json") || fail "No se pudo interpretar la respuesta de la API."
+          run_status=$(jq -r '.status // empty' "$sql_dir/run.json") || fail "No se pudo interpretar la respuesta de la API."
+          run_conclusion=$(jq -r '.conclusion // empty' "$sql_dir/run.json") || fail "No se pudo interpretar la respuesta de la API."
+          run_branch=$(jq -r '.head_branch // empty' "$sql_dir/run.json") || fail "No se pudo interpretar la respuesta de la API."
+
+          if [ "$run_path" != ".github/workflows/backup.yml" ]; then
+            fail "El run $RUN_ID_INPUT corresponde a '${run_path:-desconocido}', no a .github/workflows/backup.yml."
+          fi
+
+          case "$run_event" in
+            pull_request|pull_request_target)
+              fail "El run $RUN_ID_INPUT se disparo desde un pull request; no se acepta como origen de un dump."
+              ;;
+            '')
+              fail "No se pudo leer el evento del run $RUN_ID_INPUT."
+              ;;
+          esac
+
+          if [ "$run_conclusion" != "success" ]; then
+            fail "El run $RUN_ID_INPUT no termino en success (status=$run_status conclusion=${run_conclusion:-desconocida})."
+          fi
+
+          if [ -n "$run_branch" ] && [ "$run_branch" != "main" ]; then
+            echo "::warning::El run $RUN_ID_INPUT es de la rama '$run_branch', no de main. Verificar que sea el backup.yml de main."
+          fi
+
+          {
+            echo "run_path=$run_path"
+            echo "run_event=$run_event"
+            echo "run_head_branch=$run_branch"
+          } > "$sql_dir/run.txt"
+
+          echo "Run validado: $run_path, evento $run_event, rama ${run_branch:-n/d}, conclusion success."
 
       - name: Descargar artifact del run de backup
         uses: actions/download-artifact@v4
@@ -317,9 +413,10 @@ jobs:
           dump_dir="$RUNNER_TEMP/neon-backup"
 
           if [ "${CLEAN_INPUT:-false}" = "true" ]; then
+            # --single-transaction: el restore y los DROP de --clean son atomicos.
             docker run --rm -e STAGING_DATABASE_URL -v "$dump_dir:/work:ro" postgres:17 \
-              sh -c 'pg_restore --clean --if-exists --no-owner --no-privileges --exit-on-error --dbname="$STAGING_DATABASE_URL" /work/backup.dump' \
-              || fail "pg_restore (--clean --if-exists) fallo. No reintentar sobre la misma base: crear una base staging nueva."
+              sh -c 'pg_restore --clean --if-exists --single-transaction --no-owner --no-privileges --exit-on-error --dbname="$STAGING_DATABASE_URL" /work/backup.dump' \
+              || fail "pg_restore (--clean --if-exists --single-transaction) fallo; la transaccion se revirtio. No reintentar sobre la misma base: crear una base staging nueva."
           else
             docker run --rm -e STAGING_DATABASE_URL -v "$dump_dir:/work:ro" postgres:17 \
               sh -c 'pg_restore --no-owner --no-privileges --exit-on-error --dbname="$STAGING_DATABASE_URL" /work/backup.dump' \
@@ -513,6 +610,8 @@ jobs:
 
           dump_info="$RUNNER_TEMP/restore-sql/dump.txt"
           metrics_info="$RUNNER_TEMP/restore-sql/metrics.tsv"
+          run_info="$RUNNER_TEMP/restore-sql/run.txt"
+          guard_info="$RUNNER_TEMP/restore-sql/db_guards.txt"
 
           {
             echo "## Restore staging desde artifact de backup"
@@ -524,6 +623,24 @@ jobs:
             echo "| Artifact | \`${ARTIFACT_NAME_INPUT:-neon-backup-${RUN_ID_INPUT:-n/d}}\` |"
             echo "| validate_only | \`${VALIDATE_ONLY_INPUT:-false}\` |"
             echo "| clean (--clean --if-exists) | \`${CLEAN_INPUT:-false}\` |"
+
+            if [ -f "$run_info" ]; then
+              while IFS='=' read -r clave valor; do
+                case "$clave" in
+                  run_event) echo "| Evento del run | \`$valor\` |" ;;
+                  run_head_branch) echo "| Rama del run | \`${valor:-n/d}\` |" ;;
+                  run_path) echo "| Workflow del run | \`$valor\` |" ;;
+                esac
+              done < "$run_info"
+            fi
+
+            if [ -f "$guard_info" ]; then
+              while IFS='=' read -r clave valor; do
+                case "$clave" in
+                  db_guards) echo "| Guardas de base | $valor |" ;;
+                esac
+              done < "$guard_info"
+            fi
 
             if [ -f "$dump_info" ]; then
               size="n/d"

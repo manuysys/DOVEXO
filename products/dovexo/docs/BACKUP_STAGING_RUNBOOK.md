@@ -81,8 +81,9 @@ Elegir **una** de estas opciones. Nunca usar la base de producción.
 1. En `https://console.neon.tech`, crear un proyecto `dovexo-staging` en la
    misma región que producción (`gru1`), plan Free.
 2. Copiar la conexión directa del proyecto staging.
-3. Usar la base `neondb` del proyecto staging como destino, o crear una base
-   dedicada:
+3. Crear una base dedicada cuyo nombre contenga `staging` y usarla como destino
+   (`neondb`, el nombre por defecto de Neon, no se acepta: el workflow
+   `restore-staging.yml` exige `staging` en el nombre de la base):
 
    ```sql
    CREATE DATABASE dovexo_staging_restore;
@@ -98,6 +99,9 @@ Ventaja: un restore destructivo (`--clean`) no puede alcanzar producción.
 2. Nombre: `staging-restore-YYYYMMDD`; origen: `main`.
 3. Copiar la conexión directa **de la branch**, no la de `main`.
 4. Confirmar dos veces que el host corresponde a la branch.
+5. Si se usa el workflow automatizado, crear dentro de la branch una base con
+   `staging` en el nombre para el restore: `neondb` no pasa la guarda de nombre
+   de base (sección 14).
 
 Una branch es copia-aislada, pero se recomienda la opción A para no depender de
 la topología de branches ni de la ventana del plan Free.
@@ -157,6 +161,10 @@ Remove-Item Env:\STAGING_DATABASE_URL
 Si la base staging no está vacía y se decide recrearla, usar
 `--clean --if-exists` **solo** contra staging. Un `--clean` contra producción
 borra objetos reales.
+
+El workflow `restore-staging.yml` (sección 14) agrega guardas que este
+procedimiento manual no tiene: exige `PRODUCTION_DB_HOST` configurada, una base
+con `staging` en el nombre y `expected_sha256` para restaurar.
 
 Para una base local ya creada, el mismo comando funciona cambiando la URL por
 `postgresql://saas:<password>@127.0.0.1:55432/dovexo_staging_restore`.
@@ -366,9 +374,11 @@ Limitaciones del ensayo:
 - [ ] Probar `health/ready` contra staging (sección 8).
 - [ ] Registrar fecha, dump, resultado y problemas en este documento.
 - [ ] Cargar `STAGING_DATABASE_URL` como secreto (sección 14).
-- [ ] Configurar `PRODUCTION_DB_HOST` como variable para bloquear el host de
-      producción (sección 14).
-- [ ] Probar `restore-staging.yml` con `validate_only=true` y, después, sin él.
+- [ ] Configurar `PRODUCTION_DB_HOST` como variable: es **obligatoria** para
+      restaurar con el workflow (sección 14).
+- [ ] Crear la base staging con `staging` en el nombre (sección 3).
+- [ ] Probar `restore-staging.yml` con `validate_only=true` y, después, un
+      restore real con `expected_sha256`.
 - [ ] Aprobar cifrado y bucket externo antes de cargar datos de clientes.
 - [ ] Confirmar que el restore de producción solo se hará con aprobación
       explícita.
@@ -391,6 +401,10 @@ Hasta cerrar estos puntos, los backups **no** están probados de punta a punta.
 > **Estado: escrito y validado en sintaxis, nunca ejecutado.** Al 2026-11-28 no
 > existe `STAGING_DATABASE_URL`, no hay base staging y no corrió ningún backup
 > real. Esta sección describe el flujo previsto; no es evidencia de un restore.
+>
+> Las guardas se endurecieron el 2026-11-28 (hallazgos A-1, M-1 y B-5): el
+> restore es fail-closed sin `PRODUCTION_DB_HOST` y el run de origen se valida
+> contra la API de GitHub antes de descargar.
 
 Archivo: `.github/workflows/restore-staging.yml`.
 Disparo: **solo** `workflow_dispatch`, **solo** desde la rama `main`.
@@ -399,19 +413,30 @@ Disparo: **solo** `workflow_dispatch`, **solo** desde la rama `main`.
 
 1. Artifact `neon-backup-<run_id>` publicado por `backup.yml` y todavía dentro de
    la retención de **14 días**.
-2. Secret `STAGING_DATABASE_URL` con la conexión **directa** de staging
+2. El `run_id` se valida contra la API de GitHub **antes** de descargar: el run
+   debe existir, corresponder a `.github/workflows/backup.yml`, tener
+   `conclusion = success` y no venir de un pull request. Se usa `GITHUB_TOKEN`
+   con `permissions: actions: read`, que el workflow ya declara.
+3. Secret `STAGING_DATABASE_URL` con la conexión **directa** de staging
    (sin `-pooler`) y `sslmode=require`; también se aceptan `verify-ca` y
-   `verify-full`. El workflow no lee `NEON_DATABASE_URL`.
-3. Entorno `staging` en GitHub con revisores obligatorios (recomendado):
+   `verify-full`. El workflow no lee `NEON_DATABASE_URL`. El nombre de la base
+   debe contener `staging`, sin distinguir mayúsculas.
+4. Variable `PRODUCTION_DB_HOST` con el host de producción. **Es obligatoria para
+   restaurar**: sin ella el job falla cerrado (hallazgo A-1). Solo
+   `validate_only=true` puede correr sin esta variable, porque no abre ninguna
+   conexión.
+5. Entorno `staging` en GitHub con revisores obligatorios (recomendado):
    **Settings** → **Environments** → **New environment** → `staging` →
-   **Required reviewers**. El job declara `environment: staging`, así que el
-   secret puede cargarse en ese entorno o a nivel repositorio.
-4. Variables opcionales (entorno `staging` o repositorio):
+   **Required reviewers**. El job declara `environment: staging`: sin aprobación
+   el job no arranca, y el secret puede cargarse en ese entorno en lugar del
+   repositorio.
 
-   | Variable | Efecto |
-   | --- | --- |
-   | `PRODUCTION_DB_HOST` | Si coincide con el host de staging, el job falla. **Recomendada.** |
-   | `STAGING_API_URL` | Si está definida, consulta `GET /api/v1/health/ready` y exige 200. |
+   Variables del entorno (o del repositorio):
+
+   | Variable | Obligatoria | Efecto |
+   | --- | --- | --- |
+   | `PRODUCTION_DB_HOST` | **sí, para restaurar** | Si coincide con el host de staging, el job falla. Sin ella no hay restore. |
+   | `STAGING_API_URL` | no | Si está definida, consulta `GET /api/v1/health/ready` y exige 200. |
 
    ```powershell
    gh secret set STAGING_DATABASE_URL --repo manuysys/DOVEXO
@@ -428,33 +453,41 @@ Disparo: **solo** `workflow_dispatch`, **solo** desde la rama `main`.
 | --- | --- | --- | --- |
 | `run_id` | sí | — | ID del run de `Database backup` que subió el artifact. Solo dígitos. |
 | `artifact_name` | no | `neon-backup-<run_id>` | Override del nombre del artifact. |
-| `expected_sha256` | no | vacío | SHA-256 esperado (64 hex). Se compara además del `.sha256` publicado. |
-| `validate_only` | no | `false` | Baja el artifact, verifica hash y `pg_restore --list`, y no abre la base. |
-| `clean` | no | `false` | Restaura con `--clean --if-exists`. Destructivo dentro de staging. |
+| `expected_sha256` | sí, para restaurar | vacío | SHA-256 del dump (64 hex). Obligatorio si `validate_only=false`; opcional con `validate_only=true`. |
+| `validate_only` | no | `false` | Baja el artifact, verifica hash y `pg_restore --list`, y no abre la base. No exige secret ni `PRODUCTION_DB_HOST`. |
+| `clean` | no | `false` | Restaura con `--clean --if-exists --single-transaction`. Destructivo dentro de staging; exige `PRODUCTION_DB_HOST` validada. |
 | `confirm` | sí | — | `RESTORE-STAGING`. Con `clean=true` debe ser `RESTORE-STAGING-CLEAN`. |
 
 ### Qué hace el job
 
-1. **Guardas de ejecución:** rama `main`, `confirm` correcto, `run_id` numérico y
-   nombre de artifact sin rutas.
-2. **Guardas de conexión:** `STAGING_DATABASE_URL` no vacía (falla cerrado si
-   falta el secret), esquema `postgresql://`, `sslmode` exigido, host sin
-   `-pooler`, host distinto de `PRODUCTION_DB_HOST` si está definida y nombre de
-   base presente. La URL se enmascara y nunca se imprime.
-3. **Descarga** el artifact del run indicado con `actions/download-artifact@v4`
+1. **Guardas de ejecución:** rama `main`, `confirm` correcto, `run_id` numérico,
+   nombre de artifact sin rutas, `expected_sha256` presente cuando
+   `validate_only=false`, y `clean` incompatible con `validate_only`.
+2. **Guardas de conexión (fail-closed):** sin `PRODUCTION_DB_HOST` no se
+   restaura; `STAGING_DATABASE_URL` no vacía, esquema `postgresql://`, `sslmode`
+   exigido, host sin `-pooler`, host distinto de `PRODUCTION_DB_HOST` y nombre de
+   base con `staging`. Con `validate_only=true` se omiten porque no se abre
+   ninguna conexión. La URL se enmascara y nunca se imprime.
+3. **Valida el run de origen** contra la API de GitHub: existe, `path` es
+   `.github/workflows/backup.yml`, `conclusion = success` y evento distinto de
+   `pull_request` y `pull_request_target`. Avisa si la rama del run no es `main`.
+4. **Descarga** el artifact del run indicado con `actions/download-artifact@v4`
    usando `github.token` y `permissions: actions: read`, sin `checkout`.
-4. **Verifica el dump:** existe, no está vacío, el `backup.dump.sha256` publicado
-   coincide con el `sha256sum` real y `pg_restore --list` devuelve entradas TOC.
-5. **Preflight del destino:** cuenta las tablas de `public`. Sin `clean`, exige
+5. **Verifica el dump:** existe, no está vacío, el `backup.dump.sha256` publicado
+   coincide con el `sha256sum` real, coincide además con `expected_sha256`, y
+   `pg_restore --list` devuelve entradas TOC.
+6. **Preflight del destino:** cuenta las tablas de `public`. Sin `clean`, exige
    0 tablas; con `clean`, avisa y continúa.
-6. **Restaura** con `pg_restore --no-owner --no-privileges --exit-on-error`
-   dentro de `postgres:17`, la misma major que usa `backup.yml`.
-7. **Verifica:** `SELECT 1`; tablas obligatorias (`alembic_version`, `tenants`,
+7. **Restaura** con `pg_restore --no-owner --no-privileges --exit-on-error`
+   dentro de `postgres:17`, la misma major que usa `backup.yml`. Con `clean`
+   agrega `--clean --if-exists --single-transaction`: los `DROP` y el restore son
+   atómicos y, si algo falla, la transacción se revierte.
+8. **Verifica:** `SELECT 1`; tablas obligatorias (`alembic_version`, `tenants`,
    `users`, `customers`, `work_orders`, `quotes`, `payments`); exactamente una
    fila en `alembic_version`; FKs totales > 0; 0 FKs no validadas; 0 huérfanos en
    `quote_items`, `work_orders` y `memberships`. Publica conteos por tabla y la
    revisión de Alembic.
-8. **Resumen** en la pestaña del run y **borrado** del dump en el runner.
+9. **Resumen** en la pestaña del run y **borrado** del dump en el runner.
 
 ### Invocación
 
@@ -464,13 +497,14 @@ Interfaz: **Actions** → **Restore staging (from backup artifact)** →
 Por CLI:
 
 ```powershell
-# 1) Preflight sin tocar la base
+# 1) Preflight sin tocar la base: no necesita secret ni PRODUCTION_DB_HOST
 gh workflow run restore-staging.yml --repo manuysys/DOVEXO --ref main `
   -f run_id=<run_id_backup> -f validate_only=true -f confirm=RESTORE-STAGING
 
-# 2) Restore real en staging
+# 2) Restore real en staging: expected_sha256 es obligatorio
 gh workflow run restore-staging.yml --repo manuysys/DOVEXO --ref main `
-  -f run_id=<run_id_backup> -f confirm=RESTORE-STAGING
+  -f run_id=<run_id_backup> -f expected_sha256=<sha256_del_dump> `
+  -f confirm=RESTORE-STAGING
 
 gh run list --repo manuysys/DOVEXO --workflow restore-staging.yml --limit 3
 gh run view <run_id_del_restore> --log
@@ -480,7 +514,8 @@ Para una base staging descartable que ya tiene tablas:
 
 ```powershell
 gh workflow run restore-staging.yml --repo manuysys/DOVEXO --ref main `
-  -f run_id=<run_id_backup> -f clean=true -f confirm=RESTORE-STAGING-CLEAN
+  -f run_id=<run_id_backup> -f expected_sha256=<sha256_del_dump> `
+  -f clean=true -f confirm=RESTORE-STAGING-CLEAN
 ```
 
 ### Limitaciones
@@ -495,7 +530,17 @@ gh workflow run restore-staging.yml --repo manuysys/DOVEXO --ref main `
 - No compara conteos contra la base de origen: valida consistencia interna
   (tablas, FKs, huérfanos, Alembic), no fidelidad fila por fila.
 - No cifra el dump. Mientras viva el artifact, sigue en GitHub.
-- La guarda anti-producción es por host (`PRODUCTION_DB_HOST`) y por "base
-  vacía". Si esa variable no está configurada y además se usa `clean=true`, la
-  única protección es haber cargado la URL correcta en `STAGING_DATABASE_URL`.
-- `validate_only` también exige el secret: el workflow falla cerrado si falta.
+- La guarda anti-producción es **fail-closed**: sin `PRODUCTION_DB_HOST` no hay
+  restore, ni siquiera con `clean=true`; el host de staging no puede coincidir
+  con el de producción y el nombre de base debe contener `staging`. Riesgo
+  residual: si `PRODUCTION_DB_HOST` se carga con un valor equivocado, la
+  comparación no detecta nada; la base con `staging` en el nombre y el preflight
+  de “base vacía” son la segunda barrera.
+- `expected_sha256` no es una firma: el operador lo copia del run de backup. Su
+  valor es fijar explícitamente qué dump se espera y evitar restauraciones
+  accidentales; el control fuerte sigue siendo el `.sha256` del artifact y la
+  validación del run.
+- El job necesita `jq` en el runner (viene en `ubuntu-latest`); si falta, falla
+  antes de descargar el artifact.
+- `validate_only=true` no exige secret ni `PRODUCTION_DB_HOST` porque no abre
+  ninguna conexión; tampoco permite `clean=true`.
