@@ -30,9 +30,10 @@ Lo verificado en esta sesión, separando explícitamente local de producción:
 |---|---|---|
 | Precios | Oficiales **29.900 / 59.900 / 99.900** con cupos v2 (1/1/100, 3/5/1.000, 5/20/10.000) e IA sin tokens por plan. Landing y `/settings/billing` locales alineados; override de billing retirado | **Solo local**: no se migró Neon ni se desplegó |
 | Migraciones | `ad1d19f0512b` + `f3a7c1d9e5b2`, en una sola secuencia; 3 tests de migración en `test_migration_plan_pricing.py` | Código local; **no aplicadas en Neon** |
-| Tests | Backend **241 passed** (suite completa en corrida aislada); frontend **335 passed** con build de **33 rutas**; migración `f3a7c1d9e5b2` con 3 tests y test cruzado `brand.ts`/migración con 2. No se reejecutó `verify.ps1` | Local |
+| Tests | Backend **243 passed** (suite completa en corrida aislada); frontend **335 passed** con build de **33 rutas**; migración `f3a7c1d9e5b2` con 3 tests y test cruzado `brand.ts`/migración con 2. `ruff`, `basedpyright`, lint y typecheck OK; no se reejecutó `verify.ps1` | Local |
 | Backup/restore | Ensayo `scripts/backup-restore-rehearsal.ps1` PASS: 32/32 tablas con conteos iguales, 56 FKs, 0 no validadas, dump de 97.667 bytes, SHA-256 `ae93330a033d1a9958d2e0188959a248c45af3e57f79422bac315dde7e3fd837`, 240 entradas TOC, `health/ready` 200. `verify-restore.ps1` también pasó. Workflow `restore-staging.yml` manual validado en sintaxis y **no ejecutado**; `staging-local.ps1` idempotente sobre `saas_gestion_e2e` | PostgreSQL portable con datos ficticios; **no es un backup de Neon** |
 | Onboarding/E2E | Registro 201, onboarding 4/4, importación de 3 clientes, solicitud → orden → turno, PWA del técnico, presupuesto 54.450, aprobación pública, pago, portal y solicitud nueva. G-01, G-03, G-04, G-05 y G-06 corregidos y verificados (navegador o API local); **solo G-02 sigue abierto** | **Solo local**, base `saas_gestion_e2e`; no producción |
+| Seguridad | A-1, M-1, B-1 y B-5 corregidos antes; **M-2** corregido (la aceptación de invitación ya no devuelve `refresh_token` en el JSON y mantiene la cookie `HttpOnly`) y **M-3** corregido (la solicitud se cierra solo si no quedan otras órdenes abiertas, con `service_request_closed` en auditoría). **B-6 sigue pendiente** (revalidar cupos al aceptar la invitación); B-2/B-3/B-4 son bajos y no se tocaron | Local; sin cambios en producción |
 | Sales Agent | Target de **70 candidatas = 70 empresas = 70 leads**; **71 leads** en total por un lead extra fuera de target; 38 jobs de enriquecimiento de target (30 `completed` / 8 `failed`), 29 empresas enriquecidas; **shortlist local de 11** (7 capa A + 4 capa B); auditoría de calidad read-only con **244 flags** y **209 tests backend** | Local; **sin envíos** y sin verificación telefónica |
 
 Consecuencia operativa: hay que separar **precios** de **cupos**. En producción,
@@ -124,6 +125,8 @@ entrevistas.
 - Crear staging y monitoreo de errores/uptime.
 - Cerrar G-02 del E2E local (email y links manuales). G-03, G-04, G-05 y G-06
   quedaron corregidos y verificados el 2026-11-28.
+- Resolver B-6: revalidar cupos al aceptar una invitación. M-2 y M-3 ya quedaron
+  corregidos.
 
 ### Documentos de readiness comercial
 
@@ -398,7 +401,7 @@ El detalle con criterios de aceptación está en [`BACKLOG.md`](BACKLOG.md).
 - Los tests de Sales Agent y NEXVIO: los conteos son los de la verificación de la
   sesión (209 backend, 158 frontend en Sales Agent; 126/90 y E2E 5/5 en NEXVIO);
   no se re-ejecutaron en esta actualización documental.
-- Los conteos de backend 241 y frontend 335 de DOVEXO: provienen de las suites
+- Los conteos de backend 243 y frontend 335 de DOVEXO: provienen de las suites
   corridas en la sesión; `scripts/verify.ps1` completo no se reejecutó.
 
 ## Regla
