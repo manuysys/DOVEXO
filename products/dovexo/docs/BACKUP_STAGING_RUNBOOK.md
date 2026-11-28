@@ -1,0 +1,375 @@
+# Runbook: backup y restore en staging
+
+Procedimiento reproducible para configurar el backup de Neon, crear una base de
+staging y demostrar una restauración **sin tocar producción**. Estado al
+2026-11-28.
+
+> Regla: ninguna operación de este runbook se ejecuta contra la base de
+> producción. El restore se hace siempre en una base staging separada. Un dump
+> real contiene datos personales: no se sube al repositorio, no se pega en el
+> chat y se borra del disco al terminar.
+
+## 1. Estado actual y alcance
+
+| Ítem | Estado |
+| --- | --- |
+| Workflow de backup diario | Existe: `.github/workflows/backup.yml`, 05:00 UTC y manual |
+| Secreto `NEON_DATABASE_URL` | **No verificado**; sin él el workflow falla con código 1 |
+| Restore local con datos ficticios | **Verificado el 2026-11-28** (ver sección 10) |
+| Restore de un dump real de Neon | **No ejecutado**; requiere el secreto y una base staging |
+| Cifrado del dump | No implementado |
+| Almacenamiento externo | No implementado; hoy solo artifact de GitHub, 14 días |
+| Alerta por antigüedad | No implementada |
+
+El workflow actual:
+
+1. Corre todos los días a las 05:00 UTC y con `workflow_dispatch`.
+2. Usa `secrets.NEON_DATABASE_URL` como variable `DATABASE_URL`.
+3. Falla con código 1 si el secreto está vacío.
+4. Ejecuta `pg_dump` dentro de `postgres:17` con
+   `--format=custom --no-owner --no-privileges`.
+5. Verifica que el archivo no esté vacío y que `pg_restore --list` lo lea.
+6. Publica `backup.dump` y `backup.dump.sha256` como artifact
+   `neon-backup-<run_id>` con retención de **14 días**.
+
+Lo que el workflow **no** hace: restaurar, comparar conteos, validar FKs,
+verificar la revisión de Alembic, cifrar ni copiar a un almacenamiento externo.
+Un `pg_restore --list` correcto demuestra que el dump es legible, no que esté
+completo.
+
+## 2. Configurar `NEON_DATABASE_URL` (solo el fundador)
+
+Ruta exacta en GitHub:
+
+1. Abrir `https://github.com/manuysys/DOVEXO`.
+2. **Settings** → **Secrets and variables** → **Actions**.
+3. Pestaña **Secrets** → **New repository secret**.
+4. Nombre: `NEON_DATABASE_URL`.
+5. Valor: cadena de conexión **directa** de Neon (sin `-pooler`), con
+   `sslmode=require`. Debe ser una URL que `pg_dump` acepte, por ejemplo
+   `postgresql://usuario:password@ep-xxxx.c-2.gru1.aws.neon.tech/neondb?sslmode=require`.
+6. **Add secret**.
+
+Notas:
+
+- El workflow lee un secreto de **repositorio**. Si se carga como secreto de
+  organización, hay que habilitar el acceso para este repositorio.
+- Usar la conexión directa, no el pooler, para dump y migraciones.
+- No pegar el valor en el chat, en un issue ni en un archivo versionado.
+- Alternativa por CLI, sin mostrar el valor en el historial:
+
+  ```powershell
+  gh secret set NEON_DATABASE_URL --repo manuysys/DOVEXO
+  gh secret list --repo manuysys/DOVEXO
+  ```
+
+  `gh secret set` pide el valor de forma interactiva; `gh secret list` solo
+  muestra nombres.
+
+Verificación: **Actions** → **Database backup** → **Run workflow** (rama
+`main`). El run debe terminar en verde y dejar el artifact
+`neon-backup-<run_id>`. Si falla con “NEON_DATABASE_URL no configurada”, el
+secreto no llegó al job.
+
+## 3. Crear la base staging
+
+Elegir **una** de estas opciones. Nunca usar la base de producción.
+
+### Opción A — Proyecto Neon separado (recomendada)
+
+1. En `https://console.neon.tech`, crear un proyecto `dovexo-staging` en la
+   misma región que producción (`gru1`), plan Free.
+2. Copiar la conexión directa del proyecto staging.
+3. Usar la base `neondb` del proyecto staging como destino, o crear una base
+   dedicada:
+
+   ```sql
+   CREATE DATABASE dovexo_staging_restore;
+   ```
+
+4. Guardar la URL solo en la sesión de PowerShell o en un gestor de secretos.
+
+Ventaja: un restore destructivo (`--clean`) no puede alcanzar producción.
+
+### Opción B — Branch de Neon
+
+1. En el proyecto de producción: **Branches** → **New branch**.
+2. Nombre: `staging-restore-YYYYMMDD`; origen: `main`.
+3. Copiar la conexión directa **de la branch**, no la de `main`.
+4. Confirmar dos veces que el host corresponde a la branch.
+
+Una branch es copia-aislada, pero se recomienda la opción A para no depender de
+la topología de branches ni de la ventana del plan Free.
+
+### Opción C — PostgreSQL portable local
+
+La instancia local ya existe en `.local/pgsql` (puerto 55432). Crear una base
+vacía:
+
+```powershell
+$env:PGPASSWORD = '<password-admin-local>'
+& .local\pgsql\bin\createdb.exe -h 127.0.0.1 -p 55432 -U postgres -O saas dovexo_staging_restore
+Remove-Item Env:\PGPASSWORD
+```
+
+No usar `saas_gestion_dev` ni `saas_gestion_test` como destino de un dump real.
+
+## 4. Descargar y verificar el dump
+
+Desde GitHub:
+
+```powershell
+gh run list --repo manuysys/DOVEXO --workflow "Database backup" --limit 5
+gh run download <run_id> --repo manuysys/DOVEXO -n neon-backup-<run_id> -D .local\backups\descargas
+```
+
+Verificar el hash antes de restaurar:
+
+```powershell
+$dump = Resolve-Path .local\backups\descargas\backup.dump
+$expected = (Get-Content .local\backups\descargas\backup.dump.sha256).Split(' ')[0]
+$actual = (Get-FileHash $dump -Algorithm SHA256).Hash.ToLowerInvariant()
+if ($actual -ne $expected.ToLowerInvariant()) { throw 'SHA-256 no coincide' }
+"$actual  $dump"
+```
+
+Nunca restaurar si el hash no coincide o si `pg_restore --list` falla.
+
+## 5. Restaurar en staging
+
+Con el dump descargado:
+
+```powershell
+# URL de staging, solo en esta sesión. No versionar.
+$env:STAGING_DATABASE_URL = 'postgresql://usuario:password@host-staging/dovexo_staging_restore?sslmode=require'
+
+# Base vacía: sin --clean.
+& .local\pgsql\bin\pg_restore.exe `
+  --no-owner --no-privileges --exit-on-error `
+  --dbname="$env:STAGING_DATABASE_URL" `
+  .local\backups\descargas\backup.dump
+
+if ($LASTEXITCODE -ne 0) { throw "pg_restore fallo con $LASTEXITCODE" }
+Remove-Item Env:\STAGING_DATABASE_URL
+```
+
+Si la base staging no está vacía y se decide recrearla, usar
+`--clean --if-exists` **solo** contra staging. Un `--clean` contra producción
+borra objetos reales.
+
+Para una base local ya creada, el mismo comando funciona cambiando la URL por
+`postgresql://saas:<password>@127.0.0.1:55432/dovexo_staging_restore`.
+
+## 6. Verificar integridad
+
+`pg_restore --list` y SHA-256 ya se verificaron antes de restaurar. Después del
+restore, comprobar:
+
+```powershell
+$psql = '.local\pgsql\bin\psql.exe'
+$db = '<db-staging>'
+
+# Revisión de Alembic
+& $psql --dbname=$db -c 'SELECT version_num FROM alembic_version;'
+
+# Cantidad de tablas (32 al 2026-11-28; crece con cada migración)
+& $psql --dbname=$db -c "SELECT count(*) FROM information_schema.tables WHERE table_schema='public';"
+
+# FKs no validadas: debe devolver 0 filas
+& $psql --dbname=$db -c "SELECT conname FROM pg_constraint WHERE contype='f' AND connamespace='public'::regnamespace AND NOT convalidated;"
+```
+
+Conteos de negocio:
+
+```sql
+SELECT 'tenants' AS tabla, count(*) FROM tenants
+UNION ALL SELECT 'users', count(*) FROM users
+UNION ALL SELECT 'memberships', count(*) FROM memberships
+UNION ALL SELECT 'customers', count(*) FROM customers
+UNION ALL SELECT 'work_orders', count(*) FROM work_orders
+UNION ALL SELECT 'quotes', count(*) FROM quotes
+UNION ALL SELECT 'payments', count(*) FROM payments
+UNION ALL SELECT 'appointments', count(*) FROM appointments;
+```
+
+Comprobaciones de relaciones (todas deben devolver 0):
+
+```sql
+SELECT count(*) FROM quote_items qi
+LEFT JOIN quotes q ON q.id = qi.quote_id
+WHERE q.id IS NULL;
+
+SELECT count(*) FROM work_orders wo
+LEFT JOIN customers c ON c.id = wo.customer_id
+WHERE c.id IS NULL;
+
+SELECT count(*) FROM memberships m
+LEFT JOIN users u ON u.id = m.user_id
+WHERE u.id IS NULL;
+```
+
+Comprobar también que los conteos sean coherentes con la fecha del dump. No
+existe un número “correcto” universal: comparar contra la base de origen o
+contra el último backup verificado.
+
+## 7. Migraciones pendientes
+
+El dump puede ser anterior al último deploy. Aplicar migraciones **solo** contra
+staging, con una variable de sesión:
+
+```powershell
+$env:DATABASE_URL_SYNC = 'postgresql+psycopg://usuario:password@host-staging/dovexo_staging_restore?sslmode=require'
+cd apps/api
+uv run alembic current
+uv run alembic upgrade head
+uv run alembic current
+Remove-Item Env:\DATABASE_URL_SYNC
+```
+
+Usar conexión directa (sin pooler) y el driver `psycopg`. No guardar
+`DATABASE_URL_SYNC` en `.env` ni en el repositorio. Al cerrar la terminal, la
+variable desaparece.
+
+## 8. Smoke test de la API
+
+Levantar la API apuntando a staging, nunca a producción:
+
+```powershell
+$env:DATABASE_URL = 'postgresql+asyncpg://usuario:password@host-staging/dovexo_staging_restore?ssl=require'
+$env:DATABASE_URL_SYNC = 'postgresql+psycopg://usuario:password@host-staging/dovexo_staging_restore?sslmode=require'
+$env:APP_ENV = 'staging'
+cd apps/api
+uv run uvicorn app.main:app --host 127.0.0.1 --port 8010
+```
+
+En otra terminal:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8010/api/v1/health/live
+Invoke-RestMethod http://127.0.0.1:8010/api/v1/health/ready
+```
+
+Ambos deben responder 200. `ready` hace `SELECT 1` contra la base restaurada.
+Después: detener uvicorn y borrar las variables de la sesión.
+
+## 9. Retención, ubicación y rotación
+
+Hoy:
+
+- Los artifacts viven en GitHub Actions, dentro de la misma cuenta que el
+  código y los secretos.
+- Nombre: `neon-backup-<run_id>`.
+- Retención: **14 días**. No hay copia mensual ni histórica.
+- Sin cifrado. El dump contiene datos personales.
+- Acceso: quien pueda administrar el repositorio puede descargarlo.
+
+Rotación objetivo (no implementada):
+
+| Frecuencia | Copias | Destino |
+| --- | --- | --- |
+| Diaria | 7 | bucket externo S3-compatible |
+| Semanal (domingo) | 4 | bucket externo |
+| Mensual (día 1) | 3 | bucket externo, retención larga |
+
+Mientras no exista el bucket, la única copia es el artifact de 14 días. Eso no
+alcanza para datos de clientes. El fundador debe aprobar el proveedor y la
+cuenta antes de configurarlo.
+
+## 10. Evidencia del ensayo local (2026-11-28)
+
+Ejecutado en Windows con PostgreSQL portable 17.11, sin Neon y sin datos
+reales:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/backup-restore-rehearsal.ps1
+```
+
+Resultado:
+
+- Bases: `dovexo_rehearsal_src` (fuente) y `dovexo_rehearsal_staging`
+  (destino), ambas locales y descartables.
+- Esquema: 15 migraciones Alembic hasta `f3a7c1d9e5b2`.
+- Datos ficticios: 2 tenants, 3 usuarios, 4 clientes, 3 solicitudes, 3 órdenes,
+  2 presupuestos, 3 ítems, 2 pagos y 1 turno.
+- Dump: `dovexo_rehearsal_20261128_181117.dump`, 97.667 bytes.
+- SHA-256: `ae93330a033d1a9958d2e0188959a248c45af3e57f79422bac315dde7e3fd837`.
+- `pg_restore --list`: 240 entradas TOC.
+- Comparación: 32/32 tablas con conteos idénticos.
+- FKs: 56, ninguna no validada.
+- `tenants=2`, `customers=4`, `work_orders=3`, `quotes=2`.
+- Relaciones huérfanas: 0.
+- Alembic en staging: `f3a7c1d9e5b2`.
+- Smoke `GET /api/v1/health/ready`: **200** `{"status":"ready"}`.
+
+Verificación independiente del dump con el script genérico:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/verify-restore.ps1 `
+  -BackupFile .local\backups\rehearsal\20261128_181117\dovexo_rehearsal_20261128_181117.dump `
+  -StagingDatabase dovexo_staging_verify -Reset `
+  -ExpectedSha256 ae93330a033d1a9958d2e0188959a248c45af3e57f79422bac315dde7e3fd837 `
+  -HealthCheck
+```
+
+Resultado: PASS, 32 tablas, 56 FKs, 0 no validadas, health 200.
+
+Limitaciones del ensayo:
+
+- No se usó un dump de Neon ni datos de clientes.
+- `pg_amcheck` no está disponible porque la extensión `amcheck` no está
+  instalada en el cluster local; no se hizo verificación a nivel de índices.
+- Los reportes y dumps quedan en `.local/backups/` (ignorado por git). No se
+  versionaron.
+
+## 11. Rollback e incidentes
+
+### Si falla el restore en staging
+
+1. No tocar producción.
+2. Conservar el dump y el log completo de `pg_restore`.
+3. Reintentar en una base staging **nueva**; no reutilizar una parcialmente
+   restaurada.
+4. Si el dump no se puede leer o el hash no coincide, tratarlo como backup
+   inválido y escalar. No borrar el artifact.
+5. Registrar fecha, archivo, error y decisión.
+
+### Si hay un incidente en producción
+
+1. El fundador confirma la decisión; no se restaura producción sin aprobación
+   explícita.
+2. Congelar escrituras o poner la app en mantenimiento.
+3. Preferir la restauración nativa de Neon (PITR o branch al timestamp anterior)
+   antes que un dump lógico.
+4. Validar `health/live`, `health/ready`, login y lecturas clave.
+5. Si se usa un dump, restaurarlo en una base nueva, verificar y recién después
+   cambiar `DATABASE_URL`. Nunca `pg_restore --clean` sobre producción.
+6. Registrar hora del incidente, RPO/RTO real, causa y acciones.
+
+### Si el restore revela drift de migraciones
+
+- No desplegar.
+- Corregir migraciones y volver a generar el dump.
+- Repetir el ensayo local y luego el restore en staging.
+
+## 12. Checklist del fundador
+
+- [ ] Cargar `NEON_DATABASE_URL` como secreto de repositorio (sección 2).
+- [ ] Ejecutar el workflow manualmente y confirmar artifact verde.
+- [ ] Crear proyecto o branch de staging en Neon.
+- [ ] Descargar el artifact y verificar SHA-256.
+- [ ] Restaurar en staging (sección 5) y correr las verificaciones (sección 6).
+- [ ] Probar `health/ready` contra staging (sección 8).
+- [ ] Registrar fecha, dump, resultado y problemas en este documento.
+- [ ] Aprobar cifrado y bucket externo antes de cargar datos de clientes.
+- [ ] Confirmar que el restore de producción solo se hará con aprobación
+      explícita.
+
+## 13. Lo que no está verificado
+
+- Que `NEON_DATABASE_URL` exista y sea válida.
+- Que el workflow haya corrido alguna vez con éxito contra Neon.
+- Que un dump real de Neon se restaure sin errores.
+- Que el dump contenga todas las tablas y datos esperados.
+- El cifrado, el bucket externo y la alerta por antigüedad.
+
+Hasta cerrar estos puntos, los backups **no** están probados de punta a punta.

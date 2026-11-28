@@ -89,13 +89,6 @@ curl.exe -s -o NUL -w "%{http_code}" https://saas-gestion-api.vercel.app/api/v1/
 curl.exe -s -o NUL -w "%{http_code}" https://saas-gestion-web.vercel.app/
 ```
 
-## Respaldos
-
-- Backup diario automático de PostgreSQL.
-- Retención mínima: 7 diarios, 4 semanales, 3 mensuales.
-- Prueba de restauración documentada antes del lanzamiento.
-- Backups cifrados y fuera del servidor principal.
-
 ## CI mínimo
 
 1. Instalar dependencias.
@@ -134,12 +127,20 @@ curl.exe -s -o NUL -w "%{http_code}" https://saas-gestion-web.vercel.app/
 
 ## Backups y restauración
 
-- Estrategia, cifrado, retención y prueba de restauración:
-  `docs/BACKUP_RESTORE.md`.
-- El workflow `.github/workflows/backup.yml` usa el secreto
-  `NEON_DATABASE_URL`.
-- No restaurar nunca sobre producción durante una prueba.
-
+- Estrategia, cifrado, retención y estado real: `docs/BACKUP_RESTORE.md`.
+- Procedimiento de staging, secreto de GitHub, verificación y rollback:
+  `docs/BACKUP_STAGING_RUNBOOK.md`.
+- El workflow `.github/workflows/backup.yml` usa el secreto de repositorio
+  `NEON_DATABASE_URL` (Settings > Secrets and variables > Actions). Sin ese
+  secreto el run falla con código 1.
+- Ensayo local reproducible:
+  `powershell -ExecutionPolicy Bypass -File scripts/backup-restore-rehearsal.ps1`.
+- Verificación de un dump existente en staging local:
+  `powershell -ExecutionPolicy Bypass -File scripts/verify-restore.ps1 -BackupFile <dump> -StagingDatabase dovexo_staging_verify -Reset`.
+- `DATABASE_URL_SYNC` se usa solo en la sesión para migraciones contra staging;
+  no se guarda en `.env` ni en el repositorio.
+- No restaurar nunca sobre producción durante una prueba. `pg_restore --clean`
+  solo se usa contra staging.
 ## Email transaccional
 
 - Configuración de Resend, DNS y verificación de entrega:
