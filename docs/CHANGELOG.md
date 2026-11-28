@@ -2,16 +2,30 @@
 
 ## 2026-11-28 — Precios oficiales, backup local y shortlist de DOVEXO
 
-- DOVEXO: precios oficiales **29.900 / 59.900 / 99.900** con cupos v2 en código
-  local, landing y panel; migración `f3a7c1d9e5b2` posterior a
-  `ad1d19f0512b`. **Sin migración en Neon y sin deploy.**
+- DOVEXO: precios oficiales **29.900 / 59.900 / 99.900** con cupos v2
+  (1/1/100, 3/5/1.000, 5/20/10.000) e IA sin tokens en código local, landing y
+  panel sin override. Secuencia `ad1d19f0512b` + `f3a7c1d9e5b2` con 3 tests de
+  migración. **Sin migración en Neon y sin deploy.** La API de producción ya
+  devuelve los precios oficiales y la demo tiene `price_snapshot` 59.900; la
+  landing de producción sigue con 19.900/39.900/64.900 y la base conserva cupos
+  viejos y `ai_monthly_tokens`. Se registra ADR-006 (transversal) y ADR-029
+  (DOVEXO), que supera a ADR-027 solo en precios.
 - Backup/restore: ensayo local PASS con datos ficticios (32/32 tablas, 56 FKs,
-  dump de 97.667 bytes, SHA-256 y health 200). **No es un backup de Neon**; el
-  secreto `NEON_DATABASE_URL` y el staging siguen pendientes.
-- Onboarding: recorrido E2E local completo, con G-01 corregido y verificado en
-  navegador; quedan 5 gaps documentados. Sin tenant real de producción.
-- Sales Agent: target 70/71 explicada, duplicado Pastoriza, **shortlist de 11**
-  (Prof Instalaciones retirada por tamaño), sin WhatsApp verificado y sin envíos.
+  dump de 97.667 bytes, SHA-256
+  `ae93330a033d1a9958d2e0188959a248c45af3e57f79422bac315dde7e3fd837`, 240 TOC,
+  health 200 y `verify-restore.ps1` OK). **No es un backup de Neon**; el secreto
+  `NEON_DATABASE_URL` y el staging siguen pendientes.
+- Onboarding: recorrido E2E local completo sobre `saas_gestion_e2e`, con G-01
+  corregido y verificado en navegador; quedan 5 gaps (G-02 P1, G-03/04/05 P2,
+  G-06 P3). Sin tenant real de producción. Tests: backend **235**, frontend
+  **326**, build **33 rutas**.
+- Sales Agent: target **70 candidatas = 70 empresas = 70 leads** y 71 leads
+  totales; 38 jobs de enriquecimiento (30/8) y 29 empresas enriquecidas;
+  duplicado Pastoriza (leads 45/46); **21 de las 70** mal clasificadas o fuera de
+  ICP. **Shortlist de 11 (7 capa A + 4 capa B)**, con Prof Instalaciones retirada
+  por tamaño/marca. Sin ningún WhatsApp verificado y sin envíos: los 2
+  `replied` y los 2 “verificados” son artefactos de la consola. `P-002` sigue
+  `Contacted` sin resultado y los 21 prospectos tienen `contact_permission=none`.
 - Se agregaron los procedimientos comerciales, demo, incidentes y cobro manual;
   legal y soporte siguen pendientes. NEXVIO no recibió funcionalidades nuevas.
 
@@ -45,6 +59,11 @@
   `docs/BACKLOG.md`, `sales-agent/README.md`,
   `sales-agent/docs/IMPLEMENTATION_STATUS.md` y
   `sales-agent/docs/DECISIONS.md` (ADR-S015).
+- **Corrección posterior (misma fecha):** los 2 leads `replied` y los 2 WhatsApp
+  “verificados manualmente” de esta entrada son artefactos de la prueba de
+  consola, no respuestas ni verificaciones humanas. La campaña no tiene ningún
+  WhatsApp verificado. Detalle en la entrada superior y en
+  `sales-agent/docs/GO_TO_MARKET/DOVEXO_SHORTLIST_2026-11-28.md`.
 
 ## 2026-11-28 — Auditoría de empresa y foco comercial en DOVEXO
 

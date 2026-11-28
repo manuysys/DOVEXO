@@ -325,16 +325,23 @@ en `sales-agent/backend/.env` (no versionado).
 
 ## Próxima fase
 
-1. Verificar manualmente la target list y priorizar los 30 mejores contactos;
-   registrar fuente y fecha. No tratar los publicados como verificados.
-2. Cargar credenciales Meta, verificar el webhook y aprobar la plantilla de
+1. Aprobar la shortlist de 11 (7 capa A + 4 capa B; Prof Instalaciones SRL fuera
+   por tamaño/marca) y verificar manualmente sus contactos y los 30 mejores de la
+   target; registrar fuente y fecha. Ningún WhatsApp está verificado: no tratar
+   los publicados como verificados.
+2. Normalizar el CRM simulado: leads 1 y 3 en `replied` sin respuesta real,
+   contactos WhatsApp marcados `verified` que deben volver a publicado y el
+   duplicado de Refrigeración Pastoriza (leads 45 y 46).
+3. Cargar credenciales Meta, verificar el webhook y aprobar la plantilla de
    primer contacto; probar con un número autorizado. No activar envíos reales
    sin esa prueba controlada.
-3. Ejecutar el primer lote de 10 a 15 contactos aprobados, medir respuestas y
-   registrar bajas.
-4. Revisar los 15 fallos históricos que valga la pena reintentar y ampliar la
+4. Ejecutar el primer lote de 10 a 15 contactos aprobados, con base de contacto
+   lícita y permiso registrado, medir respuestas y registrar bajas. Los 21
+   prospectos de `PROSPECTS.csv` siguen con `contact_permission=none`.
+5. Revisar los 15 fallos históricos que valga la pena reintentar y ampliar la
    cobertura sin APIs pagas.
-5. Agregar paginación a oportunidades, exportar el dataset nacional y completar
+6. Agregar paginación a oportunidades, exportar el dataset nacional y completar
    la UI de seguimiento por rubro.
-6. Completar la auditoría de DOVEXO (legal, soporte y backups) y aplicar la
-   migración pendiente en Neon cuando exista `DATABASE_URL_SYNC`.
+7. Completar la auditoría de DOVEXO (legal, soporte y backups). La migración de
+   precios en Neon queda fuera de este producto y requiere backup real,
+   restore en staging y autorización del fundador; no se ejecuta desde acá.
