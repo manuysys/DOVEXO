@@ -1,5 +1,5 @@
 import type { Customer } from "@/lib/api";
-import { OPERATIONAL_STATUS_LABELS, PRIORITY_LABELS } from "@/lib/order-status";
+import { OPERATIONAL_STATUS_LABELS, OPERATIONAL_TRANSITIONS, PRIORITY_LABELS } from "@/lib/order-status";
 import { formatDate } from "@/lib/utils";
 
 export type BadgeTone = "neutral" | "success" | "warning" | "danger" | "info" | "teal";
@@ -64,6 +64,36 @@ export function technicianTransitions(status: string): string[] {
     waiting: ["in_progress"],
   };
   return map[status] ?? [];
+}
+
+/**
+ * Transiciones que la ficha de orden ofrece como acciones según el rol.
+ *
+ * La UI no ofrece `scheduled` cuando la orden no tiene turno (`scheduled_at`
+ * nulo): programar es una consecuencia de crear el turno en Agenda (G-03). El
+ * backend mantiene la transición por compatibilidad, pero no se expone sin
+ * turno.
+ */
+export function availableTransitions(
+  operationalStatus: string,
+  options: { scheduledAt: string | null; isTechnician?: boolean },
+): string[] {
+  const base = options.isTechnician
+    ? technicianTransitions(operationalStatus)
+    : (OPERATIONAL_TRANSITIONS[operationalStatus] ?? []);
+  if (options.scheduledAt) {
+    return base;
+  }
+  return base.filter((status) => status !== "scheduled");
+}
+
+/** Aviso G-03: orden nueva sin turno que el usuario puede gestionar. */
+export function needsScheduleFromAgenda(
+  operationalStatus: string,
+  scheduledAt: string | null,
+  canManage: boolean,
+): boolean {
+  return canManage && operationalStatus === "new" && !scheduledAt;
 }
 
 export function priorityLabel(priority: string): string {

@@ -8,11 +8,11 @@ import { useParams } from "next/navigation";
 import { OrderPriorityBadge, OrderStatusBadge } from "@/components/orders/order-badges";
 import { OrderCustomerCard } from "@/components/orders/order-customer-card";
 import { OrderMediaCard } from "@/components/orders/order-media-card";
+import { availableTransitions, needsScheduleFromAgenda } from "@/components/orders/order-meta";
 import { OrderQuotesCard } from "@/components/orders/order-quotes-card";
 import { OrderSummaryCard } from "@/components/orders/order-summary-card";
 import { OrderTimeline } from "@/components/orders/order-timeline";
 import { OrderTransitionPanel } from "@/components/orders/order-transition-panel";
-import { technicianTransitions } from "@/components/orders/order-meta";
 import { TechnicianAssignment } from "@/components/orders/technician-assignment";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -20,7 +20,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { MANAGEMENT_ROLES } from "@/lib/navigation";
-import { OPERATIONAL_TRANSITIONS } from "@/lib/order-status";
 import { formatDate } from "@/lib/utils";
 
 const TRANSITION_ROLES = [...MANAGEMENT_ROLES, "technician"];
@@ -145,9 +144,15 @@ export default function OrderDetailPage() {
 
   const order = orderQuery.data;
   const customer = customerQuery.data;
-  const nextStatuses = isTechnician
-    ? technicianTransitions(order.operational_status)
-    : (OPERATIONAL_TRANSITIONS[order.operational_status] ?? []);
+  const nextStatuses = availableTransitions(order.operational_status, {
+    scheduledAt: order.scheduled_at,
+    isTechnician,
+  });
+  const scheduleHint = needsScheduleFromAgenda(
+    order.operational_status,
+    order.scheduled_at,
+    canManage,
+  );
   const assignedName = order.assigned_user_id
     ? user && order.assigned_user_id === user.id
       ? "Vos"
@@ -206,6 +211,15 @@ export default function OrderDetailPage() {
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-5">
+          {scheduleHint && (
+            <p className="bg-info-soft text-info-strong rounded-ds-md px-3 py-2 text-small">
+              Para programar la orden, creá primero el turno en Agenda.{" "}
+              <Link href="/agenda" className="font-semibold underline underline-offset-2">
+                Ir a Agenda
+              </Link>
+            </p>
+          )}
+
           <OrderTransitionPanel
             tenantId={activeTenantId}
             orderId={order.id}

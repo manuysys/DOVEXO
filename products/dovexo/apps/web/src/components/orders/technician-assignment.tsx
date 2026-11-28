@@ -73,7 +73,9 @@ export function TechnicianAssignment({ tenantId, order, technicians }: Technicia
           aria-describedby={errors.assigned_user_id ? "assigned-user-error" : undefined}
           {...register("assigned_user_id")}
         >
-          <option value="">Sin técnico asignado</option>
+          <option value="">
+            {order.assigned_user_id ? "Quitar asignación" : "Sin técnico asignado"}
+          </option>
           {technicians.map((technician) => (
             <option key={technician.id} value={technician.id}>
               {technician.full_name}
