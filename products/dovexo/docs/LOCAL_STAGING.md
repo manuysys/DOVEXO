@@ -65,8 +65,8 @@ La API **debe** recibir las dos variables de base para no conectarse a
 
 ```powershell
 cd apps\api
-$env:DATABASE_URL = 'postgresql+asyncpg://saas:<clave-local>@127.0.0.1:55432/saas_gestion_e2e'
-$env:DATABASE_URL_SYNC = 'postgresql+psycopg://saas:<clave-local>@127.0.0.1:55432/saas_gestion_e2e'
+$env:DATABASE_URL = 'postgresql+asyncpg://saas:<password-local>@127.0.0.1:55432/saas_gestion_e2e'
+$env:DATABASE_URL_SYNC = 'postgresql+psycopg://saas:<password-local>@127.0.0.1:55432/saas_gestion_e2e'
 uv run uvicorn app.main:app --reload --port 8000
 ```
 
@@ -78,9 +78,33 @@ pnpm dev
 La web usa `http://localhost:8000` por defecto (`NEXT_PUBLIC_API_URL` solo es
 necesaria si la API corre en otro host o puerto).
 
-`<clave-local>` es la clave de desarrollo del cluster portable: la publica
-`db-init.ps1` al inicializarlo y corresponde al usuario `saas`. No es una
-credencial de producción y no sirve contra Neon.
+`<password-local>` es un **placeholder**: el script lo imprime así, sin la clave
+en claro, y hay que reemplazarlo por la clave de desarrollo del cluster portable
+antes de ejecutar el comando. Esa clave corresponde al usuario `saas` y la
+imprime `scripts/db-init.ps1` al inicializar el cluster (también está definida en
+ese script). Es una credencial local: no sirve contra Neon, Vercel ni ningún
+entorno de producción.
+
+Si no querés dejar la clave en el historial de PowerShell, pedila en la sesión
+(compatible con Windows PowerShell 5.1):
+
+```powershell
+$secure = Read-Host 'Clave local de PostgreSQL' -AsSecureString
+$bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+$clave = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
+[Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+$env:DATABASE_URL = "postgresql+asyncpg://saas:$clave@127.0.0.1:55432/saas_gestion_e2e"
+$env:DATABASE_URL_SYNC = "postgresql+psycopg://saas:$clave@127.0.0.1:55432/saas_gestion_e2e"
+Remove-Variable clave, secure, bstr
+```
+
+La clave local no tiene caracteres reservados de URL; si alguna vez la cambiás
+por una que los tenga, codificala antes de armar la URL.
+
+El script nunca imprime `$databaseUrl` ni `$databaseUrlSync` con la clave: en el
+estado muestra `saas:***@…` y en los comandos muestra `<password-local>`. Al
+terminar restaura `PGPASSWORD`, `DATABASE_URL` y `DATABASE_URL_SYNC` a su valor
+previo (o los elimina si no existían), incluso si falla a mitad de camino.
 
 ### 3.1 Base alternativa para pruebas paralelas
 
@@ -99,8 +123,8 @@ Cualquier otro nombre se rechaza antes de tocar la base.
 
 | Variable | Uso en staging local | Valor |
 | --- | --- | --- |
-| `DATABASE_URL` | API y Alembic (asyncpg) | `postgresql+asyncpg://saas:<clave-local>@127.0.0.1:55432/saas_gestion_e2e` |
-| `DATABASE_URL_SYNC` | Alembic y tareas sync (psycopg) | `postgresql+psycopg://saas:<clave-local>@127.0.0.1:55432/saas_gestion_e2e` |
+| `DATABASE_URL` | API y Alembic (asyncpg) | `postgresql+asyncpg://saas:<password-local>@127.0.0.1:55432/saas_gestion_e2e` |
+| `DATABASE_URL_SYNC` | Alembic y tareas sync (psycopg) | `postgresql+psycopg://saas:<password-local>@127.0.0.1:55432/saas_gestion_e2e` |
 | `TEST_DATABASE_URL` | pytest | Apunta a `saas_gestion_test`; no lo toca este script |
 | `NEXT_PUBLIC_API_URL` | Web | Opcional; por defecto `http://localhost:8000` |
 | `APP_ENV` | API | `development` (el `.env` local); nunca `production` |
@@ -112,8 +136,12 @@ Cualquier otro nombre se rechaza antes de tocar la base.
 Reglas:
 
 - El script **no** lee ningún `.env` de producción ni imprime credenciales de
-  producción. Solo exporta `DATABASE_URL` y `DATABASE_URL_SYNC` en el proceso
-  hijo; en la salida muestra esas URL con la clave enmascarada como `***`.
+  producción ni la clave local en claro. En el estado muestra las URL con la
+  clave enmascarada (`saas:***@…`) y en los comandos copiables usa el placeholder
+  `<password-local>`; nunca escribe la clave en disco.
+- Al terminar, incluso si falla, restaura `PGPASSWORD`, `DATABASE_URL` y
+  `DATABASE_URL_SYNC` a su valor previo y elimina las que no existían. No quedan
+  credenciales en el entorno del proceso.
 - `pydantic-settings` prioriza variables de entorno sobre el archivo `.env`. Por
   eso el `alembic` invocado por el script no puede terminar apuntando a
   `saas_gestion_dev` aunque el `.env` local diga otra cosa.
@@ -163,7 +191,7 @@ correcto ni con datos que quieras conservar.
 .\scripts\db-start.ps1
 
 # 1. Cerrar conexiones abiertas sobre la base.
-$env:PGPASSWORD = '<clave-local>'
+$env:PGPASSWORD = '<password-local>'
 .\.local\pgsql\bin\psql.exe -h 127.0.0.1 -p 55432 -U saas -d postgres `
   -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname='saas_gestion_e2e' AND pid <> pg_backend_pid();"
 
@@ -186,12 +214,15 @@ Verificado el 2026-11-28 sobre la base existente, sin borrar datos:
 
 | Prueba | Resultado |
 | --- | --- |
-| Sintaxis PowerShell (`Parser::ParseFile`) | Sin errores |
+| Sintaxis PowerShell (`Parser::ParseFile`) | Sin errores tras la corrección B-1 |
 | Corrida 1 sobre `saas_gestion_e2e` | Base existente, `alembic upgrade head` sin migraciones pendientes |
 | Corrida 2 (idempotencia) | Mismo resultado: `f3a7c1d9e5b2`, 32 tablas en `public` |
 | Creación de base nueva (`saas_gestion_e2e_scratchtest`) | Creada, `alembic upgrade head` aplicado, misma revisión y 32 tablas |
 | Nombre fuera del patrón (`saas_gestion_dev`) | Rechazado con código 1 antes de tocar la base |
 | Datos preexistentes | `tenants` siguió en 1 después de las corridas; la base temporal de prueba se eliminó al terminar |
+| Clave local en la salida (B-1) | Sin coincidencias: el estado usa `saas:***@…` y los comandos usan `<password-local>` |
+| Entorno al terminar | Con valores previos cargados, se restauraron `PGPASSWORD` y `DATABASE_URL`; `DATABASE_URL_SYNC`, que no existía, quedó eliminada |
+| Salida redirigida (`2>&1`) | Exit 0; las utilidades nativas escriben progreso en stderr y el script no aborta por eso |
 
 No se probó el arranque del cluster desde cero (requiere borrar `.local\pgdata`)
 ni la creación de la base sin `.local\pgpass.txt`. Esos caminos fallan con
