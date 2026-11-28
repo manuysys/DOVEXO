@@ -2,22 +2,38 @@
 
 ## 2026-11-28 — Precios oficiales, backup local y E2E de onboarding
 
-- Se fijaron los precios oficiales **29.900 / 59.900 / 99.900** con cupos v2 y
-  sin tokens de IA por plan. La landing, la FAQ y `/settings/billing` locales
-  quedaron alineados; se retiró el override de display. La migración nueva
-  `f3a7c1d9e5b2` sucede a `ad1d19f0512b`. **No se aplicó en Neon ni se
-  desplegó.**
+- Se fijaron los precios oficiales **29.900 / 59.900 / 99.900** con cupos v2
+  (1/1/100, 3/5/1.000, 5/20/10.000) y sin tokens de IA por plan (ADR-029, que
+  supera a ADR-027 solo en precios). La landing, la FAQ y `/settings/billing`
+  locales quedaron alineados; se retiró el override de display. La migración nueva
+  `f3a7c1d9e5b2` sucede a `ad1d19f0512b` y se aplican en una sola secuencia.
+  **No se aplicó en Neon ni se desplegó.** La API de producción ya devuelve
+  estos importes y la demo tiene `price_snapshot` 59.900, pero la landing de
+  producción sigue con 19.900/39.900/64.900 y la base conserva los cupos viejos y
+  `ai_monthly_tokens`.
 - Se agregó un ensayo local de backup/restore con datos ficticios: 32/32 tablas,
-  56 FKs, dump de 97.667 bytes, SHA-256 y `health/ready` 200. **No es un backup
-  de Neon**; falta el secreto y un staging independiente.
-- Se recorrió el onboarding y la operación completos en local: registro,
-  4 pasos, importación, equipo, solicitud, orden, turno, PWA, presupuesto,
-  aprobación, pago y portal. G-01 (aceptación de invitación) se corrigió y
-  verificó en navegador; quedan G-02 a G-06 documentados en
-  `GO_TO_MARKET/PILOT_E2E_LOCAL_2026-11-28.md`.
+  56 FKs validadas, dump de 97.667 bytes, SHA-256
+  `ae93330a033d1a9958d2e0188959a248c45af3e57f79422bac315dde7e3fd837`, 240
+  entradas TOC, `health/ready` 200 y `verify-restore.ps1` OK. **No es un backup
+  de Neon**; falta el secreto `NEON_DATABASE_URL` y un staging independiente. Ver
+  [`BACKUP_STAGING_RUNBOOK.md`](BACKUP_STAGING_RUNBOOK.md).
+- Se recorrió el onboarding y la operación completos en local sobre
+  `saas_gestion_e2e`: registro, 4 pasos, importación de 3 clientes, equipo,
+  solicitud, orden `WO-2026-0001`, turno, PWA del técnico, presupuesto
+  `QT-2026-0001` por 54.450, aprobación, pago y portal. G-01 (aceptación de
+  invitación) se corrigió y verificó en navegador; quedan G-02 (email y links
+  manuales, P1), G-03/G-04/G-05 (P2) y G-06 (P3), documentados en
+  [`GO_TO_MARKET/PILOT_E2E_LOCAL_2026-11-28.md`](GO_TO_MARKET/PILOT_E2E_LOCAL_2026-11-28.md).
+  No se probó email real, producción, Neon, backup dentro del E2E, APK ni
+  aislamiento entre tenants.
 - Se agregaron los runbooks y materiales comerciales de activación, demo,
   incidentes, cobro manual y proceso de ventas. Sin canales nuevos, cobros ni
   SLA.
+- **Sales Agent:** la shortlist local para la primera campaña quedó en **11
+  empresas (7 capa A + 4 capa B)**, con **Prof Instalaciones SRL retirada por
+  tamaño/marca**. Son contactos publicados, **ningún WhatsApp verificado**, y no
+  se envió nada. Informe en
+  `sales-agent/docs/GO_TO_MARKET/DOVEXO_SHORTLIST_2026-11-28.md`.
 - Tests: backend **235**, frontend **326**, build de **33 rutas**; sin deploy.
 
 ## 2026-11-28 — Paquete de readiness comercial (solo documentación)
