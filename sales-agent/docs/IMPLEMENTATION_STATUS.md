@@ -3,7 +3,8 @@
 **Última actualización:** 2026-11-28
 **Fase actual:** fases 1, 2A, 2B, 3B, 4 y 5 implementadas y verificadas
 localmente. Las seis campañas ICP por rubro completaron **36/36 search runs** y
-dejaron **417 empresas**. La prueba real contra Meta/WhatsApp sigue pendiente: el
+dejaron **417 empresas**, una target list de **70** y una shortlist local de
+**11** empresas. La prueba real contra Meta/WhatsApp sigue pendiente: el
 provider activo es el de consola (`configured=false`, `mode=console`).
 
 ## Cierre 2026-11-28 — depuración y shortlist
@@ -20,6 +21,11 @@ provider activo es el de consola (`configured=false`, `mode=console`).
 - Rubros target: HVAC 21, seguridad 12, portones 4, electrodomésticos 24 y
   eléctrico 9 (suma 70). El global tiene **417 empresas / 421 asignaciones
   sectoriales** por solapamiento; no son 417 por rubro.
+- **21 de las 70 están mal clasificadas o no son ICP** según la depuración del
+  informe: el rubro se hereda del tag de OSM o de palabras del sitio. Incluye
+  matafuegos etiquetados como seguridad electrónica, aberturas/herrería como
+  portones y fabricantes, distribuidores y retail como instaladores. Se excluyen
+  de la shortlist sin borrar la evidencia.
 - Enriquecimiento target: **38 jobs, 30 completed / 8 failed**; **29 empresas**
   enriquecidas. Contactos publicados: 29 emails, 88 teléfonos y 32 WhatsApp.
 - **Ningún WhatsApp de la campaña está verificado**: los 2 que figuraban como
@@ -117,7 +123,9 @@ provider activo es el de consola (`configured=false`, `mode=console`).
 - 25 empresas quedaron con `last_enriched_at`; 24 con hechos o evidencia
   verificable; 22 con contactos nuevos.
 - 84 contactos nuevos: 44 teléfonos, 17 emails y 23 WhatsApp. Quedaron 162
-  contactos publicados y 2 verificados manualmente.
+  contactos publicados; los 2 registros marcados como verificados manualmente no
+  resistieron el control posterior (números fijos y sin `verified_at`), así que
+  se tratan como publicados.
 - 484 hechos: 296 servicios, 96 localidades, 51 páginas de contacto, 18
   descripciones, 15 actividades y 8 coberturas. 67 fuentes web.
 - Fallos registrados: 3 HTTP 403, 4 DNS sin resolver, 2 `ConnectError` y 1
@@ -152,8 +160,10 @@ sesgo hacia soporte informático:
 - **71 leads:** 69 `new` y 2 `replied`; **68 leads nuevos creados por el CLI**.
 - **Scores:** 6 con 70 o más, 56 entre 50 y 69 y 9 con menos de 50.
 - **Contactos:** 149 teléfonos, 48 emails y 32 WhatsApp; 114 empresas con
-  teléfono, 40 con email y 22 con WhatsApp. De WhatsApp, **30 publicados y 2
-  verificados manualmente**.
+  teléfono, 40 con email y 22 con WhatsApp. De WhatsApp, **32 publicados y
+  ninguno verificado**.
+- **Shortlist:** ver la sección “Cierre 2026-11-28 — depuración y shortlist” y el
+  informe `docs/GO_TO_MARKET/DOVEXO_SHORTLIST_2026-11-28.md` (11 empresas).
 - **15 jobs fallidos históricos**, ajenos a estas seis campañas: las campañas
   completaron 36/36.
 
