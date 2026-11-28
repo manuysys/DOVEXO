@@ -252,7 +252,7 @@ la tabla como registro del defecto y su cierre, con la evidencia de §3.2.1 y
 
 **Nota sobre G-01:** el cierre se validó con una aceptación real en navegador,
 `page.reload()` y cookie HttpOnly, no solo con un test unitario. La suite de ese
-corte quedó en backend **241 passed**, frontend **335 passed** y build de **33
+corte quedó en backend **243 passed**, frontend **335 passed** y build de **33
 rutas**; los cuatro gaps de producto se corrigieron después y se verificaron por
 API o navegador según §3.5.
 
@@ -281,7 +281,7 @@ escrito y no presentarse como automático. Ver
   tenant ni un intento de acceso cruzado.
 - **Carga y rendimiento:** no se midió con volúmenes altos.
 - **`scripts/verify.ps1` completo:** no se reejecutó en esta sesión. Los conteos
-  usados son los de las suites corridas por separado: backend **241 passed**,
+  usados son los de las suites corridas por separado: backend **243 passed**,
   frontend **335 passed** y build de **33 rutas**.
 - **Correcciones G-03 a G-06 con el circuito completo:** se verificaron por API o
   navegador de forma puntual, no repitiendo registro, onboarding, importación,
@@ -320,7 +320,7 @@ recargar; la orden sin turno ya no se puede marcar “Programada”; la solicitu
 queda `closed` al finalizar la orden; el onboarding usa el nombre real del
 tenant; y la orden asignada no muestra “Sin técnico asignado”. Queda **un P1
 abierto**: la entrega real de enlaces y emails (G-02). La suite de ese corte
-quedó en backend **241 passed**, frontend **335 passed** y build de **33 rutas**;
+quedó en backend **243 passed**, frontend **335 passed** y build de **33 rutas**;
 no se reejecutó `scripts/verify.ps1`.
 
 **Esta prueba no cierra ningún P0.** Precios, legal, soporte, backups, alta real

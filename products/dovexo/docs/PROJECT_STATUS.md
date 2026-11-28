@@ -38,7 +38,7 @@ sesión se aplicó en Neon ni se desplegó.
   **59.900**; la **landing de producción** sigue con **19.900/39.900/64.900** y la
   **base de producción** conserva `max_users` 1/5/20 y `ai_monthly_tokens`. **No
   se re-consultó producción en esta sesión.**
-- **Tests:** backend **241 passed** (suite completa en una corrida aislada, sin
+- **Tests:** backend **243 passed** (suite completa en una corrida aislada, sin
   otro pytest en paralelo), frontend **335 passed** y build de **33 rutas**. La
   migración `f3a7c1d9e5b2` tiene 3 tests y el test cruzado `brand.ts`/migración
   suma 2. **No se reejecutó `scripts/verify.ps1` completo.**
@@ -95,12 +95,12 @@ sesión se aplicó en Neon ni se desplegó.
 
 ### Seguridad (2026-11-28)
 
-- La auditoría de la sesión encontró **A-1, M-1, B-1 y B-5**, que quedaron
-  **corregidos**. A-1, M-1 y B-5 están reflejados en el endurecimiento del
-  workflow de restore; B-1, en que el script de staging local no imprime la clave.
-- Quedan **pendientes y sin resolver**: M-2 (refresh token en el body de la
-  invitación), M-3 (cierre de solicitud sin evento propio) y B-6 (cupos no
-  revalidados al aceptar la invitación).
+- La auditoría encontró **A-1, M-1, B-1, B-5, M-2 y M-3**, todos **corregidos**.
+  A-1, M-1 y B-5 están reflejados en el endurecimiento del workflow de restore;
+  B-1 en el script de staging local; M-2 eliminó el `refresh_token` del JSON de
+  aceptación manteniendo la cookie HttpOnly; M-3 cierra la solicitud solo si no
+  quedan otras órdenes abiertas y registra `service_request_closed` con actor.
+- Queda **pendiente B-6**: revalidar cupos al aceptar una invitación.
 - No se re-auditó producción en esta sesión.
 
 ### Shortlist comercial
@@ -620,7 +620,7 @@ cuando cambie la UI del panel.
   preparar `saas_gestion_e2e` de forma idempotente; probado sobre esa base
   (`f3a7c1d9e5b2`, 32 tablas), sin imprimir la clave local.
 - [x] 179 pruebas pytest al cierre del bloque 2026-11-11. La cifra vigente es
-  241 (2026-11-28, con la migración de precios, sus tres tests, el test cruzado
+  243 (2026-11-28, con la migración de precios, sus tres tests, el test cruzado
   de precios y las correcciones de G-04 y G-05; 235 al cierre anterior).
 
 ### Frontend

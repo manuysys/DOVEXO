@@ -32,12 +32,14 @@
   preparan `saas_gestion_e2e` de forma idempotente sobre el PostgreSQL portable.
   Probado sobre esa base (`f3a7c1d9e5b2`, 32 tablas); no es staging de Neon y no
   imprime la clave local.
-- **Seguridad (2026-11-28):** la auditoría de la sesión encontró A-1, M-1, B-1 y
-  B-5, que quedaron **corregidos**; A-1, M-1 y B-5 están reflejados en el
-  endurecimiento del workflow de restore y B-1 en el script de staging local.
-  Quedan **pendientes y sin resolver** M-2 (refresh token en el body de la
-  invitación), M-3 (cierre de solicitud sin evento propio) y B-6 (cupos no
-  revalidados al aceptar la invitación).
+- **Seguridad (2026-11-28):** la auditoría de la sesión encontró A-1, M-1, B-1,
+  B-5, M-2 y M-3; **todos quedaron corregidos**. A-1, M-1 y B-5 están reflejados
+  en el endurecimiento del workflow de restore; B-1 en el script de staging
+  local; M-2 eliminó el `refresh_token` del JSON de aceptación de invitación
+  manteniendo la cookie HttpOnly; M-3 cierra la solicitud solo si no quedan otras
+  órdenes abiertas y registra `service_request_closed` con actor. Queda
+  **pendiente B-6** (cupos no revalidados al aceptar la invitación). B-2/B-3/B-4
+  son de severidad baja y no se tocaron.
 - **Sales Agent:** shortlist de **11** (7 capa A + 4 capa B), con Prof
   Instalaciones SRL retirada por tamaño/marca. **No hay ningún WhatsApp
   verificado**: los 2 que figuraban no resistieron el control; el resto es
