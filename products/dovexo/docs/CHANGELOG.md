@@ -1,5 +1,34 @@
 # Changelog
 
+## 2026-11-28 — Paquete de readiness comercial (solo documentación)
+
+- Se agregó `docs/GO_TO_MARKET/COMMERCIAL_READINESS_2026-11-28.md` con el estado
+  por área (VERIFICADO / DOCUMENTADO / PENDIENTE / BLOQUEADO), checklist P0
+  antes de aceptar clientes reales, P1 posteriores al primer piloto,
+  responsables, dependencias, criterios de aceptación y evidencia.
+- Se agregó `docs/GO_TO_MARKET/PILOT_ONBOARDING.md` con el proceso de 12 pasos
+  para dar de alta un piloto, separando lo implementado de lo que requiere
+  acompañamiento humano.
+- Se agregó `docs/SUPPORT_POLICY_DRAFT.md`: canales propuestos, severidades,
+  intake, escalamiento, registro y limitaciones. El buzón y el canal quedan
+  **pendientes de activación y verificación**; no se publicó nada.
+- Se agregó `docs/GO_TO_MARKET/PRICING_MIGRATION_PREFLIGHT.md` para la migración
+  `ad1d19f0512b`: verificación, backup previo, staging, rollback, criterios de
+  aceptación y autorización requerida. **No se ejecutó la migración.**
+- Se agregó `docs/GO_TO_MARKET/LEGAL_COUNSEL_BRIEF.md` con preguntas para un
+  abogado argentino y fuentes oficiales consultadas (Ley 25.326, Ley 24.240 y
+  AAIP). No es asesoramiento legal.
+- Se agregó `docs/GO_TO_MARKET/PILOT_AGREEMENT_DRAFT.md` como borrador de
+  acuerdo de piloto, marcado para revisión de abogado y **sin validez ni
+  firma**.
+- Se actualizaron `docs/PROJECT_STATUS.md`, `docs/KNOWN_ISSUES.md` y el mapa de
+  `docs/GO_TO_MARKET/README.md`.
+- **No hubo cambios de código, migraciones, deploy ni cobros.** Siguen abiertos:
+  la discrepancia de precios (landing 19.900/39.900/64.900 vs. API
+  29.900/59.900/99.900), la revisión legal, el canal de soporte, el backup con
+  restauración probada, el alta de un tenant real de prueba y la eliminación de
+  datos del tenant.
+
 ## 2026-11-27 — Exportación CSV por tenant
 
 - **API:** nuevos `GET /api/v1/exports/customers.csv`,

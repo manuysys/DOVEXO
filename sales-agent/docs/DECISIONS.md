@@ -254,3 +254,48 @@ fallos quedan visibles y reintentables sin duplicar trabajos. El ritmo es
 deliberadamente conservador; un lote grande tarda más, pero reduce la presión
 sobre los sitios y respeta el límite de 50 por pedido.
 
+## ADR-S015 — Target list por CLI, mensajes por rubro y scoring de prioridad
+
+**Fecha:** 2026-11-28
+**Estado:** aceptada
+
+**Contexto:** después del relevamiento nacional, el dataset estaba sesgado hacia
+soporte informático y no existía una lista operativa priorizada para el primer
+lote de contacto. Los mensajes genéricos no reflejaban el problema operativo de
+cada rubro y el scoring no distinguía rubros prioritarios para DOVEXO.
+
+**Decisión:**
+
+1. **Mensajes por rubro:** `SECTOR_HOOKS` define una frase operativa por rubro
+   (`hvac`, `industrial_maintenance`, `electrical_installations`,
+   `electronic_security`, `gates_automation`, `appliance_repair`, `it_support`).
+   `SECTOR_HOOK_PRIORITY` elige una sola frase cuando la ficha tiene varios
+   rubros. La frase no afirma tamaño, sucursales, técnicos ni funciones que
+   DOVEXO no tenga. La configuración del producto puede sobrescribir hooks y
+   prioridad.
+2. **Scoring de prioridad:** `scoring_config["priority_sectors"]` marca rubros
+   prioritarios. La prioridad se explica en las razones del score y no altera la
+   confianza. Sin configuración, todos los rubros objetivo son prioritarios.
+3. **CLI de target list:** `app.tools.build_dovexo_targets` genera una lista de
+   candidatas contactables y un top 20, ordenados por score y confianza. Puede
+   crear o actualizar leads y escribir CSV local; admite `--dry-run`. Excluye
+   contactos con `do_not_contact` o supresiones.
+4. **Condición de verificación:** la target list contiene contactos publicados,
+   no verificados. Solo un WhatsApp confirmado manualmente cuenta como
+   verificado. El top 20 requiere revisión humana, especialmente si incluye
+   empresas grandes.
+5. **Sin envío:** el CLI y la generación de mensajes no envían nada. El primer
+   contacto sigue requiriendo aprobación humana y, con Meta, plantilla aprobada.
+
+**Consecuencias:**
+
+- El sesgo hacia soporte informático se redujo: las seis campañas ICP dejaron
+  417 empresas y una distribución más equilibrada por rubro.
+- La priorización es explicable y reproducible; no se introduce una caja negra.
+- Los archivos de target list son locales y no se versionan. No son una lista de
+  contactos verificados ni una autorización para escribirles.
+- El primer lote de contacto depende de verificar los contactos y de habilitar
+  WhatsApp real; ninguna de las dos cosas ocurrió todavía.
+- Los 15 fallos históricos quedan fuera de estas campañas y se tratan por
+  separado, sin inventar datos.
+

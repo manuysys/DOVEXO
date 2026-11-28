@@ -9,20 +9,32 @@ Fases 0, 1, 2A, 2B, 3B, 4 y 5 completadas y verificadas localmente: login,
 dashboard, productos, campañas, worker persistente, seed de DOVEXO,
 descubrimiento provincial y nacional con OpenStreetMap/Overpass, empresas,
 contactos, alta manual y deduplicación, importación CSV, campañas con una corrida
-por provincia, exportación CSV y enriquecimiento web de sitios oficiales.
+por provincia, exportación CSV, enriquecimiento web de sitios oficiales,
+scoring, mensajes, CRM y WhatsApp en modo consola.
 
-El relevamiento nacional dejó **212 empresas**, de las cuales **37 tienen sitio
-web**. El lote de enriquecimiento del 2026-11-28 procesó 37 jobs iniciales más 1
-reenriquecimiento manual: 27 completados y 11 fallidos; 25 empresas quedaron con
-`last_enriched_at`, 24 con hechos o evidencia y 22 con contactos nuevos. Se
-agregaron 84 contactos (44 teléfonos, 17 emails, 23 WhatsApp).
+Las seis campañas ICP por rubro del 2026-11-28 completaron **36/36 search runs**.
+El dataset quedó en **417 empresas** (**64 con sitio web**) y **25 enriquecidas**
+(estas últimas del lote anterior). La distribución por rubro es appliance 84,
+HVAC 78, gates 43, security 43, electrical 32 e industrial 6; soporte informático
+sigue con 135 empresas, pero ya no domina el total.
 
-Scoring, mensajes, WhatsApp y CRM están implementados. WhatsApp sigue en modo
-consola (`configured=false`, `mode=console`): no se envió nada real ni se
-activaron credenciales de Meta.
+La target list local tiene **70 candidatas DOVEXO contactables** y un top 20. Se
+crearon **71 leads** (69 `new`, 2 `replied`); **68 los generó el CLI**
+`app.tools.build_dovexo_targets`. Los scores quedaron en 6 con 70+, 56 entre 50 y
+69 y 9 con menos de 50. Hay **149 teléfonos, 48 emails y 32 WhatsApp**; de
+WhatsApp, 30 están publicados y **2 verificados manualmente**.
 
-Tests vigentes: 157 backend y 158 frontend; build de 22 rutas. Los 11 jobs que
-fallaron no se completaron con datos inventados.
+Los archivos de la target list son locales y **no se versionan**. Son contactos
+publicados, no verificados; el top 20 incluye empresas grandes que requieren
+revisión humana. **No se envió nada.**
+
+WhatsApp sigue en modo consola (`configured=false`, `mode=console`): no se envió
+nada real ni se activaron credenciales de Meta. Se generó un mensaje para el
+lead 4 (HVAC) y quedó `pending_approval`, sin enviar.
+
+Tests vigentes: **196 backend** y **158 frontend**; build de 22 rutas. Quedan 15
+jobs fallidos históricos, ajenos a las seis campañas, que no se completaron con
+datos inventados.
 
 Ver [`docs/IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md).
 
@@ -63,6 +75,16 @@ cd sales-agent/frontend
 pnpm install
 pnpm dev
 ```
+
+La target list local se genera con:
+
+```powershell
+cd sales-agent/backend
+uv run python -m app.tools.build_dovexo_targets --dry-run
+```
+
+Escribe un CSV local; no envía mensajes ni modifica contactos. Sin `--dry-run`
+crea o actualiza leads.
 
 ## Reglas
 

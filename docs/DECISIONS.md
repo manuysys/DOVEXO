@@ -104,3 +104,45 @@ reintentos).
   consulta y la trazabilidad es explícita.
 - Cualquier incorporación futura de una API paga requiere una decisión nueva y
   autorización explícita.
+
+## ADR-005 — Foco comercial: DOVEXO primero, Sales Agent como infraestructura y NEXVIO en discovery
+
+**Fecha:** 2026-11-28
+**Estado:** propuesta — requiere aprobación del fundador
+
+**Contexto:** ARVOKTA sostiene tres iniciativas con capacidad limitada: DOVEXO
+en producción, el Sales Agent interno y NEXVIO en Fase 0/1 local. Al 2026-11-28
+no hay evidencia de ingresos recurrentes ni de clientes pagos. DOVEXO tiene 21
+prospectos investigados, 0 entrevistas realizadas y 0 pilotos firmados. El
+Sales Agent tiene datos suficientes para contactar, pero no ejecutó prospección.
+NEXVIO no tiene validación comercial, CI, remoto ni producción.
+
+**Decisión propuesta:**
+
+1. El objetivo primario del trimestre es conseguir los primeros clientes pagos
+   de **DOVEXO**. Todo trabajo que no acerque una entrevista, una demo, un
+   piloto o un cobro compite con ese objetivo.
+2. El **Sales Agent** no se vende: se usa como infraestructura interna para
+   segmentar, contactar y dar seguimiento. Solo se invierte en lo que desbloquee
+   contacto, CRM o evidencia comercial.
+3. **NEXVIO** queda en discovery y Fase 1. No se construyen módulos financieros
+   ni se despliega a producción hasta cumplir un criterio de salida: al menos 5
+   entrevistas de discovery y 1 design partner dispuesto a probar, o una
+   decisión explícita del fundador de priorizarlo.
+4. NEXVIO se mantiene como **repositorio independiente**, fuera del monorepo
+   ARVOKTA, sin compartir código, datos ni credenciales con DOVEXO o el Sales
+   Agent. No se integra al monorepo en esta etapa.
+
+**Consecuencias:**
+
+- Los P0 de DOVEXO (precios, legal, soporte, backups, alta real, eliminación,
+  acuerdo de piloto y cobro manual) se ejecutan antes de aceptar datos reales o
+  dinero.
+- El Sales Agent se mide por entrevistas, demos y pilotos generados, no por
+  cantidad de empresas descubiertas.
+- NEXVIO no consume tiempo de implementación mientras DOVEXO no tenga un piloto
+  activo o una decisión contraria.
+- La decisión se revisa cuando exista al menos un cliente pago de DOVEXO o al
+  cerrar el primer trimestre, lo que ocurra primero.
+- Si el fundador no aprueba esta propuesta, el estado de NEXVIO y la asignación
+  de tiempo deben quedar registrados en una decisión alternativa.

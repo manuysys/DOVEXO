@@ -1,9 +1,11 @@
 # Estado del proyecto
 
-**Última actualización:** 2026-11-27
+**Última actualización:** 2026-11-28
 **Fase:** preventa / customer discovery activa (GO_TO_MARKET) + precios de
 lanzamiento v2 con cupos separados de oficina y técnicos (ADR-027) + exportación
-CSV por tenant (ADR-028). La landing v7 “secciones por rol, sello y sistema
+CSV por tenant (ADR-028) + **paquete de readiness comercial (2026-11-28)**, que
+deja explícitos los bloqueos de precios, legal, soporte y backups antes de
+aceptar clientes reales. La landing v7 “secciones por rol, sello y sistema
 compartido” está verificada y
 **desplegada en producción desde el 2026-11-24** (10 secciones, hero sin recorte
 ni tope de 1600 px, panel denso, sello integrado, migración con preview,
@@ -34,6 +36,42 @@ El frontend y la API están desplegados en Vercel. La base PostgreSQL está en
 Neon (plan Free, región `gru1`). La demo ya no depende de una máquina local ni
 de un túnel. La empresa es **ARVOKTA** y el producto **DOVEXO**; el dominio
 propio está pendiente.
+
+## Readiness comercial (2026-11-28)
+
+Se preparó el paquete de readiness para revisión del fundador en `docs/` y
+`docs/GO_TO_MARKET/`:
+
+- `COMMERCIAL_READINESS_2026-11-28.md` — diagnóstico por estado, checklist P0/P1,
+  responsables y evidencia.
+- `PILOT_ONBOARDING.md` — proceso de 12 pasos para un piloto.
+- `PRICING_MIGRATION_PREFLIGHT.md` — preflight de la migración de precios.
+- `LEGAL_COUNSEL_BRIEF.md` — preguntas para el abogado.
+- `PILOT_AGREEMENT_DRAFT.md` — borrador de acuerdo de piloto.
+- `docs/SUPPORT_POLICY_DRAFT.md` — política de soporte propuesta.
+
+**Este paquete no resuelve los bloqueos. Solo los deja explícitos.**
+
+| Área | Estado al 2026-11-28 |
+|---|---|
+| Producción web/API y demo | **VERIFICADO** (200; landing y panel operativos) |
+| Exportación CSV | **VERIFICADO** en producción (2026-11-27) |
+| Precios | **BLOQUEADO**: landing 19.900/39.900/64.900; `/api/v1/plans` 29.900/59.900/99.900; `/subscription` demo Professional 59.900; `ad1d19f0512b` no aplicada |
+| Legal | **BLOQUEADO**: `/privacy` y `/terms` online con “Borrador a revisar por asesor legal”; sin región ni retención definitivas |
+| Soporte | **BLOQUEADO**: `hola@arvokta.com` pendiente de activación; no hay buzón verificado ni canal formal; la FAQ está en la landing, no hay `/faq` |
+| Backups | **BLOQUEADO**: el workflow diario usa `NEON_DATABASE_URL`, pero no hay evidencia de secreto configurado, backup exitoso ni restauración |
+| Onboarding | **DOCUMENTADO**: registro, onboarding de 4 pasos e importador implementados; **no se creó un tenant real de prueba en producción** |
+| Cobro | **PENDIENTE**: sin Mercado Pago, sin cobro automático y sin facturación de suscripciones |
+| Pilotos | **PENDIENTE**: 21 prospectos y 0 entrevistas; 0 clientes pagos |
+| Eliminación de datos | **PENDIENTE**: la exportación CSV no cubre el borrado del tenant |
+
+Existe `DATABASE_URL_SYNC` en el `.env` local, pero **no hay autorización para
+migrar producción** y su valor no se leyó ni se imprimió. Tampoco hay que
+publicar canales de soporte inexistentes ni afirmar cumplimiento legal.
+
+**Conclusión:** se puede seguir con demos y entrevistas. No se debe aceptar un
+cliente pago ni cargar datos reales de terceros hasta cerrar los P0 de
+`COMMERCIAL_READINESS_2026-11-28.md`.
 
 ## Exportación CSV (2026-11-27)
 
@@ -849,6 +887,17 @@ Free de Neon y el plan Hobby de Vercel tienen límites de uso y cold starts.
   tiempos y backup real con restauración probada; ver
   `docs/GO_TO_MARKET/AUDIT_RESPONSE_2026-11-26.md`. La contradicción del trial, la
   copy de cobros y la exportación CSV ya están resueltas.
+- [ ] Resolver los bloqueos del readiness comercial del 2026-11-28
+  (`docs/GO_TO_MARKET/COMMERCIAL_READINESS_2026-11-28.md`): precios, legal,
+  soporte, backups, alta de un tenant real de prueba y eliminación de datos.
+- [ ] Definir, activar y verificar el canal de soporte antes de publicarlo. Hoy
+  `hola@arvokta.com` figura como pendiente en `brand.ts` y no hay evidencia de
+  buzón activo (`docs/SUPPORT_POLICY_DRAFT.md`).
+- [ ] Crear un tenant real de prueba en producción y recorrer el onboarding de
+  cuatro pasos con acompañamiento (`docs/GO_TO_MARKET/PILOT_ONBOARDING.md`). No
+  se ejecutó todavía.
+- [ ] Implementar la eliminación de datos de un tenant. La exportación CSV ya
+  está; el borrado no.
 - [ ] Aplicar la migración de planes v2 en Neon, verificar `/api/v1/plans` y
   `/api/v1/subscription`, y quitar el override de display de `/settings/billing`
   (hoy la API sigue con 29.900/59.900/99.900; la landing y el panel muestran los
@@ -894,6 +943,10 @@ Free de Neon y el plan Hobby de Vercel tienen límites de uso y cold starts.
   `apps/mobile/src/lib/api.ts`.
 
 ## Próximo paso concreto
+
+Antes de ejecutar, revisar `docs/GO_TO_MARKET/COMMERCIAL_READINESS_2026-11-28.md`
+y decidir las autorizaciones pendientes (migración de precios, backup previo,
+canal de soporte y revisión legal).
 
 1. Autorizar y enviar los primeros mensajes (El Mejor Clima, TOTALAIR, UBE) y
    coordinar las primeras entrevistas. Textos listos para copiar/pegar en
@@ -955,3 +1008,10 @@ Free de Neon y el plan Hobby de Vercel tienen límites de uso y cold starts.
   retención automática ni endpoint de borrado. Solo se eliminan con el reset de la demo.
 - Las pruebas de dispositivo (Android físico) y la prueba E2E del bloque siguen
   pendientes.
+- **No se creó un tenant real de prueba en producción.** El único tenant
+  conocido es `servicios-demo`; el registro, el onboarding y el importador
+  están implementados pero no se probaron con un cliente real.
+- **No hay canal de soporte formal ni buzón verificado.** `hola@arvokta.com`
+  figura como pendiente en `brand.ts`; no publicarlo como operativo.
+- **No hay eliminación de datos de un tenant.** La exportación CSV está
+  verificada; el borrado no está implementado.

@@ -1,5 +1,68 @@
 # Changelog de ARVOKTA
 
+## 2026-11-28 — Campañas ICP completas, target list y scoring por rubro
+
+- Las seis campañas ICP por rubro del Sales Agent (IDs 5 a 10) completaron
+  **36/36 search runs**. El dataset quedó en **417 empresas** (**64 con sitio
+  web**) y **25 enriquecidas**.
+- Se redujo el sesgo hacia soporte informático: appliance 84, HVAC 78, gates 43,
+  security 43, electrical 32 e industrial 6; soporte informático sigue con 135
+  empresas, pero ya no domina el total.
+- Se generó la **target list local** de **70 candidatas DOVEXO contactables** y
+  un **top 20** (`backend/data/dovexo_targets_2026-11-28.csv` y
+  `dovexo_targets_top20_2026-11-28.csv`). Los archivos **no se versionan**, son
+  contactos publicados y no verificados, y no se envió nada.
+- **71 leads** (69 `new`, 2 `replied`); **68 los creó el CLI**
+  `app.tools.build_dovexo_targets`. Scores: 6 con 70+, 56 con 50–69 y 9 con
+  menos de 50.
+- **Contactos:** 149 teléfonos, 48 emails y 32 WhatsApp; 114 empresas con
+  teléfono, 40 con email y 22 con WhatsApp. De WhatsApp, 30 publicados y **2
+  verificados manualmente**.
+- Se agregaron **mensajes por rubro** (`SECTOR_HOOKS`) y **scoring de prioridad**
+  (`priority_sectors`), explicable y sin datos inventados. Se generó un mensaje
+  para el lead 4 (HVAC); quedó `pending_approval`, sin enviar.
+- **Backend con 196 tests**; frontend documentado con 158 tests y build de 22
+  rutas. API y worker reiniciados con el código nuevo.
+- WhatsApp sigue en modo consola (`configured=false`, `mode=console`): **no se
+  realizó ningún envío real**. Quedan 15 jobs fallidos históricos, ajenos a las
+  seis campañas.
+- Se actualizan `docs/PROJECT_STATUS.md`, `docs/COMPANY_AUDIT_2026-11-28.md`,
+  `docs/BACKLOG.md`, `sales-agent/README.md`,
+  `sales-agent/docs/IMPLEMENTATION_STATUS.md` y
+  `sales-agent/docs/DECISIONS.md` (ADR-S015).
+
+## 2026-11-28 — Auditoría de empresa y foco comercial en DOVEXO
+
+- Se agrega [`COMPANY_AUDIT_2026-11-28.md`](COMPANY_AUDIT_2026-11-28.md) con el
+  diagnóstico por producto en estados VERIFICADO / DOCUMENTADO / PENDIENTE /
+  BLOQUEADO, evidencia, riesgos técnicos/comerciales/legales y diferencias con
+  el corte inicial.
+- Se agrega [`BACKLOG.md`](BACKLOG.md) con 14 ítems P0, 32 P1 y 17 P2, columnas
+  de impacto, dependencias, dificultad, criterio de aceptación y estado.
+- **DOVEXO:** se confirma que la web, la API y la demo responden, y que la
+  exportación CSV está cerrada. Se confirma la divergencia de precios (landing
+  19.900/39.900/64.900; API 29.900/59.900/99.900), el legal en borrador, la
+  ausencia de canal de soporte, la falta de backup con restore probado y la
+  falta de un alta real de tenant en producción. No se aplicó la migración
+  `ad1d19f0512b` ni se modificó Neon.
+- **Sales Agent:** al corte inicial de esa auditoría había 231 empresas, 38 con
+  web, 25 enriquecidas, 171 contactos (104 teléfonos, 37 emails, 28 WhatsApp
+  publicados y 2 verificados) y 484 hechos. Las seis campañas por rubro (IDs 5 a
+  10) estaban activas con 28 búsquedas pendientes y 1 en ejecución: **no se
+  declaran completas en ese corte**. Luego cerraron 36/36 y el dataset final se
+  registra en la entrada superior. WhatsApp sigue en consola.
+- **NEXVIO:** se documenta que es un repositorio independiente, fuera del
+  monorepo, con commit local `6298fb5`, sin remote, sin CI y sin producción.
+  API y web locales responden en 8100 y 3100.
+- Se actualiza [`PROJECT_STATUS.md`](PROJECT_STATUS.md) con el estado real, los
+  bloqueos, las dependencias y el foco en conseguir los primeros clientes de
+  DOVEXO.
+- Se registra la propuesta ADR-005 en [`DECISIONS.md`](DECISIONS.md): DOVEXO
+  primero, Sales Agent como infraestructura interna y NEXVIO en discovery.
+- Esta auditoría no modificó código, ni bases, ni migraciones, ni credenciales.
+  No se envió ningún mensaje ni se creó ningún tenant. El árbol tenía documentos
+  de DOVEXO sin versionar generados en paralelo; esta auditoría no los modificó.
+
 ## 2026-11-28 — Enriquecimiento web y relevamiento nacional del Sales Agent
 
 - Se implementa la Fase 3B de ARVOKTA Sales Agent: enriquecimiento de sitios
@@ -35,8 +98,9 @@
   y 4 fallidas por HTTP 502 de Overpass. El reintento de Formosa, Jujuy,
   Mendoza y Tierra del Fuego completó 4/4 (+2, +7, +10 y +9 empresas; +28 en
   total), con 0 duplicados. Total: 212 empresas, 37 con sitio web.
-- Verificación: 157 tests backend; ruff y format OK; `alembic check` sin drift;
-  158 tests frontend; lint, typecheck y build de 22 rutas.
+- Verificación (corte de esa fase): 157 tests backend; ruff y format OK;
+  `alembic check` sin drift; 158 tests frontend; lint, typecheck y build de 22
+  rutas.
 - WhatsApp sigue sin credenciales reales (`configured=false`, `mode=console`);
   el simulador se verificó con un thread de prueba y no se envió nada real. No
   se activaron credenciales de Meta.

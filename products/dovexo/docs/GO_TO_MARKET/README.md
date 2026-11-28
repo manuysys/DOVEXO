@@ -1,6 +1,7 @@
 # GO TO MARKET — Etapa de preventa y primeras ventas de DOVEXO
 
-**Última actualización:** 2026-11-14
+**Última actualización:** 2026-11-28 (se agregó el paquete de readiness
+comercial; el estado de prospección sigue siendo el del 2026-11-14).
 **Mandato fuente:** `PREVENTA_ENTREVISTA_LISTA.txt` (raíz del repo).
 **Estado real del producto:** `docs/PROJECT_STATUS.md` y `docs/PILOT_READINESS.md`.
 
@@ -102,6 +103,11 @@ Estas cantidades son objetivos de trabajo, no resultados garantizados.
 | `PRODUCT_FEEDBACK.md` | Clasificación y priorización de feedback de entrevistas y pilotos. | Estructura vacía |
 | `METRICS.md` | Métricas comerciales con definiciones y tabla semanal. | Estructura vacía |
 | `NEXT_ACTIONS.md` | Plan de acción de los próximos 14 días, dividido entre IA y fundador. | Investigación completada (2026-11-14); pendientes de research y autorización del fundador registrados |
+| `COMMERCIAL_READINESS_2026-11-28.md` | Readiness comercial: estados VERIFICADO/DOCUMENTADO/PENDIENTE/BLOQUEADO, P0/P1, responsables y evidencia. | Completo como diagnóstico; **bloqueos abiertos** |
+| `PILOT_ONBOARDING.md` | Proceso de 12 pasos para dar de alta un piloto con funciones reales. | Documentado; **no ejecutado con un cliente real** |
+| `PRICING_MIGRATION_PREFLIGHT.md` | Preflight de la migración `ad1d19f0512b`: verificación, backup, staging, rollback. | Plan listo; **no ejecutado** |
+| `LEGAL_COUNSEL_BRIEF.md` | Preguntas y borradores para el abogado, con fuentes oficiales. | Documentado; **requiere abogado** |
+| `PILOT_AGREEMENT_DRAFT.md` | Borrador de acuerdo de piloto. | Borrador; **sin validez ni firma** |
 
 ---
 

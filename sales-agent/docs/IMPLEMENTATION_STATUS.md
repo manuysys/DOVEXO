@@ -2,8 +2,9 @@
 
 **Última actualización:** 2026-11-28
 **Fase actual:** fases 1, 2A, 2B, 3B, 4 y 5 implementadas y verificadas
-localmente. La prueba real contra Meta/WhatsApp sigue pendiente: el provider
-activo es el de consola (`configured=false`, `mode=console`).
+localmente. Las seis campañas ICP por rubro completaron **36/36 search runs** y
+dejaron **417 empresas**. La prueba real contra Meta/WhatsApp sigue pendiente: el
+provider activo es el de consola (`configured=false`, `mode=console`).
 
 ## Fase 0 — Estructura y especificación
 
@@ -78,7 +79,7 @@ activo es el de consola (`configured=false`, `mode=console`).
   extraídos agrupados con fuente, confianza y fecha, y distingue contactos
   “Publicado” de “Verificado manualmente”. Verificado con navegador y sin
   errores de consola.
-- [x] 157 tests backend; ruff y format OK; `alembic check` sin drift. 158 tests
+- [x] 196 tests backend; ruff y format OK; `alembic check` sin drift. 158 tests
   frontend; lint, typecheck y build de 22 rutas.
 
 ### Resultado real del lote (2026-11-28)
@@ -106,6 +107,38 @@ activo es el de consola (`configured=false`, `mode=console`).
   0 duplicados y 0 errores.
 - Total: 212 empresas; 37 con sitio web.
 
+### Campañas ICP por rubro (2026-11-28)
+
+Se ejecutaron seis campañas segmentadas por rubro (IDs 5 a 10) para reducir el
+sesgo hacia soporte informático:
+
+- **36/36 search runs completadas.** Rubros: appliance, HVAC, gates, security,
+  electrical e industrial.
+- **417 empresas** y **64 con sitio web**.
+- **25 empresas enriquecidas** (corresponden al lote anterior, no a estas
+  campañas).
+- **Distribución:** appliance 84; HVAC 78; gates 43; security 43; electrical 32;
+  industrial 6. Soporte informático sigue con 135 empresas, pero **ya no domina**
+  el total.
+- **70 candidatas DOVEXO contactables** en la target list.
+- **71 leads:** 69 `new` y 2 `replied`; **68 leads nuevos creados por el CLI**.
+- **Scores:** 6 con 70 o más, 56 entre 50 y 69 y 9 con menos de 50.
+- **Contactos:** 149 teléfonos, 48 emails y 32 WhatsApp; 114 empresas con
+  teléfono, 40 con email y 22 con WhatsApp. De WhatsApp, **30 publicados y 2
+  verificados manualmente**.
+- **15 jobs fallidos históricos**, ajenos a estas seis campañas: las campañas
+  completaron 36/36.
+
+La target list quedó en dos archivos locales, **no versionados**:
+
+- `backend/data/dovexo_targets_2026-11-28.csv` (70 filas).
+- `backend/data/dovexo_targets_top20_2026-11-28.csv` (20 filas).
+
+Están ordenados por score y confianza. Son **contactos publicados, no
+verificados**; el top 20 incluye empresas grandes que requieren revisión humana.
+No se envió nada. Se generó un mensaje para el lead 4 (HVAC) y quedó
+`pending_approval`, sin enviar.
+
 ## Fase 4 — Scoring y mensajes (determinístico)
 
 - [x] Oportunidad por empresa+producto, única; estado inicial `new`.
@@ -113,6 +146,14 @@ activo es el de consola (`configured=false`, `mode=console`).
   factores y razones; persistido en `lead_evaluations`.
 - [x] Mensajes de WhatsApp generados con datos verificados de empresa/producto;
   sin promesas ni datos inventados; incluyen “respondé BAJA”.
+- [x] Mensajes por rubro con `SECTOR_HOOKS`: una frase operativa por sector,
+  elegida por `SECTOR_HOOK_PRIORITY` cuando la ficha tiene varios rubros. La
+  frase no afirma tamaño, sucursales, técnicos ni funciones inexistentes.
+- [x] Scoring con `priority_sectors`: los rubros prioritarios se explican en las
+  razones y no alteran la confianza. La prioridad es determinística y
+  configurable por producto.
+- [x] CLI `app.tools.build_dovexo_targets`: genera la target list y el top 20,
+  crea o actualiza leads y escribe CSV local. No envía mensajes.
 - [x] Aprobación humana obligatoria; el generador nunca envía.
 - [x] Envío por proveedor de consola (simulado) o Meta Cloud API; estados
   `simulated`/`sent`; `contact_id` y metadata de entrega auditables.
@@ -144,12 +185,12 @@ activo es el de consola (`configured=false`, `mode=console`).
 ## Verificación ejecutada
 
 Los conteos que aparecen en cada fase son el corte histórico de esa etapa. El
-corte vigente, con la Fase 3B incluida, es el siguiente:
+corte vigente, con la Fase 3B y las campañas ICP incluidas, es el siguiente:
 
 ```text
 Backend  uv run ruff check .              -> All checks passed
          uv run ruff format --check .     -> OK
-         uv run pytest -q                 -> 157 passed
+         uv run pytest -q                 -> 196 passed
          uv run alembic check             -> No new upgrade operations detected
 Frontend pnpm lint                        -> OK
          pnpm typecheck                   -> OK
@@ -176,6 +217,11 @@ confirmó para no cargar una empresa ficticia en la base real.
 El relevamiento nacional posterior dejó 212 empresas (37 con sitio web); el
 detalle y el reintento de las cuatro provincias fallidas están en la Fase 3B.
 
+Las seis campañas ICP por rubro del 2026-11-28 completaron **36/36 search runs**
+y dejaron **417 empresas** (64 con web), **70 candidatas contactables**, **71
+leads** y **68 leads nuevos por CLI**. Las target lists locales tienen 70 y 20
+filas. No se envió nada.
+
 Las pruebas de WhatsApp usan el provider de consola y números de simulación. No
 se envió ningún mensaje real a terceros. Las conversaciones simuladas con
 números de prueba no representan empresas. El estado actual es
@@ -195,6 +241,13 @@ uv run python -m app.workers.runner
 cd sales-agent/frontend
 pnpm install
 pnpm dev
+```
+
+Target list local:
+
+```powershell
+cd sales-agent/backend
+uv run python -m app.tools.build_dovexo_targets --dry-run
 ```
 
 API: `http://localhost:8001`. Web: `http://localhost:3001`. Credenciales locales
@@ -221,20 +274,28 @@ en `sales-agent/backend/.env` (no versionado).
   sitios que dependen de JS pueden quedar sin datos. Lee como máximo 5 páginas
   internas y 1 MB por página. El lote es de hasta 50 empresas y el valor por
   defecto de `ENRICHMENT_BATCH_LIMIT` es 20.
-- Quedaron 11 jobs fallidos por errores del sitio o de red; no se reintentaron
-  con datos inventados. Un caso `unsafe` (redirección a `0.0.0.0`) no se
-  reintenta.
+- La target list de 70 candidatas contiene **contactos publicados, no
+  verificados**. Solo 2 WhatsApp están confirmados manualmente. El top 20
+  incluye empresas grandes que requieren revisión humana.
+- Quedaron **15 jobs fallidos históricos** (11 de enriquecimiento y 4 de
+  búsquedas previas), ajenos a las seis campañas ICP, que completaron 36/36. No
+  se reintentaron con datos inventados. Un caso `unsafe` (redirección a `0.0.0.0`)
+  no se reintenta.
 - La verificación de WhatsApp sigue siendo manual: un número publicado no se
   asume como WhatsApp.
 
 ## Próxima fase
 
-1. Cargar credenciales Meta, verificar el webhook y aprobar la plantilla de
+1. Verificar manualmente la target list y priorizar los 30 mejores contactos;
+   registrar fuente y fecha. No tratar los publicados como verificados.
+2. Cargar credenciales Meta, verificar el webhook y aprobar la plantilla de
    primer contacto; probar con un número autorizado. No activar envíos reales
    sin esa prueba controlada.
-2. Revisar los jobs de enriquecimiento fallidos que valga la pena reintentar y
-   ampliar la cobertura sin APIs pagas.
-3. Agregar campañas por rubro, paginación a oportunidades y exportar el dataset
-   nacional.
-4. Completar la auditoría de DOVEXO (legal, soporte y backups) y aplicar la
+3. Ejecutar el primer lote de 10 a 15 contactos aprobados, medir respuestas y
+   registrar bajas.
+4. Revisar los 15 fallos históricos que valga la pena reintentar y ampliar la
+   cobertura sin APIs pagas.
+5. Agregar paginación a oportunidades, exportar el dataset nacional y completar
+   la UI de seguimiento por rubro.
+6. Completar la auditoría de DOVEXO (legal, soporte y backups) y aplicar la
    migración pendiente en Neon cuando exista `DATABASE_URL_SYNC`.

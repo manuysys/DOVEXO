@@ -1,5 +1,52 @@
 # Problemas conocidos
 
+## Readiness comercial (2026-11-28)
+
+Diagnóstico completo en
+[`GO_TO_MARKET/COMMERCIAL_READINESS_2026-11-28.md`](GO_TO_MARKET/COMMERCIAL_READINESS_2026-11-28.md).
+Ningún ítem de esta sección está resuelto.
+
+- **Precios con dos fuentes de verdad (crítico comercial).** La landing y
+  `apps/web/src/lib/brand.ts` muestran 19.900/39.900/64.900, pero
+  `GET /api/v1/plans` con login demo devuelve 29.900/59.900/99.900 y
+  `GET /api/v1/subscription` del tenant demo sigue en Professional 59.900. La
+  migración `ad1d19f0512b` no está aplicada en Neon. `/settings/billing` usa un
+  puente de display para mostrar los valores nuevos. **No cotizar contra la API
+  ni el panel.** Preflight en
+  [`GO_TO_MARKET/PRICING_MIGRATION_PREFLIGHT.md`](GO_TO_MARKET/PRICING_MIGRATION_PREFLIGHT.md).
+- **Migración de producción sin autorización.** Existe `DATABASE_URL_SYNC` en
+  el `.env` local, pero no hay autorización para migrar producción y su valor
+  no se leyó ni se imprimió. No ejecutar `alembic upgrade` contra Neon.
+- **Legal en borrador (bloqueante).** `/privacy` y `/terms` están online pero
+  muestran “Borrador a revisar por asesor legal”
+  (`apps/web/src/components/marketing/legal-page.tsx`). La privacidad dice que
+  la región está pendiente y que los plazos de backup se definirán antes del
+  lanzamiento; los términos dejan la jurisdicción pendiente. **No afirmar
+  cumplimiento legal.**
+- **Soporte inexistente (bloqueante).** No hay canal formal, buzón verificado
+  ni tiempos publicados. `hola@arvokta.com` está marcado como pendiente de
+  activación en `apps/web/src/lib/brand.ts`. **No publicarlo** hasta probar
+  recepción y respuesta. La FAQ está embebida en la landing; no hay `/faq`.
+  Propuesta en [`SUPPORT_POLICY_DRAFT.md`](SUPPORT_POLICY_DRAFT.md).
+- **Backups sin evidencia (bloqueante).** El workflow diario usa
+  `NEON_DATABASE_URL`, pero no hay evidencia de que el secreto esté configurado,
+  de un artifact real ni de una restauración. `BACKUP_RESTORE.md` declara
+  “Última restauración probada: ninguna”. **No prometer continuidad ni
+  recuperación.**
+- **Onboarding no probado con un tenant real.** Registro, onboarding de cuatro
+  pasos e importador están implementados y testeados, pero **no se creó un
+  tenant real de prueba en producción**. El único tenant conocido es
+  `servicios-demo`.
+- **Invitaciones sin email real.** El proveedor de email es `console`; los
+  enlaces de invitación se copian a mano. No prometer entrega por correo.
+- **Eliminación de datos pendiente.** La exportación CSV está verificada en
+  producción (2026-11-27); la eliminación de un tenant no está implementada.
+- **Estado comercial.** 21 prospectos, 0 entrevistas, 0 pilotos y 0 clientes
+  pagos. No presentar prospectos como clientes ni interés como validación.
+- **Riesgo de promesas en la landing.** Cualquier texto sobre backups,
+  seguridad, “sin tokens”, disponibilidad o soporte debe revisarse contra este
+  documento antes de publicarse.
+
 ## Landing v7 y Originkit (2026-11-23)
 
 - **Originkit bloqueado por límite diario.** El CLI hizo 3 fetches en un lote y

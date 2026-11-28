@@ -1,0 +1,361 @@
+# Readiness comercial de DOVEXO — 2026-11-28
+
+**Preparado para:** revisión del fundador.
+**Alcance:** estado comercial y operativo de DOVEXO al 2026-11-28.
+**Regla de este documento:** no declara resuelto ningún bloqueo. Un ítem solo
+pasa a **VERIFICADO** cuando existe evidencia de producción o de un comando
+ejecutado y registrado. Todo lo demás queda como **DOCUMENTADO**, **PENDIENTE**
+o **BLOQUEADO**.
+
+**Documentos relacionados:**
+
+- [`PILOT_ONBOARDING.md`](PILOT_ONBOARDING.md) — proceso de alta de un piloto.
+- [`PRICING_MIGRATION_PREFLIGHT.md`](PRICING_MIGRATION_PREFLIGHT.md) — preflight
+  de la migración de precios.
+- [`LEGAL_COUNSEL_BRIEF.md`](LEGAL_COUNSEL_BRIEF.md) — preguntas para el abogado.
+- [`PILOT_AGREEMENT_DRAFT.md`](PILOT_AGREEMENT_DRAFT.md) — borrador de acuerdo.
+- [`../SUPPORT_POLICY_DRAFT.md`](../SUPPORT_POLICY_DRAFT.md) — política de
+  soporte propuesta.
+- [`AUDIT_RESPONSE_2026-11-26.md`](AUDIT_RESPONSE_2026-11-26.md) — respuesta a
+  la auditoría externa.
+- [`../BACKUP_RESTORE.md`](../BACKUP_RESTORE.md) — backups y restauración.
+- [`../PROJECT_STATUS.md`](../PROJECT_STATUS.md) — estado técnico.
+
+---
+
+## 1. Resumen ejecutivo
+
+DOVEXO está **operativo en producción** como producto y como demo: la web y la
+API responden, la landing y el panel funcionan, y la exportación CSV está
+verificada. Lo que falta no es producto: es el **envoltorio comercial y legal**
+necesario para recibir dinero y datos de un cliente real.
+
+| Área | Estado | Qué falta para aceptar un cliente real |
+|---|---|---|
+| Producto en producción | **VERIFICADO** | Nada bloqueante para una demo. |
+| Precios coherentes | **BLOQUEADO** | Autorización para aplicar `ad1d19f0512b` en Neon. |
+| Legal (privacidad/términos) | **BLOQUEADO** | Revisión de abogado; hoy dicen “Borrador”. |
+| Soporte | **BLOQUEADO** | Canal y buzón activos y monitoreados. |
+| Backups y restauración | **BLOQUEADO** | `NEON_DATABASE_URL` + backup real + restore probado. |
+| Onboarding de un tenant | **DOCUMENTADO** | Nunca se creó un tenant real de prueba en producción. |
+| Cobro | **PENDIENTE** | Circuito manual definido; no hay cobro automático. |
+| Pilotos | **PENDIENTE** | 0 entrevistas y 0 clientes; el programa existe en papel. |
+| Eliminación de datos | **PENDIENTE** | Exportación CSV lista; borrado de tenant sin implementar. |
+
+**Conclusión:** se puede seguir haciendo demos y entrevistas. **No** se debe
+aceptar un cliente pago ni cargar datos reales de terceros hasta cerrar los P0
+de la sección 5.
+
+---
+
+## 2. Leyenda de estados
+
+| Estado | Significado | Evidencia exigida |
+|---|---|---|
+| **VERIFICADO** | Funciona y se comprobó contra producción o con un comando registrado. | URL, respuesta HTTP, salida de comando o captura. |
+| **DOCUMENTADO** | Existe el proceso, el código o el documento, pero no se probó de punta a punta en producción. | Ruta del documento o del código, sin prueba final. |
+| **PENDIENTE** | Se puede resolver con trabajo interno, sin depender de un tercero. | Plan y responsable asignado. |
+| **BLOQUEADO** | Depende de una autorización, credencial, cuenta, tercero o decisión del fundador. | Bloqueo identificado y acción externa necesaria. |
+
+---
+
+## 3. Hechos verificados al 2026-11-28
+
+### 3.1 Producción
+
+- La web (`https://saas-gestion-web.vercel.app`) y la API
+  (`https://saas-gestion-api.vercel.app`) responden **200**. Landing y panel
+  operativos.
+- La exportación CSV de clientes, órdenes, presupuestos y pagos está
+  **verificada en producción** el 2026-11-27 (ADR-028). No se toca en este
+  paquete.
+- La base corre en Neon, plan Free, región `gru1`. El frontend y la API corren
+  en Vercel. **No hay SLA** ni entorno de staging separado.
+
+### 3.2 Precios: dos fuentes de verdad
+
+| Fuente | Valores | Estado |
+|---|---|---|
+| Landing (`apps/web/src/lib/brand.ts`) | 19.900 / 39.900 / 64.900 | **VERIFICADO** en producción |
+| `GET /api/v1/plans` con login demo | 29.900 / 59.900 / 99.900 | **VERIFICADO** en producción |
+| `GET /api/v1/subscription` (tenant demo) | Professional 59.900 | **VERIFICADO** en producción |
+| Migración `ad1d19f0512b` | Carga 19.900 / 39.900 / 64.900 y deja el snapshot demo en 39.900 | **NO aplicada en Neon** |
+
+La migración existe en
+`apps/api/migrations/versions/ad1d19f0512b_update_plan_pricing_and_demo_snapshot.py`.
+`/settings/billing` tiene un puente de display explícito para mostrar los
+precios nuevos mientras la base conserva los viejos.
+
+**Consecuencia comercial:** hoy no se puede cotizar contra la API ni contra el
+panel sin aclarar la discrepancia. Cualquier propuesta enviada debe usar los
+valores de la landing y aclarar por escrito que la migración está pendiente.
+Detalle y preflight en [`PRICING_MIGRATION_PREFLIGHT.md`](PRICING_MIGRATION_PREFLIGHT.md).
+
+### 3.3 Legal
+
+- `/privacy` y `/terms` están online, pero el layout legal muestra el cartel
+  **“Borrador a revisar por asesor legal”**
+  (`apps/web/src/components/marketing/legal-page.tsx`).
+- La política de privacidad dice que la región de alojamiento está “pendiente de
+  confirmación definitiva” y que los plazos de copias de seguridad “se
+  definirán antes del lanzamiento”.
+- Los términos dejan la jurisdicción “pendiente de definición por asesor legal”.
+- **No es asesoramiento legal.** Las preguntas para el abogado están en
+  [`LEGAL_COUNSEL_BRIEF.md`](LEGAL_COUNSEL_BRIEF.md).
+
+### 3.4 Soporte
+
+- El único contacto público es `hola@arvokta.com`, declarado en
+  `apps/web/src/lib/brand.ts` como **pendiente de activación cuando ARVOKTA
+  tenga dominio y buzón**.
+- **No hay evidencia de un buzón activo y monitoreado**, ni de un canal de
+  soporte formal.
+- La FAQ está embebida en la landing
+  (`apps/web/src/components/marketing/faq.tsx`); **no existe una ruta `/faq`**.
+- La propuesta de política está en [`../SUPPORT_POLICY_DRAFT.md`](../SUPPORT_POLICY_DRAFT.md).
+  **No publicar canales que no estén activos.**
+
+### 3.5 Backups
+
+- El workflow `.github/workflows/backup.yml` corre a diario a las 05:00 UTC y
+  usa el secreto `NEON_DATABASE_URL`.
+- **No hay evidencia** de que el secreto esté configurado en GitHub ni de un
+  backup exitoso con artifact.
+- **No hay ninguna restauración probada.**
+- `docs/BACKUP_RESTORE.md` describe el procedimiento, pero declara “Última
+  restauración probada: ninguna”.
+- Los artifacts viven en GitHub, sin cifrado y con retención de 14 días. Neon
+  Free no reemplaza un backup propio.
+
+### 3.6 Onboarding y registro
+
+- El registro (`POST /api/v1/auth/register`), el onboarding de cuatro pasos
+  (`/onboarding`) y el importador CSV/XLSX están **implementados en código** y
+  cubiertos por tests.
+- **No se creó un tenant real de prueba en producción.** El único tenant
+  conocido es `servicios-demo`.
+- No consta un alta administrativa separada: el mecanismo documentado es el
+  registro público, que crea tenant, usuario dueño y suscripción en `trialing`.
+
+### 3.7 Estado comercial
+
+- **0 clientes pagos.**
+- **21 prospectos** verificados en `PROSPECTS.csv` y **0 entrevistas**
+  realizadas (`INTERVIEW_RESULTS.md`).
+- La auditoría externa del 2026-11-26 dejó **legal, soporte y backups**
+  pendientes. La exportación CSV se cerró después.
+
+---
+
+## 4. Contradicciones abiertas
+
+| # | Contradicción | Riesgo | Resolución propuesta |
+|---|---|---|---|
+| C-01 | Landing 19.900/39.900/64.900 vs. API 29.900/59.900/99.900 | Cotizar distinto según dónde se mire; perder confianza | Aplicar `ad1d19f0512b` con autorización y backup previo |
+| C-02 | El panel muestra precios nuevos con un puente de display | El puente puede quedar como deuda permanente | Quitarlo después de migrar y verificar |
+| C-03 | La landing promete “acceso de evaluación”; la suscripción nace `trialing` 14 días | El cliente puede interpretar una prueba con vencimiento | Abogado + copy: definir qué pasa al día 14 |
+| C-04 | `/privacy` dice que la región está pendiente, pero la base está en `gru1` | Transferencia internacional sin tratamiento explícito | Confirmar región de Vercel/Neon y redactar con abogado |
+| C-05 | `hola@arvokta.com` figura en la marca sin buzón verificado | Reclamos que nunca llegan | Activar buzón o quitar el correo hasta activarlo |
+| C-06 | El workflow de backup puede estar en verde sin backup real (si el secreto falta, hoy falla; falta confirmar el run) | Falsa sensación de respaldo | Verificar run real y artifact |
+| C-07 | “Acceso de evaluación” sin contrato ni política de soporte | Expectativa de servicio gratuito indefinido | Acuerdo de piloto firmado antes de cargar datos |
+
+---
+
+## 5. Checklist P0 — antes de aceptar clientes reales
+
+Ningún cliente pago ni datos reales de terceros hasta que **todos** los P0 estén
+cerrados con evidencia.
+
+| ID | Criterio | Estado | Responsable | Dependencia | Evidencia de aceptación |
+|---|---|---|---|---|---|
+| P0-01 | Una sola fuente de precios entre landing, API y panel | **BLOQUEADO** | Fundador + devops | Autorización escrita para migrar Neon | `/api/v1/plans` devuelve 19.900/39.900/64.900 y el puente de display se retiró |
+| P0-02 | Privacidad y términos revisados por abogado | **BLOQUEADO** | Fundador + abogado | Honorarios y disponibilidad del abogado | Documento final sin el cartel “Borrador”, con región, retención y derechos |
+| P0-03 | Canal de soporte activo y monitoreado | **BLOQUEADO** | Fundador | Buzón/WhatsApp y responsable de guardia | Correo de prueba recibido y respondido; canal publicado solo después |
+| P0-04 | Backup real + restauración probada en staging | **BLOQUEADO** | Fundador + devops | `NEON_DATABASE_URL` y destino de staging | Artifact con SHA-256 y registro de restore con conteos verificados |
+| P0-05 | Eliminación de datos de un tenant | **PENDIENTE** | Backend | Definición legal de retención | Endpoint o procedimiento auditado, probado en staging |
+| P0-06 | Alta de un tenant real de prueba en producción | **PENDIENTE** | Fundador | Autorización para crear datos | Tenant creado, onboarding completo y exportación descargada |
+| P0-07 | Circuito de cobro manual definido | **PENDIENTE** | Fundador + contador | Decisión de facturación | Condiciones por escrito, medio de pago y comprobante definidos |
+| P0-08 | Acuerdo de piloto revisado y firmado | **BLOQUEADO** | Fundador + abogado | Revisión legal | Acuerdo firmado por ambas partes antes de cargar datos |
+| P0-09 | Expectativa de disponibilidad y soporte comunicada | **PENDIENTE** | Fundador | P0-03 y P0-08 | Texto entregado al cliente: sin SLA, horarios y límites |
+
+**Regla:** un ítem BLOQUEADO no se convierte en VERIFICADO por tener el
+documento escrito. Necesita la evidencia de la última columna.
+
+---
+
+## 6. Checklist P1 — después del primer piloto
+
+| ID | Ítem | Motivo | Dependencia |
+|---|---|---|---|
+| P1-01 | Dominio propio y correo con dominio | Confianza y entregabilidad | Registro en NIC.ar + DNS |
+| P1-02 | Email transaccional con Resend | Invitaciones y enlaces sin copiar a mano | Dominio verificado + `RESEND_API_KEY` |
+| P1-03 | Recuperación de contraseña | Hoy no existe con email | Backend + email |
+| P1-04 | Monitoreo de errores y uptime | Detectar caídas antes que el cliente | Proveedor o uptime robot |
+| P1-05 | Mercado Pago o cobro recurrente | Cobro automático | Credenciales + webhook |
+| P1-06 | Enforcement completo de límites | Evitar uso fuera de plan | Producto |
+| P1-07 | 2FA para dueños y admins | Seguridad de cuentas | Producto |
+| P1-08 | Adjuntos en S3/R2 | Las fotos hoy viven en PostgreSQL | Migración de almacenamiento |
+| P1-09 | Pruebas E2E Playwright contra preview | Evitar regresiones | CI |
+| P1-10 | Página `/faq` pública | La FAQ hoy solo vive en la landing | Frontend |
+| P1-11 | Separación staging/producción | Probar migraciones y restore sin riesgo | Infraestructura |
+| P1-12 | Plan de respuesta a incidentes | Obligación operativa ante un cliente pago | Documento + responsables |
+
+---
+
+## 7. Precios
+
+- **Vigentes para comunicar:** Starter ARS 19.900 · Professional ARS 39.900 ·
+  Business ARS 64.900 (fuente: `apps/web/src/lib/brand.ts`,
+  `PRICING_VALIDATION.md` §1).
+- **La API y la base todavía tienen** 29.900 / 59.900 / 99.900. La migración
+  `ad1d19f0512b` no está aplicada en Neon.
+- **No cambiar precios sin autorización del fundador.** Cualquier ajuste se
+  registra en `PRICING_VALIDATION.md`.
+- **No prometer cobro automático.** No hay Mercado Pago ni facturación de
+  suscripciones implementada.
+- **No usar los precios viejos en una propuesta comercial.** Si se cotiza, se
+  usa la landing y se aclara que la migración de la base está pendiente.
+
+---
+
+## 8. Soporte
+
+- Hoy **no existe** un canal formal ni tiempos publicados.
+- La propuesta es email y WhatsApp directo con el fundador, respuesta objetivo
+  de **48 horas hábiles**, **sin SLA**, y severidades S1 a S4
+  ([`../SUPPORT_POLICY_DRAFT.md`](../SUPPORT_POLICY_DRAFT.md)).
+- El buzón `hola@arvokta.com` está **pendiente de activación y verificación**.
+  No se publica hasta probarlo con un envío real.
+- Si un piloto necesita soporte antes de activar el canal, se acuerda un medio
+  directo por escrito en el acuerdo de piloto.
+
+---
+
+## 9. Legal
+
+- `/privacy` y `/terms` son **borradores**. No afirmar cumplimiento ni
+  revisión legal.
+- Falta definir con abogado: responsable y encargado de tratamiento, registro
+  de bases, consentimiento, transferencia internacional, retención, derechos
+  del titular, eliminación, jurisdicción y firma de los acuerdos.
+- El brief con las preguntas está en
+  [`LEGAL_COUNSEL_BRIEF.md`](LEGAL_COUNSEL_BRIEF.md).
+- **No inventar** razón social, CUIT, domicilio, región de almacenamiento ni
+  plazos de retención. Si un dato no está confirmado, se escribe “pendiente”.
+
+---
+
+## 10. Backups
+
+- El workflow existe, pero **no hay evidencia de un backup exitoso** ni de una
+  restauración.
+- **No prometer continuidad ni recuperación** hasta ejecutar y registrar una
+  restauración en staging.
+- Antes de aplicar la migración de precios se exige un backup verificado
+  ([`PRICING_MIGRATION_PREFLIGHT.md`](PRICING_MIGRATION_PREFLIGHT.md)).
+- El detalle de huecos y estrategia está en
+  [`../BACKUP_RESTORE.md`](../BACKUP_RESTORE.md).
+
+---
+
+## 11. Onboarding
+
+- El registro, el onboarding de cuatro pasos y el importador están
+  implementados; el proceso comercial está en
+  [`PILOT_ONBOARDING.md`](PILOT_ONBOARDING.md).
+- **Nunca se ejecutó el alta de un tenant real de prueba en producción.**
+- El importador acepta hasta 500 filas y 2 MB por archivo; una cartera más
+  grande se divide.
+- El email de invitación hoy no se entrega: se copia el enlace a mano.
+- **No cargar datos reales sensibles** hasta cerrar legal, backups y
+  eliminación.
+
+---
+
+## 12. Cobro manual
+
+- **No hay cobro automático.** La suscripción se crea en `trialing`, sin débito
+  ni Mercado Pago.
+- Un cobro manual requiere, como mínimo:
+  1. Condiciones por escrito (plan, precio, desde cuándo, qué incluye).
+  2. Medio de pago definido por el fundador (transferencia u otro).
+  3. Comprobante y registro fuera del producto o por el canal administrativo
+     que se defina.
+  4. Facturación: **fuera del MVP**; requiere contador y decisión de ARVOKTA.
+- **No consta** un endpoint de cobro manual verificado en producción. No
+  afirmarlo.
+- **No activar un cobro** hasta cerrar P0-02 (legal), P0-03 (soporte) y P0-04
+  (backups).
+
+---
+
+## 13. Pilotos
+
+- Programa vigente: 30 días, 3 cupos, sin costo, voluntario, sin SLA
+  (`PILOT_PROGRAM.md`).
+- Estado real: **0 entrevistas, 0 pilotos, 0 clientes pagos**.
+- Antes del primer piloto: acuerdo firmado, canal de soporte acordado y datos
+  acotados o de prueba.
+- Al cierre: exportación CSV, evaluación y decisión sobre plan. La eliminación
+  de datos queda pendiente (P0-05).
+
+---
+
+## 14. Responsables y dependencias
+
+| Rol | Quién | Responsabilidad en este paquete |
+|---|---|---|
+| Fundador | ARVOKTA | Autorizaciones, precios, relación con abogado/contador, canal de soporte |
+| Abogado externo | A designar | Privacidad, términos, acuerdo de piloto, transferencia internacional |
+| Contador externo | A designar | Facturación y circuito de cobro manual |
+| Devops | Fundador o agente técnico | Backup/restore, migración, staging, monitoreo |
+| Producto/backend | Agente técnico | Eliminación de tenant, limpieza del puente de display, E2E |
+| Comercial | Fundador | Entrevistas, demos, pilotos, seguimiento |
+
+**Dependencias críticas:** autorización para migrar producción, acceso al
+buzón, secreto `NEON_DATABASE_URL`, cuenta de abogado y decisión de
+facturación. Ninguna se resuelve con código.
+
+---
+
+## 15. Criterios de aceptación y evidencia
+
+| Criterio | Se acepta cuando… | Evidencia |
+|---|---|---|
+| Precios | Las tres superficies coinciden | Salida de `/api/v1/plans`, HTML de landing y captura de `/settings/billing` |
+| Legal | El abogado devuelve texto final | Documento firmado o aprobación escrita |
+| Soporte | Un correo real se recibe y responde | Hilo con fecha y hora |
+| Backups | Se restaura en staging | Log de `pg_restore`, `alembic current` y conteos |
+| Onboarding | Un tenant recorre los 4 pasos | Capturas y exportación CSV del tenant |
+| Cobro | El cliente acepta condiciones por escrito | Acuerdo + comprobante |
+| Piloto | El cliente usa el sistema | Registro en `PROSPECTS.csv` y `PRODUCT_FEEDBACK.md` |
+
+---
+
+## 16. Lo que no se debe afirmar todavía
+
+- Que DOVEXO “cumple” con la Ley 25.326 o con defensa del consumidor.
+- Que los backups funcionan o que hay recuperación garantizada.
+- Que existe soporte 24/7, SLA o tiempos contractuales.
+- Que `hola@arvokta.com` está activo.
+- Que los precios de la API coinciden con la landing.
+- Que hay clientes, pilotos o entrevistas.
+- Que el cobro automático o Mercado Pago están operativos.
+- Que la eliminación de datos está implementada.
+
+---
+
+## 17. Próximos pasos sugeridos
+
+1. **Fundador:** decidir si autoriza la migración de precios y con qué backup
+   previo. Sin esa decisión, el resto de precios queda bloqueado.
+2. **Fundador:** designar abogado y contador; enviar
+   [`LEGAL_COUNSEL_BRIEF.md`](LEGAL_COUNSEL_BRIEF.md).
+3. **Fundador:** definir el canal de soporte y activar el buzón; recién
+   después publicarlo.
+4. **Devops:** verificar el run de backup y ejecutar la primera restauración en
+   staging.
+5. **Producto:** implementar la eliminación de tenant y quitar el puente de
+   display después de migrar.
+6. **Comercial:** agendar entrevistas; no prometer nada de la sección 16.
+7. **Recién con P0 cerrados:** alta del primer tenant real y primer piloto.
