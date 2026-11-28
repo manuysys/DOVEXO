@@ -155,4 +155,3 @@ hecho o ensayado en local; lo que falta es evidencia en producción.
   “WhatsApp operativo” sin la evidencia del criterio de aceptación.
 - No agregar funciones nuevas a DOVEXO mientras los P0 comerciales estén
   abiertos, salvo que desbloqueen un piloto.
-

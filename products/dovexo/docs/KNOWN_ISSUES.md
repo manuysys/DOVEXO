@@ -73,16 +73,24 @@ eliminación de datos.
   diario sigue usando `NEON_DATABASE_URL`, pero no hay evidencia de que el
   secreto esté configurado, de un artifact real ni de una restauración de
   producción. **No prometer continuidad ni recuperación.**
-- **Onboarding no probado con un tenant real.** Registro, onboarding de cuatro
-  pasos e importador están implementados y testeados, pero **no se creó un
-  tenant real de prueba en producción**. El único tenant conocido es
-  `servicios-demo`.
-- **Invitaciones sin email real.** El proveedor de email es `console`; los
-  enlaces de invitación se copian a mano. No prometer entrega por correo.
+- **Onboarding probado solo en local (actualizado 2026-11-28).** Registro,
+  onboarding de cuatro pasos, importación, presupuesto, orden, pago y portal se
+  recorrieron completos sobre `saas_gestion_e2e`, pero **no se creó un tenant
+  real de prueba en producción**. El único tenant conocido es `servicios-demo`.
+- **Invitaciones y portal sin email real (G-02).** El proveedor de email es
+  `console`; los enlaces de invitación, portal y presupuesto se copian a mano. No
+  prometer entrega por correo. G-01 (aceptación de invitación) sí quedó corregido
+  y verificado en navegador.
+- **Gaps de producto del E2E local.** G-03: orden “Programada” sin turno (P2).
+  G-04: solicitud “En curso” tras finalizar la orden (P2). G-05: onboarding con
+  “Mi Empresa” por defecto (P2). G-06: etiqueta de técnico (P3).
 - **Eliminación de datos pendiente.** La exportación CSV está verificada en
   producción (2026-11-27); la eliminación de un tenant no está implementada.
-- **Estado comercial.** 21 prospectos, 0 entrevistas, 0 pilotos y 0 clientes
-  pagos. No presentar prospectos como clientes ni interés como validación.
+- **Estado comercial.** 21 prospectos con `contact_permission=none`, 0
+  entrevistas, 0 pilotos y 0 clientes pagos. `P-002` figura `Contacted` desde
+  2026-11-23 sin resultado documentado: no es una entrevista realizada. La
+  shortlist del Sales Agent tiene 11 empresas y ningún WhatsApp verificado. No
+  presentar prospectos como clientes ni interés como validación.
 - **Riesgo de promesas en la landing.** Cualquier texto sobre backups,
   seguridad, “sin tokens”, disponibilidad o soporte debe revisarse contra este
   documento antes de publicarse.
@@ -210,9 +218,11 @@ eliminación de datos.
   siguen abiertos. Ver [`PILOT_READINESS.md`](PILOT_READINESS.md).
 - **Discrepancia documental resuelta.** `PROXIMOS_PASOS.txt` fue actualizado
   para registrar DOVEXO como nombre aprobado, con dominio y marca pendientes.
-- **Restauración de backups no probada.** Existe el workflow `backup.yml`, los
-  scripts `backup.ps1`/`restore.ps1` y `docs/BACKUP_RESTORE.md`, pero no hay un
-  registro de restauración en staging.
+- **Restauración de backups: local probado, Neon pendiente (actualizado
+  2026-11-28).** Existen el workflow `backup.yml`, los scripts
+  `backup.ps1`/`restore.ps1`, `docs/BACKUP_RESTORE.md` y el ensayo
+  `scripts/backup-restore-rehearsal.ps1`, que pasó en local con datos ficticios.
+  Sigue sin haber restauración de producción ni de Neon en staging.
 - **Documentación de referencia creada.** `docs/EMAIL_RESEND.md`,
   `docs/ANDROID_RELEASE.md`, `docs/BACKUP_RESTORE.md` y `docs/TEAM_API.md` ya
   existen. Mantenerlos actualizados cuando cambie el proceso.
