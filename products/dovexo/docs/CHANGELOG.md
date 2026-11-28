@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-11-28 — B-6: revalidación de cupos al aceptar invitaciones
+
+- **B-6 corregido:** `accept_invitation` revalida el cupo del plan que
+  corresponde al rol antes de crear la membresía
+  (`_assert_role_seat_available` → `assert_can_invite_user` /
+  `assert_can_invite_technician`) y excluye la propia invitación del conteo de
+  pendientes (`exclude_invitation_id`). Sin cupo responde **403** sin crear
+  usuario, membresía ni dejar la invitación a medio aceptar. Cubre la invitación
+  emitida con cupo que se acepta después de una baja de plan o de otra aceptación
+  que ocupó el lugar.
+- **Tests:** 4 casos nuevos en `apps/api/tests/test_invitations.py` (último cupo
+  disponible, plan degradado, técnico que no consume cupo de oficina y cupo de
+  técnico ocupado); el archivo suma **25** y la suite backend queda en **247
+  passed**. Frontend **335** y build de **33 rutas** sin cambios. `ruff` y
+  `basedpyright` OK.
+- **Seguridad:** quedan corregidos A-1, M-1, B-1, B-5, M-2, M-3 y B-6.
+  B-2/B-3/B-4 siguen abiertos por severidad baja y no se tocaron.
+- **Sin deploy ni cambios en producción:** no se migró Neon ni se desplegó. No
+  hay backup real de Neon, restore en staging, email real ni G-02 resuelto.
+
 ## 2026-11-28 — Correcciones G-03 a G-06, M-2/M-3 y auditoría de calidad
 
 - **E2E local:** G-03 (orden “Programada” sin turno), G-04 (solicitud “En curso”
@@ -25,9 +45,9 @@
   `refresh_token` en el JSON y mantiene la cookie `HttpOnly`— y **M-3** —la
   solicitud se cierra solo si no quedan otras órdenes abiertas y registra
   `audit_service.record(action="service_request_closed", actor_user_id=...)` con
-  metadata—. Ambos con tests de backend y frontend. Sigue pendiente **B-6**
-  (revalidar cupos al aceptar la invitación); B-2/B-3/B-4 son bajos y no se
-  tocaron.
+  metadata—. Ambos con tests de backend y frontend. **B-6** (revalidar cupos al
+  aceptar la invitación) se corrigió después, en la misma fecha: ver la entrada
+  superior. B-2/B-3/B-4 son bajos y no se tocaron.
 - **Sin deploy:** no se aplicó ninguna migración en Neon, no se desplegó y los
   precios de producción no cambiaron.
 
@@ -68,7 +88,7 @@
 - Tests: backend **235**, frontend **326**, build de **33 rutas**; sin deploy.
 - **Corrección posterior (misma fecha):** G-03, G-04, G-05 y G-06 quedaron
   corregidos y verificados; solo G-02 sigue abierto. Los conteos vigentes son
-  backend **243** y frontend **335**. Ver la entrada superior.
+  backend **247** y frontend **335**. Ver la entrada de B-6.
 
 ## 2026-11-28 — Paquete de readiness comercial (solo documentación)
 

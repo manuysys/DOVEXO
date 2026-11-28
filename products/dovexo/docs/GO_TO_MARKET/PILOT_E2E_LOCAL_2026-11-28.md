@@ -242,7 +242,7 @@ Criterio de prioridad usado acá:
 | G-01 | La aceptación de invitación fallaba en la UI por contrato `tenant` vs. `tenants` | Corrida inicial: `POST .../accept` 200, usuario y membership activos, UI con error. Verificación posterior: aceptación de la cuenta Consulta 200, sesión en `/orders` y reload persistente | Bloqueaba el alta de técnicos y obligaba a intervención manual | **P1** (cerrado) | **Corregido y verificado en navegador el 2026-11-28** |
 | G-02 | No hay entrega real de enlaces ni emails de invitación, portal y presupuesto | Todos los enlaces se compartieron a mano en local | El onboarding no es autónomo; depende del fundador | **P1** | Abierto |
 | G-03 | La orden podía pasar a “Programada” sin turno | Corrida inicial: transición en la UI sin turno creado. Verificación posterior: en `WO-2026-0003` sin `scheduled_at` el botón no aparece y se muestra el aviso con enlace a `/agenda` (§3.5) | Agenda y estado de la orden inconsistentes | **P2** (cerrado) | **Corregido y verificado en navegador el 2026-11-28** |
-| G-04 | La solicitud seguía “En curso” en el portal después de finalizar la orden | Estado visto en el portal con la orden finalizada. Verificación posterior: `GET /service-requests/{id}` devuelve `closed` al finalizar la orden (§3.5) | El cliente veía un estado desactualizado | **P2** (cerrado) | **Corregido y verificado por API local el 2026-11-28** |
+| G-04 | La solicitud seguía “En curso” en el portal después de finalizar la orden | Estado visto en el portal con la orden finalizada. Verificación posterior: `GET /service-requests/{id}` devuelve `closed` al finalizar la orden si no quedan otras abiertas (§3.5) | El cliente veía un estado desactualizado | **P2** (cerrado) | **Corregido y verificado por API local el 2026-11-28** |
 | G-05 | El onboarding mostraba `Mi Empresa` como nombre por defecto | Campo del paso 1/4. Verificación posterior: `GET /onboarding` devuelve el nombre real del tenant (§3.5) | Fricción y riesgo de dejar el nombre equivocado | **P2** (cerrado) | **Corregido y verificado por API local el 2026-11-28** |
 | G-06 | La UI mostraba “Sin técnico asignado” junto al técnico asignado | Etiqueta visible en el selector/estado de la orden. Verificación posterior: la opción vacía dice “Quitar asignación” (§3.5) | Confusión sobre si la orden tiene técnico | **P3** (cerrado) | **Corregido y verificado en navegador el 2026-11-28** |
 
@@ -255,6 +255,11 @@ la tabla como registro del defecto y su cierre, con la evidencia de §3.2.1 y
 corte quedó en backend **243 passed**, frontend **335 passed** y build de **33
 rutas**; los cuatro gaps de producto se corrigieron después y se verificaron por
 API o navegador según §3.5.
+
+**Actualización posterior (misma fecha):** al cerrar **B-6** (revalidación de
+cupos al aceptar invitaciones, fuera del alcance de este recorrido) se sumaron 4
+tests y la suite backend quedó en **247 passed**; frontend **335** y build de
+**33 rutas** sin cambios. Este informe conserva los conteos del corte E2E.
 
 **Nota sobre G-02:** en local no se envía email real. Para un piloto, la entrega
 manual de enlaces puede ser un procedimiento aceptado al inicio, pero debe estar
@@ -280,9 +285,10 @@ escrito y no presentarse como automático. Ver
 - **Aislamiento entre tenants:** se usó un solo tenant; no se probó un segundo
   tenant ni un intento de acceso cruzado.
 - **Carga y rendimiento:** no se midió con volúmenes altos.
-- **`scripts/verify.ps1` completo:** no se reejecutó en esta sesión. Los conteos
-  usados son los de las suites corridas por separado: backend **243 passed**,
-  frontend **335 passed** y build de **33 rutas**.
+- **`scripts/verify.ps1` completo:** se reejecutó al cierre y terminó “Todo OK”;
+  los conteos vigentes son backend **247 passed**, frontend **335 passed**,
+  build de **33 rutas** y mobile install OK. Los 243 corresponden al corte
+  anterior a los tests de B-6.
 - **Correcciones G-03 a G-06 con el circuito completo:** se verificaron por API o
   navegador de forma puntual, no repitiendo registro, onboarding, importación,
   presupuesto y pago de punta a punta.
@@ -317,11 +323,12 @@ operación comercial. El cambio a Professional fue local y sin cobro.
 G-01, G-03, G-04, G-05 y G-06 se corrigieron y se verificaron el 2026-11-28: la
 aceptación de la cuenta Consulta inició sesión en `/orders` y la mantuvo tras
 recargar; la orden sin turno ya no se puede marcar “Programada”; la solicitud
-queda `closed` al finalizar la orden; el onboarding usa el nombre real del
+queda `closed` al finalizar la orden si no quedan otras abiertas; el onboarding usa el nombre real del
 tenant; y la orden asignada no muestra “Sin técnico asignado”. Queda **un P1
 abierto**: la entrega real de enlaces y emails (G-02). La suite de ese corte
 quedó en backend **243 passed**, frontend **335 passed** y build de **33 rutas**;
-no se reejecutó `scripts/verify.ps1`.
+al cierre de B-6 la suite quedó en **247** y `scripts/verify.ps1` completo
+terminó “Todo OK” (backend, frontend, build y mobile install).
 
 **Esta prueba no cierra ningún P0.** Precios, legal, soporte, backups, alta real
 en producción y eliminación de datos siguen como están en

@@ -1,6 +1,7 @@
 # Estado de ARVOKTA
 
-**Última actualización:** 2026-11-28 (cierre G-03 a G-06 y auditoría de calidad)
+**Última actualización:** 2026-11-28 (cierre G-03 a G-06, M-2/M-3, B-6 y
+auditoría de calidad)
 **Fase:** DOVEXO operativo en producción y en preparación comercial, con precios
 oficiales y ensayo de backup/restore ya resueltos **en local pero no en
 producción**; Sales Agent funcional en local con campañas ICP completas, target
@@ -30,10 +31,10 @@ Lo verificado en esta sesión, separando explícitamente local de producción:
 |---|---|---|
 | Precios | Oficiales **29.900 / 59.900 / 99.900** con cupos v2 (1/1/100, 3/5/1.000, 5/20/10.000) e IA sin tokens por plan. Landing y `/settings/billing` locales alineados; override de billing retirado | **Solo local**: no se migró Neon ni se desplegó |
 | Migraciones | `ad1d19f0512b` + `f3a7c1d9e5b2`, en una sola secuencia; 3 tests de migración en `test_migration_plan_pricing.py` | Código local; **no aplicadas en Neon** |
-| Tests | Backend **243 passed** (suite completa en corrida aislada); frontend **335 passed** con build de **33 rutas**; migración `f3a7c1d9e5b2` con 3 tests y test cruzado `brand.ts`/migración con 2. `ruff`, `basedpyright`, lint y typecheck OK; no se reejecutó `verify.ps1` | Local |
+| Tests | Backend **247 passed** (suite completa en corrida aislada; 243 en el corte de G-03 a G-06 y 4 tests nuevos al cerrar B-6); frontend **335 passed** con build de **33 rutas**; migración `f3a7c1d9e5b2` con 3 tests y test cruzado `brand.ts`/migración con 2; 25 tests en `test_invitations.py`. `ruff`, `basedpyright`, lint y typecheck OK; `scripts/verify.ps1` completo OK (backend, frontend, build y mobile install) | Local |
 | Backup/restore | Ensayo `scripts/backup-restore-rehearsal.ps1` PASS: 32/32 tablas con conteos iguales, 56 FKs, 0 no validadas, dump de 97.667 bytes, SHA-256 `ae93330a033d1a9958d2e0188959a248c45af3e57f79422bac315dde7e3fd837`, 240 entradas TOC, `health/ready` 200. `verify-restore.ps1` también pasó. Workflow `restore-staging.yml` manual validado en sintaxis y **no ejecutado**; `staging-local.ps1` idempotente sobre `saas_gestion_e2e` | PostgreSQL portable con datos ficticios; **no es un backup de Neon** |
 | Onboarding/E2E | Registro 201, onboarding 4/4, importación de 3 clientes, solicitud → orden → turno, PWA del técnico, presupuesto 54.450, aprobación pública, pago, portal y solicitud nueva. G-01, G-03, G-04, G-05 y G-06 corregidos y verificados (navegador o API local); **solo G-02 sigue abierto** | **Solo local**, base `saas_gestion_e2e`; no producción |
-| Seguridad | A-1, M-1, B-1 y B-5 corregidos antes; **M-2** corregido (la aceptación de invitación ya no devuelve `refresh_token` en el JSON y mantiene la cookie `HttpOnly`) y **M-3** corregido (la solicitud se cierra solo si no quedan otras órdenes abiertas, con `service_request_closed` en auditoría). **B-6 sigue pendiente** (revalidar cupos al aceptar la invitación); B-2/B-3/B-4 son bajos y no se tocaron | Local; sin cambios en producción |
+| Seguridad | **A-1, M-1, B-1, B-5, M-2, M-3 y B-6 corregidos.** M-2: la aceptación de invitación ya no devuelve `refresh_token` en el JSON y mantiene la cookie `HttpOnly`. M-3: la solicitud se cierra solo si no quedan otras órdenes abiertas, con `service_request_closed` en auditoría. B-6: al aceptar una invitación se revalidan los cupos del plan según el rol, excluyendo la propia invitación del conteo de pendientes; sin cupo responde 403 y no crea usuario, membresía ni deja la invitación a medio aceptar (4 tests nuevos; 25 en `test_invitations.py`). B-2/B-3/B-4 son bajos y no se tocaron | Local; sin cambios en producción |
 | Sales Agent | Target de **70 candidatas = 70 empresas = 70 leads**; **71 leads** en total por un lead extra fuera de target; 38 jobs de enriquecimiento de target (30 `completed` / 8 `failed`), 29 empresas enriquecidas; **shortlist local de 11** (7 capa A + 4 capa B); auditoría de calidad read-only con **244 flags** y **209 tests backend** | Local; **sin envíos** y sin verificación telefónica |
 
 Consecuencia operativa: hay que separar **precios** de **cupos**. En producción,
@@ -78,6 +79,10 @@ desplegado en Vercel y Neon. El estado técnico detallado vive en
   `saas_gestion_e2e` de forma idempotente (probado, `f3a7c1d9e5b2`, 32 tablas).
 - Los gaps G-01, G-03, G-04, G-05 y G-06 del E2E local quedaron corregidos y
   verificados el 2026-11-28; G-02 sigue abierto.
+- En seguridad, A-1, M-1, B-1, B-5, M-2, M-3 y **B-6** quedaron corregidos en
+  local. B-6 revalida los cupos del plan al aceptar una invitación, excluye la
+  propia invitación del conteo de pendientes y responde 403 sin crear usuario ni
+  membresía parcial. B-2/B-3/B-4 siguen abiertos por ser de severidad baja.
 - `/privacy` y `/terms` están online.
 
 ### Bloqueos para aceptar un cliente pago
@@ -125,8 +130,9 @@ entrevistas.
 - Crear staging y monitoreo de errores/uptime.
 - Cerrar G-02 del E2E local (email y links manuales). G-03, G-04, G-05 y G-06
   quedaron corregidos y verificados el 2026-11-28.
-- Resolver B-6: revalidar cupos al aceptar una invitación. M-2 y M-3 ya quedaron
-  corregidos.
+- B-6 quedó corregido el 2026-11-28 (revalidación de cupos al aceptar una
+  invitación), junto con M-2 y M-3. B-2/B-3/B-4 siguen abiertos por severidad
+  baja.
 
 ### Documentos de readiness comercial
 
@@ -367,6 +373,10 @@ El detalle con criterios de aceptación está en [`BACKLOG.md`](BACKLOG.md).
   (invitación de equipo) corregido y verificado en navegador (2026-11-28).
 - [x] G-03 a G-06 del E2E local corregidos y verificados el 2026-11-28 (navegador
   y API local); G-02 sigue abierto.
+- [x] B-6 corregido (2026-11-28): la aceptación de invitación revalida los cupos
+  del plan por rol, excluye la propia invitación del conteo de pendientes y
+  responde 403 sin crear usuario ni membresía parcial. 4 tests nuevos y 25 en
+  `apps/api/tests/test_invitations.py`.
 - [x] Workflow manual `restore-staging.yml` y `scripts/staging-local.ps1` +
   `LOCAL_STAGING.md` (2026-11-28). El workflow no se ejecutó contra Neon/staging.
 - [x] Auditoría de calidad del Sales Agent: CLI read-only
@@ -401,8 +411,9 @@ El detalle con criterios de aceptación está en [`BACKLOG.md`](BACKLOG.md).
 - Los tests de Sales Agent y NEXVIO: los conteos son los de la verificación de la
   sesión (209 backend, 158 frontend en Sales Agent; 126/90 y E2E 5/5 en NEXVIO);
   no se re-ejecutaron en esta actualización documental.
-- Los conteos de backend 243 y frontend 335 de DOVEXO: provienen de las suites
-  corridas en la sesión; `scripts/verify.ps1` completo no se reejecutó.
+- Los conteos de backend 247 y frontend 335 de DOVEXO: provienen de las suites
+  corridas en la sesión; `scripts/verify.ps1` completo **sí se reejecutó** y
+  terminó con “Todo OK” (backend, frontend, build y mobile install).
 
 ## Regla
 

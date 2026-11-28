@@ -1,6 +1,7 @@
 # Estado del proyecto
 
-**Última actualización:** 2026-11-28 (cierre G-03 a G-06 y auditoría de calidad)
+**Última actualización:** 2026-11-28 (cierre G-03 a G-06, M-2/M-3, B-6 y
+auditoría de calidad)
 **Fase:** preventa / customer discovery activa (GO_TO_MARKET) + precios oficiales
 29.900/59.900/99.900 con cupos v2 (ADR-029, **solo en código local**) +
 exportación CSV por tenant (ADR-028) + paquete de readiness comercial, con
@@ -38,10 +39,13 @@ sesión se aplicó en Neon ni se desplegó.
   **59.900**; la **landing de producción** sigue con **19.900/39.900/64.900** y la
   **base de producción** conserva `max_users` 1/5/20 y `ai_monthly_tokens`. **No
   se re-consultó producción en esta sesión.**
-- **Tests:** backend **243 passed** (suite completa en una corrida aislada, sin
-  otro pytest en paralelo), frontend **335 passed** y build de **33 rutas**. La
-  migración `f3a7c1d9e5b2` tiene 3 tests y el test cruzado `brand.ts`/migración
-  suma 2. **No se reejecutó `scripts/verify.ps1` completo.**
+- **Tests:** backend **247 passed** (suite completa en una corrida aislada, sin
+  otro pytest en paralelo; 243 en el corte de G-03 a G-06 y 247 al cerrar B-6,
+  con 4 tests nuevos de cupos en invitaciones), frontend **335 passed** y build
+  de **33 rutas**. La migración `f3a7c1d9e5b2` tiene 3 tests y el test cruzado
+  `brand.ts`/migración suma 2; `test_invitations.py` tiene 25 tests.
+  **`scripts/verify.ps1` completo se reejecutó y terminó “Todo OK”**
+  (backend, frontend, build y mobile install).
 - **No se aplicó ninguna migración en Neon y no se desplegó.** La secuencia queda
   pendiente de backup real, restore en staging y autorización.
 
@@ -84,7 +88,8 @@ sesión se aplicó en Neon ni se desplegó.
   y G-06 quedaron **corregidos y verificados** el 2026-11-28:
   - G-03: en navegador, la orden `WO-2026-0003` sin `scheduled_at` no muestra
     “Cambiar estado a Programada” y sí el aviso con enlace a `/agenda`.
-  - G-04: por API local, al finalizar la orden la solicitud devuelve `closed`.
+  - G-04: por API local, al finalizar la orden la solicitud devuelve `closed` si
+    no quedan otras órdenes abiertas (M-3).
   - G-05: por API local, el tenant nuevo devuelve su nombre en `GET /onboarding`
     (no “Mi Empresa”).
   - G-06: en navegador, la opción vacía del selector dice “Quitar asignación”.
@@ -95,12 +100,23 @@ sesión se aplicó en Neon ni se desplegó.
 
 ### Seguridad (2026-11-28)
 
-- La auditoría encontró **A-1, M-1, B-1, B-5, M-2 y M-3**, todos **corregidos**.
-  A-1, M-1 y B-5 están reflejados en el endurecimiento del workflow de restore;
-  B-1 en el script de staging local; M-2 eliminó el `refresh_token` del JSON de
-  aceptación manteniendo la cookie HttpOnly; M-3 cierra la solicitud solo si no
-  quedan otras órdenes abiertas y registra `service_request_closed` con actor.
-- Queda **pendiente B-6**: revalidar cupos al aceptar una invitación.
+- La auditoría encontró **A-1, M-1, B-1, B-5, M-2, M-3 y B-6**, todos
+  **corregidos** en local. A-1, M-1 y B-5 están reflejados en el endurecimiento
+  del workflow de restore; B-1 en el script de staging local; M-2 eliminó el
+  `refresh_token` del JSON de aceptación manteniendo la cookie HttpOnly; M-3
+  cierra la solicitud solo si no quedan otras órdenes abiertas y registra
+  `service_request_closed` con actor.
+- **B-6 corregido (2026-11-28):** `accept_invitation` revalida el cupo del plan
+  que corresponde al rol antes de crear la membresía
+  (`_assert_role_seat_available` → `assert_can_invite_user` /
+  `assert_can_invite_technician`). El conteo excluye la propia invitación
+  (`exclude_invitation_id`), porque en ese momento sigue pendiente aunque esté
+  consumiendo el lugar que el invitado ocupa. Sin cupo la respuesta es **403**
+  con mensaje explícito y **no** se crea usuario, membresía ni queda la
+  invitación a medio aceptar. Cubierto con 4 tests nuevos (último cupo
+  disponible, plan degradado, técnico que no consume cupo de oficina y cupo de
+  técnico ocupado) en `apps/api/tests/test_invitations.py`, que suma **25**.
+- B-2/B-3/B-4 son de severidad baja y no se tocaron.
 - No se re-auditó producción en esta sesión.
 
 ### Shortlist comercial
@@ -512,7 +528,8 @@ cuando cambie la UI del panel.
   fotos con validación de tipo/tamaño.
 - [x] Auth móvil para técnicos: login, refresh rotativo y logout sin cookies.
 - [x] Invitaciones de equipo con token hasheado, expiración, reenvío, revocación
-  y aceptación; límites de usuarios/técnicos con lock.
+  y aceptación; límites de usuarios/técnicos con lock y **revalidación del cupo
+  al aceptar** (B-6, 2026-11-28).
 - [x] Email transaccional con proveedor `console` y Resend opcional; registro de
   envíos e idempotencia. Sin dominio verificado no hay entrega productiva.
 - [x] Portal del cliente: acceso seguro generado desde la ficha del cliente,
@@ -620,8 +637,8 @@ cuando cambie la UI del panel.
   preparar `saas_gestion_e2e` de forma idempotente; probado sobre esa base
   (`f3a7c1d9e5b2`, 32 tablas), sin imprimir la clave local.
 - [x] 179 pruebas pytest al cierre del bloque 2026-11-11. La cifra vigente es
-  243 (2026-11-28, con la migración de precios, sus tres tests, el test cruzado
-  de precios y las correcciones de G-04 y G-05; 235 al cierre anterior).
+  247 (2026-11-28, al cerrar B-6 con 4 tests de revalidación de cupos en
+  invitaciones; 243 al cierre de G-03 a G-06; 235 al cierre anterior).
 
 ### Frontend
 
