@@ -30,11 +30,12 @@ provider activo es el de consola (`configured=false`, `mode=console`).
   enriquecidas. Contactos publicados: 29 emails, 88 teléfonos y 32 WhatsApp.
 - **Ningún WhatsApp de la campaña está verificado**: los 2 que figuraban como
   `verified` no resistieron el control. Todo es publicación, no recepción.
-- **Shortlist final: 11 empresas (7 capa A + 4 capa B)**, en
-  [`docs/GO_TO_MARKET/DOVEXO_SHORTLIST_2026-11-28.md`](GO_TO_MARKET/DOVEXO_SHORTLIST_2026-11-28.md)
+- **Shortlist final: 11 empresas (7 capa A + 4 capa B)**, en el informe
+  [`GO_TO_MARKET/DOVEXO_SHORTLIST_2026-11-28.md`](GO_TO_MARKET/DOVEXO_SHORTLIST_2026-11-28.md)
   y `backend/data/dovexo_shortlist_2026-11-28.csv`. **Prof Instalaciones SRL**
-  quedó fuera por tamaño/marca. No se envió ningún mensaje ni se hicieron
-  llamadas; la lista es para revisión y aprobación humana.
+  quedó fuera por tamaño/marca. El CSV debe quedar en **11 filas**: verificar que
+  no conserve la fila de Prof Instalaciones antes de usarlo. No se envió ningún
+  mensaje ni se hicieron llamadas; la lista es para revisión y aprobación humana.
 - **P-002** figura `Contacted` desde 2026-11-23 con próxima acción “Entrevista
   2026-11-24 mediodía” y **sin resultado documentado**; no cuenta como entrevista
   realizada. Los 21 prospectos de `PROSPECTS.csv` siguen con
@@ -156,8 +157,11 @@ sesgo hacia soporte informático:
 - **Distribución:** appliance 84; HVAC 78; gates 43; security 43; electrical 32;
   industrial 6. Soporte informático sigue con 135 empresas, pero **ya no domina**
   el total.
-- **70 candidatas DOVEXO contactables** en la target list.
+- **70 candidatas DOVEXO contactables** en la target list (**70 candidatas = 70
+  empresas = 70 leads**).
 - **71 leads:** 69 `new` y 2 `replied`; **68 leads nuevos creados por el CLI**.
+  Los 2 `replied` corresponden a leads 1 y 3 y son un artefacto de la simulación
+  de consola, no respuestas reales: normalizar antes de usar el CRM.
 - **Scores:** 6 con 70 o más, 56 entre 50 y 69 y 9 con menos de 50.
 - **Contactos:** 149 teléfonos, 48 emails y 32 WhatsApp; 114 empresas con
   teléfono, 40 con email y 22 con WhatsApp. De WhatsApp, **32 publicados y
@@ -256,9 +260,12 @@ El relevamiento nacional posterior dejó 212 empresas (37 con sitio web); el
 detalle y el reintento de las cuatro provincias fallidas están en la Fase 3B.
 
 Las seis campañas ICP por rubro del 2026-11-28 completaron **36/36 search runs**
-y dejaron **417 empresas** (64 con web), **70 candidatas contactables**, **71
-leads** y **68 leads nuevos por CLI**. Las target lists locales tienen 70 y 20
-filas. No se envió nada.
+y dejaron **417 empresas** (64 con web), **70 candidatas = 70 empresas = 70
+leads**, **71 leads** y **68 leads nuevos por CLI**. El enriquecimiento de la
+target dejó **38 jobs (30 `completed` / 8 `failed`)** y **29 empresas
+enriquecidas**. La shortlist local quedó en **11 empresas (7 capa A + 4 capa B)**
+tras retirar Prof Instalaciones SRL. Las target lists locales tienen 70 y 20
+filas. **No hay ningún WhatsApp verificado y no se envió nada.**
 
 Las pruebas de WhatsApp usan el provider de consola y números de simulación. No
 se envió ningún mensaje real a terceros. Las conversaciones simuladas con

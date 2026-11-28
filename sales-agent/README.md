@@ -21,8 +21,11 @@ sigue con 135 empresas, pero ya no domina el total.
 La target list local tiene **70 candidatas DOVEXO contactables** y un top 20. Se
 crearon **71 leads** (69 `new`, 2 `replied`); **68 los generó el CLI**
 `app.tools.build_dovexo_targets`. Los scores quedaron en 6 con 70+, 56 entre 50 y
-69 y 9 con menos de 50. Hay **149 teléfonos, 48 emails y 32 WhatsApp**; de
-WhatsApp, 30 están publicados y **2 verificados manualmente**.
+69 y 9 con menos de 50. Hay **149 teléfonos, 48 emails y 32 WhatsApp**; todos
+son datos publicados. **Ningún WhatsApp está verificado**: los 2 que figuraban
+como verificados no resistieron el control (números fijos, sin `verified_at`).
+La shortlist local quedó en **11 empresas** (7 capa A + 4 capa B) después de
+retirar Prof Instalaciones SRL por tamaño/marca.
 
 Los archivos de la target list son locales y **no se versionan**. Son contactos
 publicados, no verificados; el top 20 incluye empresas grandes que requieren

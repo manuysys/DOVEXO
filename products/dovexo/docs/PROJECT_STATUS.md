@@ -21,7 +21,8 @@ sesión se aplicó en Neon ni se desplegó.
 ### Precios oficiales y migraciones
 
 - **Precios oficiales aprobados:** Starter **29.900**, Professional **59.900** y
-  Business **99.900** ARS/mes (ADR-029, que supera a ADR-027 **solo en precios**).
+  Business **99.900** ARS/mes ([ADR-029](DECISIONS.md), que supera a ADR-027
+  **solo en precios**).
 - **Cupos v2 sin cambios** (ADR-027): oficina/técnicos/órdenes nuevas por mes de
   **1/1/100**, **3/5/1.000** y **5/20/10.000**. La IA está incluida, sin tokens
   ni cuota comercial por plan.
@@ -77,6 +78,15 @@ sesión se aplicó en Neon ni se desplegó.
   [`GO_TO_MARKET/PILOT_E2E_LOCAL_2026-11-28.md`](GO_TO_MARKET/PILOT_E2E_LOCAL_2026-11-28.md).
 - **No se probó** email real, producción, Neon, backup dentro del E2E, APK,
   aislamiento entre tenants ni carga.
+
+### Shortlist comercial
+
+La depuración de la lista de contacto del Sales Agent quedó documentada en
+[`DOVEXO_SHORTLIST_2026-11-28.md`](../../../sales-agent/docs/GO_TO_MARKET/DOVEXO_SHORTLIST_2026-11-28.md):
+**11 empresas** (7 capa A + 4 capa B), con Prof Instalaciones SRL retirada por
+tamaño/marca, un duplicado real (Refrigeración Pastoriza, leads 45/46), 21 de las
+70 mal clasificadas o fuera de ICP y ningún WhatsApp verificado. Es preselección
+para revisión humana, no una lista de contactos aprobados.
 
 ## Resumen
 
