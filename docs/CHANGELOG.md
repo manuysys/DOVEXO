@@ -1,5 +1,31 @@
 # Changelog de ARVOKTA
 
+## 2026-11-28 — Correcciones G-03 a G-06, hardening y auditoría de calidad
+
+- **DOVEXO, E2E local:** G-03 (orden “Programada” sin turno), G-04 (solicitud
+  “En curso” tras finalizar la orden), G-05 (onboarding con “Mi Empresa”) y G-06
+  (etiqueta de técnico) corregidos y verificados el 2026-11-28. G-03 y G-06 en
+  navegador; G-04 y G-05 por API local. G-01 ya estaba cerrado. Queda abierto
+  **G-02 (P1)**: email y links de invitación, portal y presupuesto manuales.
+- **DOVEXO, tests:** backend **241 passed** (suite completa aislada), frontend
+  **335 passed**, build de **33 rutas**; migración `f3a7c1d9e5b2` con 3 tests y
+  test cruzado `brand.ts`/migración con 2. No se reejecutó `scripts/verify.ps1`.
+- **DOVEXO, backup/staging:** `.github/workflows/restore-staging.yml` manual,
+  fail-closed, con binding de artifact y `--single-transaction`; validado en
+  sintaxis y **no ejecutado** contra Neon ni staging. `scripts/staging-local.ps1`
+  y `docs/LOCAL_STAGING.md` preparan `saas_gestion_e2e` de forma idempotente
+  (probado, `f3a7c1d9e5b2`, 32 tablas), sin imprimir la clave local.
+- **DOVEXO, seguridad:** auditoría de la sesión con A-1, M-1, B-1 y B-5
+  corregidos. Quedan pendientes M-2 (refresh token en el body de la invitación),
+  M-3 (cierre de solicitud sin evento propio) y B-6 (cupos no revalidados al
+  aceptar la invitación).
+- **Sales Agent:** CLI de auditoría read-only `app.tools.audit_dovexo_targets` y
+  `docs/QUALITY_AUDIT.md`; **209 tests backend** y **244 flags**. Detectó el
+  duplicado de Refrigeración Pastoriza, los 2 `replied` simulados y los 2 WhatsApp
+  `verified` sin `verified_at`. Shortlist de 11 sin cambios y **sin envíos**.
+- **Sin deploy ni cambios de precios en producción.** No se aplicó ninguna
+  migración en Neon y no se desplegó.
+
 ## 2026-11-28 — Precios oficiales, backup local y shortlist de DOVEXO
 
 - DOVEXO: precios oficiales **29.900 / 59.900 / 99.900** con cupos v2
@@ -28,6 +54,10 @@
   `Contacted` sin resultado y los 21 prospectos tienen `contact_permission=none`.
 - Se agregaron los procedimientos comerciales, demo, incidentes y cobro manual;
   legal y soporte siguen pendientes. NEXVIO no recibió funcionalidades nuevas.
+- **Corrección posterior (misma fecha):** de los 5 gaps de esta entrada, G-03,
+  G-04, G-05 y G-06 quedaron corregidos y verificados; solo G-02 sigue abierto.
+  Los conteos vigentes son backend **241** y frontend **335**. Ver la entrada
+  superior.
 
 ## 2026-11-28 — Campañas ICP completas, target list y scoring por rubro
 

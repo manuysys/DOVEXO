@@ -19,14 +19,25 @@
   un artifact real y restore en staging.
 - **E2E local:** registro, onboarding 4/4, importación, solicitud → orden →
   turno, PWA del técnico, presupuesto, aprobación, pago y portal verificados en
-  `saas_gestion_e2e`. G-01 (invitación) **corregido y verificado en navegador**
-  con una cuenta Consulta y reload persistente. Quedan:
+  `saas_gestion_e2e`. **G-01, G-03, G-04, G-05 y G-06 corregidos y verificados el
+  2026-11-28** (navegador o API local según el caso; detalle en
+  `GO_TO_MARKET/PILOT_E2E_LOCAL_2026-11-28.md` §3.5). Queda **un solo gap
+  abierto**:
   - G-02 (P1): email/links de invitación, portal y presupuesto se copian a mano.
-  - G-03 (P2): la orden puede pasar a “Programada” sin turno.
-  - G-04 (P2): la solicitud sigue “En curso” en el portal tras finalizar la orden.
-  - G-05 (P2): el onboarding muestra “Mi Empresa” por defecto.
-  - G-06 (P3): la etiqueta de técnico muestra “Sin técnico asignado” junto al
-    técnico asignado.
+- **Restore de staging:** se agregó `.github/workflows/restore-staging.yml`
+  (manual, fail-closed, binding del artifact por nombre y SHA-256 y
+  `--single-transaction` en el modo `clean`). Está **validado en sintaxis y no se
+  ejecutó** contra Neon ni staging: no reemplaza el P0 de backup real.
+- **Staging local:** `scripts/staging-local.ps1` y `docs/LOCAL_STAGING.md`
+  preparan `saas_gestion_e2e` de forma idempotente sobre el PostgreSQL portable.
+  Probado sobre esa base (`f3a7c1d9e5b2`, 32 tablas); no es staging de Neon y no
+  imprime la clave local.
+- **Seguridad (2026-11-28):** la auditoría de la sesión encontró A-1, M-1, B-1 y
+  B-5, que quedaron **corregidos**; A-1, M-1 y B-5 están reflejados en el
+  endurecimiento del workflow de restore y B-1 en el script de staging local.
+  Quedan **pendientes y sin resolver** M-2 (refresh token en el body de la
+  invitación), M-3 (cierre de solicitud sin evento propio) y B-6 (cupos no
+  revalidados al aceptar la invitación).
 - **Sales Agent:** shortlist de **11** (7 capa A + 4 capa B), con Prof
   Instalaciones SRL retirada por tamaño/marca. **No hay ningún WhatsApp
   verificado**: los 2 que figuraban no resistieron el control; el resto es
@@ -72,18 +83,20 @@ eliminación de datos.
   restore pasó con datos ficticios (ver “Cierre local 2026-11-28”). El workflow
   diario sigue usando `NEON_DATABASE_URL`, pero no hay evidencia de que el
   secreto esté configurado, de un artifact real ni de una restauración de
-  producción. **No prometer continuidad ni recuperación.**
+  producción. Existe además un workflow manual de restore a staging, **no
+  ejecutado**. **No prometer continuidad ni recuperación.**
 - **Onboarding probado solo en local (actualizado 2026-11-28).** Registro,
   onboarding de cuatro pasos, importación, presupuesto, orden, pago y portal se
   recorrieron completos sobre `saas_gestion_e2e`, pero **no se creó un tenant
   real de prueba en producción**. El único tenant conocido es `servicios-demo`.
 - **Invitaciones y portal sin email real (G-02).** El proveedor de email es
   `console`; los enlaces de invitación, portal y presupuesto se copian a mano. No
-  prometer entrega por correo. G-01 (aceptación de invitación) sí quedó corregido
-  y verificado en navegador.
-- **Gaps de producto del E2E local.** G-03: orden “Programada” sin turno (P2).
-  G-04: solicitud “En curso” tras finalizar la orden (P2). G-05: onboarding con
-  “Mi Empresa” por defecto (P2). G-06: etiqueta de técnico (P3).
+  prometer entrega por correo. G-01 (aceptación de invitación), G-03, G-04, G-05
+  y G-06 sí quedaron corregidos y verificados el 2026-11-28.
+- **Gaps de producto del E2E local (actualizado 2026-11-28).** G-03, G-04, G-05 y
+  G-06 quedaron **corregidos y verificados** en navegador o por API local; G-01
+  ya lo estaba. Solo sigue abierto G-02 (email y links manuales, P1). Detalle en
+  `GO_TO_MARKET/PILOT_E2E_LOCAL_2026-11-28.md`.
 - **Eliminación de datos pendiente.** La exportación CSV está verificada en
   producción (2026-11-27); la eliminación de un tenant no está implementada.
 - **Estado comercial.** 21 prospectos con `contact_permission=none`, 0

@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-**Última actualización:** 2026-11-28
+**Última actualización:** 2026-11-28 (cierre G-03 a G-06 y auditoría de calidad)
 **Fase:** preventa / customer discovery activa (GO_TO_MARKET) + precios oficiales
 29.900/59.900/99.900 con cupos v2 (ADR-029, **solo en código local**) +
 exportación CSV por tenant (ADR-028) + paquete de readiness comercial, con
@@ -38,8 +38,10 @@ sesión se aplicó en Neon ni se desplegó.
   **59.900**; la **landing de producción** sigue con **19.900/39.900/64.900** y la
   **base de producción** conserva `max_users` 1/5/20 y `ai_monthly_tokens`. **No
   se re-consultó producción en esta sesión.**
-- **Tests:** backend **235**, frontend **326** y build de **33 rutas**, según la
-  sesión de implementación.
+- **Tests:** backend **241 passed** (suite completa en una corrida aislada, sin
+  otro pytest en paralelo), frontend **335 passed** y build de **33 rutas**. La
+  migración `f3a7c1d9e5b2` tiene 3 tests y el test cruzado `brand.ts`/migración
+  suma 2. **No se reejecutó `scripts/verify.ps1` completo.**
 - **No se aplicó ninguna migración en Neon y no se desplegó.** La secuencia queda
   pendiente de backup real, restore en staging y autorización.
 
@@ -56,6 +58,14 @@ sesión se aplicó en Neon ni se desplegó.
   (conexión directa sin `-pooler`, `sslmode=require`) y un staging independiente.
   No hay backup real de Neon ni restauración de producción. El P0 de backup **no
   está cerrado**.
+- **Restore a staging:** se agregó `.github/workflows/restore-staging.yml`
+  (solo `workflow_dispatch`, fail-closed, binding del artifact por nombre y
+  SHA-256, `--single-transaction` en el modo `clean`). **Validado en sintaxis, no
+  ejecutado** contra Neon ni staging.
+- **Staging local:** `scripts/staging-local.ps1` y
+  [`LOCAL_STAGING.md`](LOCAL_STAGING.md) preparan `saas_gestion_e2e` de forma
+  idempotente sobre el PostgreSQL portable; probado sobre esa base
+  (`f3a7c1d9e5b2`, 32 tablas). No es staging de Neon y no imprime la clave local.
 - Runbook: [`BACKUP_STAGING_RUNBOOK.md`](BACKUP_STAGING_RUNBOOK.md).
 
 ### Onboarding y E2E local
@@ -70,14 +80,28 @@ sesión se aplicó en Neon ni se desplegó.
 - **G-01 (invitación de equipo) corregido y verificado en navegador:** aceptación
   de `viewer.e2e.dovexo@example.com` 200, sesión en `/orders`, recarga persistente
   y cookie refresh `HttpOnly`.
-- **Gaps abiertos:** G-02 email y links manuales (P1), G-03 orden “Programada” sin
-  turno (P2), G-04 solicitud que sigue “En curso” tras finalizar la orden (P2),
-  G-05 onboarding con “Mi Empresa” por defecto (P2) y G-06 etiqueta de técnico
-  (P3).
+- **Gaps:** G-02 (email y links manuales) sigue **abierto (P1)**. G-03, G-04, G-05
+  y G-06 quedaron **corregidos y verificados** el 2026-11-28:
+  - G-03: en navegador, la orden `WO-2026-0003` sin `scheduled_at` no muestra
+    “Cambiar estado a Programada” y sí el aviso con enlace a `/agenda`.
+  - G-04: por API local, al finalizar la orden la solicitud devuelve `closed`.
+  - G-05: por API local, el tenant nuevo devuelve su nombre en `GET /onboarding`
+    (no “Mi Empresa”).
+  - G-06: en navegador, la opción vacía del selector dice “Quitar asignación”.
 - Detalle completo en
   [`GO_TO_MARKET/PILOT_E2E_LOCAL_2026-11-28.md`](GO_TO_MARKET/PILOT_E2E_LOCAL_2026-11-28.md).
 - **No se probó** email real, producción, Neon, backup dentro del E2E, APK,
   aislamiento entre tenants ni carga.
+
+### Seguridad (2026-11-28)
+
+- La auditoría de la sesión encontró **A-1, M-1, B-1 y B-5**, que quedaron
+  **corregidos**. A-1, M-1 y B-5 están reflejados en el endurecimiento del
+  workflow de restore; B-1, en que el script de staging local no imprime la clave.
+- Quedan **pendientes y sin resolver**: M-2 (refresh token en el body de la
+  invitación), M-3 (cierre de solicitud sin evento propio) y B-6 (cupos no
+  revalidados al aceptar la invitación).
+- No se re-auditó producción en esta sesión.
 
 ### Shortlist comercial
 
@@ -137,8 +161,8 @@ Se preparó el paquete de readiness para revisión del fundador en `docs/` y
 | Precios | **EN CURSO**: precios oficiales 29.900/59.900/99.900 en código local con cupos v2 y billing sin override. `/api/v1/plans` de producción ya devuelve esos importes y la demo tiene `price_snapshot` 59.900, pero la landing de producción sigue con 19.900/39.900/64.900 y la base conserva cupos viejos y `ai_monthly_tokens`. `ad1d19f0512b` + `f3a7c1d9e5b2` no aplicadas ni desplegadas |
 | Legal | **BLOQUEADO**: `/privacy` y `/terms` online con “Borrador a revisar por asesor legal”; sin región ni retención definitivas |
 | Soporte | **BLOQUEADO**: `hola@arvokta.com` pendiente de activación; no hay buzón verificado ni canal formal; la FAQ está en la landing, no hay `/faq` |
-| Backups | **EN CURSO**: ensayo local PASS con PostgreSQL portable (32/32 tablas, 56 FKs, SHA-256 registrado); el workflow diario usa `NEON_DATABASE_URL`, pero no hay secreto configurado, artifact real de Neon ni restauración en staging |
-| Onboarding | **VERIFICADO EN LOCAL**: registro, onboarding de 4 pasos, importador, orden, presupuesto, pago y portal recorridos sobre `saas_gestion_e2e`; **no se creó un tenant real de prueba en producción** |
+| Backups | **EN CURSO**: ensayo local PASS con PostgreSQL portable (32/32 tablas, 56 FKs, SHA-256 registrado); el workflow diario usa `NEON_DATABASE_URL`, pero no hay secreto configurado, artifact real de Neon ni restauración en staging. Hay un workflow manual de restore a staging, **no ejecutado** |
+| Onboarding | **VERIFICADO EN LOCAL**: registro, onboarding de 4 pasos, importador, orden, presupuesto, pago y portal recorridos sobre `saas_gestion_e2e`; gaps G-01 y G-03 a G-06 corregidos, solo G-02 abierto; **no se creó un tenant real de prueba en producción** |
 | Cobro | **PENDIENTE**: sin Mercado Pago, sin cobro automático y sin facturación de suscripciones |
 | Pilotos | **PENDIENTE**: 21 prospectos y 0 entrevistas; 0 clientes pagos |
 | Eliminación de datos | **PENDIENTE**: la exportación CSV no cubre el borrado del tenant |
@@ -589,9 +613,15 @@ cuando cambie la UI del panel.
   `scripts/verify-restore.ps1`) con PostgreSQL portable y datos ficticios,
   documentado en [`BACKUP_STAGING_RUNBOOK.md`](BACKUP_STAGING_RUNBOOK.md). **No es
   un backup de Neon.**
+- [x] Workflow manual `.github/workflows/restore-staging.yml` (2026-11-28) para
+  restaurar un artifact de backup en staging, con guardas fail-closed y
+  verificación de SHA-256. **No ejecutado** contra Neon ni staging.
+- [x] `scripts/staging-local.ps1` + [`LOCAL_STAGING.md`](LOCAL_STAGING.md) para
+  preparar `saas_gestion_e2e` de forma idempotente; probado sobre esa base
+  (`f3a7c1d9e5b2`, 32 tablas), sin imprimir la clave local.
 - [x] 179 pruebas pytest al cierre del bloque 2026-11-11. La cifra vigente es
-  235 (2026-11-28, con la migración de precios y sus tres tests; 232 al
-  2026-11-27 con la exportación CSV).
+  241 (2026-11-28, con la migración de precios, sus tres tests, el test cruzado
+  de precios y las correcciones de G-04 y G-05; 235 al cierre anterior).
 
 ### Frontend
 
@@ -639,8 +669,9 @@ cuando cambie la UI del panel.
 - [x] Onboarding en `/onboarding`: asistente de cuatro pasos (empresa, servicios
   y horarios, equipo, primeros datos) con progreso guardado y reanudable.
 - [x] Checklist de inicio en el dashboard (`OnboardingChecklist`).
-- [x] Vitest con 326 pruebas al 2026-11-28 (317 al 2026-11-27; 284 al 2026-11-24;
-  281 al 2026-11-18; 210 al cierre del bloque 2026-11-11).
+- [x] Vitest con 335 pruebas al 2026-11-28 (326 al cierre anterior; 317 al
+  2026-11-27; 284 al 2026-11-24; 281 al 2026-11-18; 210 al cierre del bloque
+  2026-11-11).
 - [x] Exportación CSV en `/settings/export`: cuatro tarjetas (clientes, órdenes,
   presupuestos y pagos), descarga con el nombre que fija el backend y estados de
   error y carga.
@@ -999,11 +1030,10 @@ Free de Neon y el plan Hobby de Vercel tienen límites de uso y cold starts.
 - [ ] Crear un tenant real de prueba en producción y recorrer el onboarding de
   cuatro pasos con acompañamiento (`docs/GO_TO_MARKET/PILOT_ONBOARDING.md`). El
   recorrido completo ya se verificó en local; en producción no se ejecutó todavía.
-- [ ] Cerrar los gaps del E2E local (ver
-  `docs/GO_TO_MARKET/PILOT_E2E_LOCAL_2026-11-28.md`): G-02 email y links manuales
-  (P1); G-03 orden “Programada” sin turno, G-04 solicitud que sigue “En curso” tras
-  finalizar la orden y G-05 onboarding con “Mi Empresa” por defecto (P2); G-06
-  etiqueta de técnico (P3). G-01 quedó corregido y verificado en navegador.
+- [ ] Cerrar G-02 del E2E local (ver
+  `docs/GO_TO_MARKET/PILOT_E2E_LOCAL_2026-11-28.md`): email y links de invitación,
+  portal y presupuesto manuales (P1). G-01, G-03, G-04, G-05 y G-06 quedaron
+  corregidos y verificados el 2026-11-28.
 - [ ] Implementar la eliminación de datos de un tenant. La exportación CSV ya
   está; el borrado no.
 - [ ] Aplicar `ad1d19f0512b` + `f3a7c1d9e5b2` en Neon **en una sola secuencia**,
@@ -1133,9 +1163,9 @@ canal de soporte y revisión legal).
   real.
 - **Email y links siguen manuales (G-02).** El proveedor es `console`; invitación
   y acceso al portal se copian a mano. No prometer entrega por correo.
-- **Gaps del E2E local abiertos:** G-03 orden “Programada” sin turno, G-04
-  solicitud que sigue “En curso” tras finalizar la orden, G-05 onboarding con “Mi
-  Empresa” por defecto y G-06 etiqueta de técnico. G-01 quedó corregido.
+- **Gaps del E2E local:** G-01, G-03, G-04, G-05 y G-06 quedaron corregidos y
+  verificados el 2026-11-28. Sigue abierto **G-02**: email y links de invitación,
+  portal y presupuesto se copian a mano.
 - **No hay canal de soporte formal ni buzón verificado.** `hola@arvokta.com`
   figura como pendiente en `brand.ts`; no publicarlo como operativo.
 - **No hay eliminación de datos de un tenant.** La exportación CSV está

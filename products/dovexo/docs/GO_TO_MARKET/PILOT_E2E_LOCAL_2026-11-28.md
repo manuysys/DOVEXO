@@ -4,12 +4,14 @@
 **Tipo:** evidencia de una prueba de punta a punta en entorno local, ejecutada
 con Playwright contra la web y la API locales, con verificación puntual en la
 base.
-**Estado:** circuito completo recorrido en local; **G-01 corregido y verificado
-en navegador el 2026-11-28**. **No es producción y no habilita un piloto real.**
+**Estado:** circuito completo recorrido en local; **G-01, G-03, G-04, G-05 y G-06
+corregidos y verificados el 2026-11-28**. **No es producción y no habilita un
+piloto real.**
 **Datos:** todos ficticios. No se usaron datos de clientes reales.
-**Resultado:** el flujo funciona en local. Quedan **5 gaps abiertos** (1 P1, 3 P2
-y 1 P3): la entrega real de enlaces y emails sigue bloqueando el onboarding
-autónomo.
+**Resultado:** el flujo funciona en local. Queda **1 gap abierto: G-02 (P1)**,
+la entrega real de enlaces y emails, que sigue bloqueando el onboarding
+autónomo. Los otros cinco gaps están cerrados con evidencia de navegador o de API
+local.
 
 **Documentos relacionados:**
 
@@ -101,9 +103,10 @@ sin endpoint propio registrado.
 | 6 | Onboarding 4/4: importación, confirmación | `POST /api/v1/imports/customers/commit` | 200 | 3 clientes ficticios creados |
 | 7 | Finalización del onboarding | `POST /api/v1/onboarding/complete` | 200 | Onboarding marcado como completo |
 
-**Observación:** el nombre `Mi Empresa` del paso 2 es un default de la UI, no un
-dato del tenant. Obliga a reescribir el campo y es un punto de error en un alta
-real (gap G-05).
+**Observación:** el nombre `Mi Empresa` del paso 2 era un default del backend, no
+un dato del tenant, y obligaba a reescribir el campo (gap G-05). **Corregido el
+2026-11-28:** un tenant nuevo devuelve su propio nombre en
+`GET /api/v1/onboarding` (ver §3.5).
 
 ### 3.2 Equipo y aceptación de la invitación
 
@@ -172,6 +175,22 @@ fueron reportados por el agente frontend; este documento no transcribe conteos.
 - El pago registrado cubre el total del presupuesto; queda como registro
   operativo, no como cobro online.
 
+### 3.5 Verificación de las correcciones G-03 a G-06 (2026-11-28)
+
+Se corrigieron los cuatro gaps de producto después de la corrida original. La
+evidencia es de la web y la API locales; no se repitió el circuito completo.
+
+| Gap | Qué se corrigió | Evidencia | Alcance |
+|---|---|---|---|
+| G-03 | La UI ya no ofrece “Cambiar estado a Programada” en una orden sin `scheduled_at`; muestra “Para programar la orden, creá primero el turno en Agenda.” con enlace a `/agenda` | Navegador local: orden `WO-2026-0003` en `/orders/bdf2069c-1312-4bec-b26f-2902ce887e27`; el botón no aparece y el aviso con el enlace sí | Frontend |
+| G-04 | Al finalizar una orden con `service_request_id`, la solicitud pasa a `closed` | API local: `POST /auth/login` 200 → request 201 → convert 201 → `scheduled`/`in_progress`/`finished` 200 → `GET /service-requests/{id}` devuelve `closed`. Cubierto por tests de backend | Backend |
+| G-05 | El onboarding usa el nombre real del tenant en lugar de `Mi Empresa` | API local: el tenant nuevo `Onboarding Default 1795905945` devuelve ese nombre en `GET /onboarding` (200) | Backend |
+| G-06 | En una orden asignada, la opción vacía del selector dice “Quitar asignación” en lugar de “Sin técnico asignado” | Navegador local sobre la orden asignada | Frontend |
+
+**Nota sobre G-05:** `Onboarding Default 1795905945` es el nombre que generó el
+propio alta automatizada del tenant de prueba; se usa como identificador, no como
+nombre comercial.
+
 ---
 
 ## 4. Verificaciones en base, panel y pantalla
@@ -222,18 +241,20 @@ Criterio de prioridad usado acá:
 |---|---|---|---|---|---|
 | G-01 | La aceptación de invitación fallaba en la UI por contrato `tenant` vs. `tenants` | Corrida inicial: `POST .../accept` 200, usuario y membership activos, UI con error. Verificación posterior: aceptación de la cuenta Consulta 200, sesión en `/orders` y reload persistente | Bloqueaba el alta de técnicos y obligaba a intervención manual | **P1** (cerrado) | **Corregido y verificado en navegador el 2026-11-28** |
 | G-02 | No hay entrega real de enlaces ni emails de invitación, portal y presupuesto | Todos los enlaces se compartieron a mano en local | El onboarding no es autónomo; depende del fundador | **P1** | Abierto |
-| G-03 | La orden puede pasar a “Programada” sin turno | Transición observada en la UI sin turno creado | Agenda y estado de la orden inconsistentes | **P2** | Abierto |
-| G-04 | La solicitud sigue “En curso” en el portal después de finalizar la orden | Estado visto en el portal con la orden finalizada | El cliente ve un estado desactualizado | **P2** | Abierto |
-| G-05 | El onboarding muestra `Mi Empresa` como nombre por defecto | Campo del paso 1/4 | Fricción y riesgo de dejar el nombre equivocado | **P2** | Abierto |
-| G-06 | La UI muestra “Sin técnico asignado” junto al técnico asignado | Etiqueta visible en el selector/estado de la orden | Confusión sobre si la orden tiene técnico | **P3** | Abierto |
+| G-03 | La orden podía pasar a “Programada” sin turno | Corrida inicial: transición en la UI sin turno creado. Verificación posterior: en `WO-2026-0003` sin `scheduled_at` el botón no aparece y se muestra el aviso con enlace a `/agenda` (§3.5) | Agenda y estado de la orden inconsistentes | **P2** (cerrado) | **Corregido y verificado en navegador el 2026-11-28** |
+| G-04 | La solicitud seguía “En curso” en el portal después de finalizar la orden | Estado visto en el portal con la orden finalizada. Verificación posterior: `GET /service-requests/{id}` devuelve `closed` al finalizar la orden (§3.5) | El cliente veía un estado desactualizado | **P2** (cerrado) | **Corregido y verificado por API local el 2026-11-28** |
+| G-05 | El onboarding mostraba `Mi Empresa` como nombre por defecto | Campo del paso 1/4. Verificación posterior: `GET /onboarding` devuelve el nombre real del tenant (§3.5) | Fricción y riesgo de dejar el nombre equivocado | **P2** (cerrado) | **Corregido y verificado por API local el 2026-11-28** |
+| G-06 | La UI mostraba “Sin técnico asignado” junto al técnico asignado | Etiqueta visible en el selector/estado de la orden. Verificación posterior: la opción vacía dice “Quitar asignación” (§3.5) | Confusión sobre si la orden tiene técnico | **P3** (cerrado) | **Corregido y verificado en navegador el 2026-11-28** |
 
-**Estado:** 5 gaps abiertos. G-01 queda en la tabla como registro del defecto y
-su cierre.
+**Estado:** **1 gap abierto (G-02, P1)**. G-01, G-03, G-04, G-05 y G-06 quedan en
+la tabla como registro del defecto y su cierre, con la evidencia de §3.2.1 y
+§3.5.
 
 **Nota sobre G-01:** el cierre se validó con una aceptación real en navegador,
-`page.reload()` y cookie HttpOnly, no solo con el test unitario. El test unitario
-nuevo y el build fueron reportados por el agente frontend; este documento no
-transcribe conteos.
+`page.reload()` y cookie HttpOnly, no solo con un test unitario. La suite de ese
+corte quedó en backend **241 passed**, frontend **335 passed** y build de **33
+rutas**; los cuatro gaps de producto se corrigieron después y se verificaron por
+API o navegador según §3.5.
 
 **Nota sobre G-02:** en local no se envía email real. Para un piloto, la entrega
 manual de enlaces puede ser un procedimiento aceptado al inicio, pero debe estar
@@ -259,9 +280,12 @@ escrito y no presentarse como automático. Ver
 - **Aislamiento entre tenants:** se usó un solo tenant; no se probó un segundo
   tenant ni un intento de acceso cruzado.
 - **Carga y rendimiento:** no se midió con volúmenes altos.
-- **Suite automatizada completa:** no se ejecutó como parte de esta evidencia;
-  el test unitario del componente y el build fueron reportados por el agente
-  frontend, sin conteos en este documento.
+- **`scripts/verify.ps1` completo:** no se reejecutó en esta sesión. Los conteos
+  usados son los de las suites corridas por separado: backend **241 passed**,
+  frontend **335 passed** y build de **33 rutas**.
+- **Correcciones G-03 a G-06 con el circuito completo:** se verificaron por API o
+  navegador de forma puntual, no repitiendo registro, onboarding, importación,
+  presupuesto y pago de punta a punta.
 
 Estos límites son importantes: un circuito local correcto **no** demuestra que
 el producto esté listo para recibir datos de terceros ni dinero.
@@ -273,11 +297,11 @@ el producto esté listo para recibir datos de terceros ni dinero.
 | # | Acción | Prioridad | Criterio de cierre |
 |---|---|---|---|
 | 1 | Definir la entrega de enlaces y emails para el piloto (Resend o procedimiento manual escrito) | P1 | Enlace recibido por el canal acordado y aceptación completada sin ayuda del fundador |
-| 2 | Bloquear el paso a “Programada” sin turno, en backend y UI | P2 | Intento rechazado con mensaje claro; estado coherente en agenda |
-| 3 | Propagar la finalización de la orden al estado de la solicitud | P2 | El portal muestra la solicitud cerrada o el estado correspondiente |
-| 4 | Corregir el default `Mi Empresa` del onboarding | P2 | El campo aparece vacío o con el nombre real del tenant |
-| 5 | Revisar la etiqueta “Sin técnico asignado” cuando hay técnico | P3 | La orden asignada no muestra esa etiqueta |
-| 6 | Registrar estos gaps en [`../KNOWN_ISSUES.md`](../KNOWN_ISSUES.md) | P2 | Gaps con ID, prioridad y criterio de cierre |
+| 2 | ~~Bloquear el paso a “Programada” sin turno~~ | P2 | **Corregido y verificado en navegador el 2026-11-28** (G-03) |
+| 3 | ~~Propagar la finalización de la orden al estado de la solicitud~~ | P2 | **Corregido y verificado por API local el 2026-11-28** (G-04) |
+| 4 | ~~Corregir el default `Mi Empresa` del onboarding~~ | P2 | **Corregido y verificado por API local el 2026-11-28** (G-05) |
+| 5 | ~~Revisar la etiqueta “Sin técnico asignado” cuando hay técnico~~ | P3 | **Corregido y verificado en navegador el 2026-11-28** (G-06) |
+| 6 | Mantener [`../KNOWN_ISSUES.md`](../KNOWN_ISSUES.md) al día | P2 | Gaps con ID, prioridad, estado y criterio de cierre |
 | 7 | Repetir la prueba con un tenant descartable en un entorno equivalente a producción | P1 | Mismo circuito completo, con evidencia de logs y capturas |
 | 8 | Recién después de cerrar los P0, repetir el alta en producción con un tenant de prueba | P0 | Checklist de [`COMMERCIAL_READINESS_2026-11-28.md`](COMMERCIAL_READINESS_2026-11-28.md) cerrado |
 
@@ -290,10 +314,14 @@ técnico → presupuesto → aprobación → pago → portal → nueva solicitud
 en local con datos ficticios. Eso valida la integración entre módulos, no la
 operación comercial. El cambio a Professional fue local y sin cobro.
 
-G-01 se corrigió y se verificó en navegador el 2026-11-28: la aceptación de la
-cuenta Consulta inició sesión en `/orders` y la mantuvo tras recargar. Queda
-**un P1 abierto**: la entrega real de enlaces y emails (G-02). Los P2 y P3
-afectan estados y etiquetas, pero no impiden recorrer el flujo.
+G-01, G-03, G-04, G-05 y G-06 se corrigieron y se verificaron el 2026-11-28: la
+aceptación de la cuenta Consulta inició sesión en `/orders` y la mantuvo tras
+recargar; la orden sin turno ya no se puede marcar “Programada”; la solicitud
+queda `closed` al finalizar la orden; el onboarding usa el nombre real del
+tenant; y la orden asignada no muestra “Sin técnico asignado”. Queda **un P1
+abierto**: la entrega real de enlaces y emails (G-02). La suite de ese corte
+quedó en backend **241 passed**, frontend **335 passed** y build de **33 rutas**;
+no se reejecutó `scripts/verify.ps1`.
 
 **Esta prueba no cierra ningún P0.** Precios, legal, soporte, backups, alta real
 en producción y eliminación de datos siguen como están en

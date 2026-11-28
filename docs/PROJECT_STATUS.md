@@ -1,6 +1,6 @@
 # Estado de ARVOKTA
 
-**Última actualización:** 2026-11-28
+**Última actualización:** 2026-11-28 (cierre G-03 a G-06 y auditoría de calidad)
 **Fase:** DOVEXO operativo en producción y en preparación comercial, con precios
 oficiales y ensayo de backup/restore ya resueltos **en local pero no en
 producción**; Sales Agent funcional en local con campañas ICP completas, target
@@ -30,10 +30,10 @@ Lo verificado en esta sesión, separando explícitamente local de producción:
 |---|---|---|
 | Precios | Oficiales **29.900 / 59.900 / 99.900** con cupos v2 (1/1/100, 3/5/1.000, 5/20/10.000) e IA sin tokens por plan. Landing y `/settings/billing` locales alineados; override de billing retirado | **Solo local**: no se migró Neon ni se desplegó |
 | Migraciones | `ad1d19f0512b` + `f3a7c1d9e5b2`, en una sola secuencia; 3 tests de migración en `test_migration_plan_pricing.py` | Código local; **no aplicadas en Neon** |
-| Tests | Backend **235**; frontend **326** con build de **33 rutas** | Local, tomado de la sesión de implementación |
-| Backup/restore | Ensayo `scripts/backup-restore-rehearsal.ps1` PASS: 32/32 tablas con conteos iguales, 56 FKs, 0 no validadas, dump de 97.667 bytes, SHA-256 `ae93330a033d1a9958d2e0188959a248c45af3e57f79422bac315dde7e3fd837`, 240 entradas TOC, `health/ready` 200. `verify-restore.ps1` también pasó | PostgreSQL portable con datos ficticios; **no es un backup de Neon** |
-| Onboarding/E2E | Registro 201, onboarding 4/4, importación de 3 clientes, solicitud → orden → turno, PWA del técnico, presupuesto 54.450, aprobación pública, pago, portal y solicitud nueva. G-01 (invitación) corregido y verificado en navegador | **Solo local**, base `saas_gestion_e2e`; no producción |
-| Sales Agent | Target de **70 candidatas = 70 empresas = 70 leads**; **71 leads** en total por un lead extra fuera de target; 38 jobs de enriquecimiento de target (30 `completed` / 8 `failed`), 29 empresas enriquecidas; **shortlist local de 11** (7 capa A + 4 capa B) | Local; **sin envíos** y sin verificación telefónica |
+| Tests | Backend **241 passed** (suite completa en corrida aislada); frontend **335 passed** con build de **33 rutas**; migración `f3a7c1d9e5b2` con 3 tests y test cruzado `brand.ts`/migración con 2. No se reejecutó `verify.ps1` | Local |
+| Backup/restore | Ensayo `scripts/backup-restore-rehearsal.ps1` PASS: 32/32 tablas con conteos iguales, 56 FKs, 0 no validadas, dump de 97.667 bytes, SHA-256 `ae93330a033d1a9958d2e0188959a248c45af3e57f79422bac315dde7e3fd837`, 240 entradas TOC, `health/ready` 200. `verify-restore.ps1` también pasó. Workflow `restore-staging.yml` manual validado en sintaxis y **no ejecutado**; `staging-local.ps1` idempotente sobre `saas_gestion_e2e` | PostgreSQL portable con datos ficticios; **no es un backup de Neon** |
+| Onboarding/E2E | Registro 201, onboarding 4/4, importación de 3 clientes, solicitud → orden → turno, PWA del técnico, presupuesto 54.450, aprobación pública, pago, portal y solicitud nueva. G-01, G-03, G-04, G-05 y G-06 corregidos y verificados (navegador o API local); **solo G-02 sigue abierto** | **Solo local**, base `saas_gestion_e2e`; no producción |
+| Sales Agent | Target de **70 candidatas = 70 empresas = 70 leads**; **71 leads** en total por un lead extra fuera de target; 38 jobs de enriquecimiento de target (30 `completed` / 8 `failed`), 29 empresas enriquecidas; **shortlist local de 11** (7 capa A + 4 capa B); auditoría de calidad read-only con **244 flags** y **209 tests backend** | Local; **sin envíos** y sin verificación telefónica |
 
 Consecuencia operativa: hay que separar **precios** de **cupos**. En producción,
 `GET /api/v1/plans` ya devuelve 29.900 / 59.900 / 99.900 y la suscripción demo
@@ -71,6 +71,12 @@ desplegado en Vercel y Neon. El estado técnico detallado vive en
 - El ensayo local de backup/restore con PostgreSQL portable pasó (32/32 tablas,
   56 FKs validadas, dump de 97.667 bytes, SHA-256 registrado). No es un backup de
   Neon.
+- Se agregó el workflow manual `restore-staging.yml` para restaurar un artifact de
+  backup en staging, con guardas fail-closed y verificación de SHA-256; **validado
+  en sintaxis y no ejecutado**. `scripts/staging-local.ps1` prepara
+  `saas_gestion_e2e` de forma idempotente (probado, `f3a7c1d9e5b2`, 32 tablas).
+- Los gaps G-01, G-03, G-04, G-05 y G-06 del E2E local quedaron corregidos y
+  verificados el 2026-11-28; G-02 sigue abierto.
 - `/privacy` y `/terms` están online.
 
 ### Bloqueos para aceptar un cliente pago
@@ -89,7 +95,8 @@ desplegado en Vercel y Neon. El estado técnico detallado vive en
 4. **Backups sin backup real:** el ensayo local de restauración pasó, pero falta
    el secreto `NEON_DATABASE_URL` en GitHub, un artifact real de Neon y un restore
    en staging independiente. `BACKUP_RESTORE.md` sigue sin una restauración de
-   producción probada.
+   producción probada. El workflow manual `restore-staging.yml` existe, pero no se
+   ejecutó.
 5. **Alta real no probada:** el recorrido completo se verificó en local, pero
    nunca se creó un tenant real de prueba en producción para repetirlo con
    registro, onboarding, importación, equipo, presupuesto, orden, pago y
@@ -115,9 +122,8 @@ entrevistas.
 - Probar el APK/AAB en Android real y publicar en Play.
 - Migrar fotos de `BYTEA` a S3/R2; evaluar RLS y 2FA.
 - Crear staging y monitoreo de errores/uptime.
-- Cerrar los gaps P2/P3 del E2E local: orden “Programada” sin turno, solicitud que
-  sigue “En curso” tras finalizar la orden, onboarding con “Mi Empresa” por
-  defecto y etiqueta de técnico.
+- Cerrar G-02 del E2E local (email y links manuales). G-03, G-04, G-05 y G-06
+  quedaron corregidos y verificados el 2026-11-28.
 
 ### Documentos de readiness comercial
 
@@ -162,7 +168,7 @@ DOVEXO como primer producto configurado.
 - API local: `http://localhost:8001` (200).
 - Web local: `http://localhost:3001` (200).
 - Base: SQLite `sales-agent/backend/data/arvokta.db`.
-- Tests documentados: 196 backend, 158 frontend, build de 22 rutas.
+- Tests documentados: 209 backend, 158 frontend, build de 22 rutas.
 
 ### Verificado al cierre del 2026-11-28
 
@@ -198,7 +204,12 @@ DOVEXO como primer producto configurado.
   `sales-agent/docs/GO_TO_MARKET/DOVEXO_SHORTLIST_2026-11-28.md`, para revisión
   humana. No implica aprobación ni contacto. **Prof Instalaciones SRL** fue
   retirada por tamaño/marca y no forma parte de la lista final.
-- **Backend con 196 tests.** Frontend documentado con 158 tests y build de 22
+- **Auditoría de calidad de la target (solo lectura):** CLI
+  `app.tools.audit_dovexo_targets` y `sales-agent/docs/QUALITY_AUDIT.md`; detectó
+  el duplicado de Refrigeración Pastoriza (leads 45/46), los 2 `replied` simulados
+  y los 2 WhatsApp `verified` sin `verified_at`, con **244 flags**. No modifica
+  datos ni envía nada.
+- **Backend con 209 tests.** Frontend documentado con 158 tests y build de 22
   rutas. API y worker reiniciados con el código nuevo. WhatsApp sigue en modo
   consola (`configured=false`, `mode=console`): no se envió nada real.
 - Se generó un mensaje para el lead 4 (HVAC); quedó `pending_approval`, sin
@@ -351,6 +362,12 @@ El detalle con criterios de aceptación está en [`BACKLOG.md`](BACKLOG.md).
 - [x] Recorrido E2E local completo de registro, onboarding, importación,
   presupuesto, orden, pago y portal sobre `saas_gestion_e2e`, con G-01
   (invitación de equipo) corregido y verificado en navegador (2026-11-28).
+- [x] G-03 a G-06 del E2E local corregidos y verificados el 2026-11-28 (navegador
+  y API local); G-02 sigue abierto.
+- [x] Workflow manual `restore-staging.yml` y `scripts/staging-local.ps1` +
+  `LOCAL_STAGING.md` (2026-11-28). El workflow no se ejecutó contra Neon/staging.
+- [x] Auditoría de calidad del Sales Agent: CLI read-only
+  `app.tools.audit_dovexo_targets`, 244 flags y 209 tests backend.
 - [x] Exportación CSV de DOVEXO verificada en producción el 2026-11-27.
 - [x] NEXVIO Fase 0/1 local: 126 backend, 90 frontend, E2E 5/5, build de 16
   rutas; repo independiente `6298fb5`, sin remote.
@@ -376,10 +393,13 @@ El detalle con criterios de aceptación está en [`BACKLOG.md`](BACKLOG.md).
   y el resto son publicados.
 - Que la shortlist de 11 esté aprobada o que exista una base de contacto lícita:
   los 21 prospectos siguen con `contact_permission=none`.
-- Los tests de Sales Agent y NEXVIO: se tomaron los conteos de la verificación de
-  la sesión (196 backend, 158 frontend), no se re-ejecutaron en esta sesión.
-- Los conteos de backend 235 y frontend 326 de DOVEXO: provienen de la sesión de
-  implementación; esta actualización documental no re-ejecutó las suites.
+- El workflow `restore-staging.yml`: no se ejecutó contra Neon ni staging; solo se
+  validó su sintaxis.
+- Los tests de Sales Agent y NEXVIO: los conteos son los de la verificación de la
+  sesión (209 backend, 158 frontend en Sales Agent; 126/90 y E2E 5/5 en NEXVIO);
+  no se re-ejecutaron en esta actualización documental.
+- Los conteos de backend 241 y frontend 335 de DOVEXO: provienen de las suites
+  corridas en la sesión; `scripts/verify.ps1` completo no se reejecutó.
 
 ## Regla
 

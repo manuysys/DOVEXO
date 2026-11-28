@@ -1,6 +1,6 @@
 # Estado de implementación — ARVOKTA Sales Agent
 
-**Última actualización:** 2026-11-28
+**Última actualización:** 2026-11-28 (auditoría de calidad)
 **Fase actual:** fases 1, 2A, 2B, 3B, 4 y 5 implementadas y verificadas
 localmente. Las seis campañas ICP por rubro completaron **36/36 search runs** y
 dejaron **417 empresas**, una target list de **70** y una shortlist local de
@@ -35,6 +35,13 @@ provider activo es el de consola (`configured=false`, `mode=console`).
   y `backend/data/dovexo_shortlist_2026-11-28.csv` (**11 filas verificadas**, sin
   Prof Instalaciones SRL, retirada por tamaño/marca). No se envió ningún mensaje
   ni se hicieron llamadas; la lista es para revisión y aprobación humana.
+- **Auditoría de calidad (solo lectura):** se agregó el CLI
+  `app.tools.audit_dovexo_targets` y [`QUALITY_AUDIT.md`](QUALITY_AUDIT.md).
+  Reporta duplicados, teléfonos dudosos, evidencia de contacto y WhatsApp sin
+  `verified_at`; aplica `PRAGMA query_only` en SQLite y no escribe. Detectó el
+  duplicado de Refrigeración Pastoriza (leads 45/46), los 2 `replied` simulados y
+  los 2 WhatsApp `verified` sin `verified_at`, con **244 flags**. No fusiona ni
+  envía nada.
 - **P-002** figura `Contacted` desde 2026-11-23 con próxima acción “Entrevista
   2026-11-24 mediodía” y **sin resultado documentado**; no cuenta como entrevista
   realizada. Los 21 prospectos de `PROSPECTS.csv` siguen con
@@ -231,8 +238,9 @@ corte vigente, con la Fase 3B y las campañas ICP incluidas, es el siguiente:
 ```text
 Backend  uv run ruff check .              -> All checks passed
          uv run ruff format --check .     -> OK
-         uv run pytest -q                 -> 196 passed
+         uv run pytest -q                 -> 209 passed
          uv run alembic check             -> No new upgrade operations detected
+         uv run python -m app.tools.audit_dovexo_targets -> 244 flags, solo lectura
 Frontend pnpm lint                        -> OK
          pnpm typecheck                   -> OK
          pnpm test                        -> 158 passed

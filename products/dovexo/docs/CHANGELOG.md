@@ -1,5 +1,32 @@
 # Changelog
 
+## 2026-11-28 — Correcciones G-03 a G-06, hardening y auditoría de calidad
+
+- **E2E local:** G-03 (orden “Programada” sin turno), G-04 (solicitud “En curso”
+  tras finalizar la orden), G-05 (onboarding con “Mi Empresa”) y G-06 (etiqueta
+  de técnico) quedaron corregidos y verificados el 2026-11-28. G-03 y G-06 se
+  verificaron en navegador; G-04 y G-05 por API local. G-01 ya estaba cerrado.
+  Queda abierto **G-02 (P1)**: email y links de invitación, portal y presupuesto
+  manuales. Detalle en
+  [`GO_TO_MARKET/PILOT_E2E_LOCAL_2026-11-28.md`](GO_TO_MARKET/PILOT_E2E_LOCAL_2026-11-28.md).
+- **Tests:** backend **241 passed** (suite completa en una corrida aislada),
+  frontend **335 passed** y build de **33 rutas**; la migración `f3a7c1d9e5b2`
+  tiene 3 tests y el test cruzado `brand.ts`/migración suma 2. No se reejecutó
+  `scripts/verify.ps1`.
+- **Restore a staging:** se agregó `.github/workflows/restore-staging.yml`
+  (manual, fail-closed, binding del artifact y `--single-transaction`), validado
+  en sintaxis y **no ejecutado** contra Neon ni staging.
+- **Staging local:** `scripts/staging-local.ps1` y
+  [`LOCAL_STAGING.md`](LOCAL_STAGING.md) preparan `saas_gestion_e2e` de forma
+  idempotente; probado sobre esa base (`f3a7c1d9e5b2`, 32 tablas), sin imprimir
+  la clave local.
+- **Seguridad:** la auditoría de la sesión encontró A-1, M-1, B-1 y B-5, que
+  quedaron corregidos. Siguen pendientes M-2 (refresh token en el body de la
+  invitación), M-3 (cierre de solicitud sin evento propio) y B-6 (cupos no
+  revalidados al aceptar la invitación).
+- **Sin deploy:** no se aplicó ninguna migración en Neon, no se desplegó y los
+  precios de producción no cambiaron.
+
 ## 2026-11-28 — Precios oficiales, backup local y E2E de onboarding
 
 - Se fijaron los precios oficiales **29.900 / 59.900 / 99.900** con cupos v2
@@ -35,6 +62,9 @@
   se envió nada. Informe en
   `sales-agent/docs/GO_TO_MARKET/DOVEXO_SHORTLIST_2026-11-28.md`.
 - Tests: backend **235**, frontend **326**, build de **33 rutas**; sin deploy.
+- **Corrección posterior (misma fecha):** G-03, G-04, G-05 y G-06 quedaron
+  corregidos y verificados; solo G-02 sigue abierto. Los conteos vigentes son
+  backend **241** y frontend **335**. Ver la entrada superior.
 
 ## 2026-11-28 — Paquete de readiness comercial (solo documentación)
 
