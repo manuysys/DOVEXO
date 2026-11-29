@@ -1,10 +1,10 @@
 # Backups y restauración
 
 Estrategia de respaldo de PostgreSQL, verificación de restauración y monitoreo.
-Estado auditado el **2026-11-28**. El procedimiento paso a paso para staging
+Estado auditado el **2026-11-29**. El procedimiento paso a paso para staging
 está en [`BACKUP_STAGING_RUNBOOK.md`](BACKUP_STAGING_RUNBOOK.md).
 
-## Estado real al 2026-11-28
+## Estado real al 2026-11-29
 
 | Ítem | Estado |
 | --- | --- |
@@ -13,15 +13,28 @@ está en [`BACKUP_STAGING_RUNBOOK.md`](BACKUP_STAGING_RUNBOOK.md).
 | Secreto `NEON_DATABASE_URL` | **No verificado**; sin él el workflow falla con código 1 |
 | Dump de producción descargado | **No hay evidencia** de una corrida exitosa |
 | Restore local con datos ficticios | **Verificado** el 2026-11-28: PASS |
+| Backup + restore local de la base E2E | **Verificado** el 2026-11-29: PASS (dump de 112.915 bytes y restauración en `dovexo_staging_e2e_20261129`) |
 | Restore de un dump real de Neon | **No ejecutado** |
 | Cifrado del dump | No implementado |
 | Bucket externo y rotación 7/4/3 | No implementado |
 | Alerta por antigüedad del backup | No implementada |
 
 La conclusión corta: el **procedimiento** de restore está probado en local con
-datos ficticios, pero **ningún backup real de producción fue restaurado**. No se
-puede afirmar que los backups de Neon sirvan hasta ejecutar el runbook contra un
-artifact real.
+datos ficticios y con la base E2E real de la sesión, pero **ningún backup real de
+producción fue restaurado**. No se puede afirmar que los backups de Neon sirvan
+hasta ejecutar el runbook contra un artifact real.
+
+**Evidencia local del 2026-11-29:** `scripts/backup.ps1` generó un dump custom
+de `saas_gestion_e2e` de **112.915 bytes**, SHA-256
+`2fd3fea69a34183acda0cba7767c821e30b7b98324414ad1315a92bcdc478edb`;
+`scripts/verify-restore.ps1` lo restauró en
+`dovexo_staging_e2e_20261129` y verificó **32 tablas, 56 FKs, 0 no validadas,
+Alembic `f3a7c1d9e5b2`** y los conteos de tenants/usuarios/clientes/solicitudes/
+órdenes/presupuestos/pagos/turnos. La API levantó contra la base restaurada en
+el puerto 8002 y `GET /api/v1/health/ready` respondió **200
+`{"status":"ready"}`**. Reporte:
+`.local/backups/verify/20261129_193521/report.md`. Es una base local con datos de
+prueba, **no Neon**.
 
 ## Lo que existe hoy
 
