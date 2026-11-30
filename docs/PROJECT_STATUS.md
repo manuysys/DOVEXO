@@ -97,7 +97,12 @@ desplegado en Vercel y Neon. El estado técnico detallado vive en
   Neon.
 - El 2026-11-30 se generó y verificó un **dump real de producción**
   (122.284 bytes, SHA-256 `fee0fe8c…c1af`, 242 entradas TOC), guardado solo en
-  `.local/`. No se publicó ni se restauró; el P0 de backup sigue abierto.
+  `.local/`. No se publicó y **se restauró con éxito en staging**; producción no
+  se restauró.
+- El restore del dump real en el staging Neon independiente
+  (`dovexo_staging_restore`) se verificó el 2026-11-30: 32 tablas, 56 FKs, 0 no
+  validadas, Alembic `e5f6a7b8c9d0`, conteos coincidentes, 0 huérfanos y
+  `health/ready` 200. Falta la automatización por GitHub.
 - Se agregó el workflow manual `restore-staging.yml` para restaurar un artifact de
   backup en staging, con guardas fail-closed y verificación de SHA-256; **validado
   en sintaxis y no ejecutado**. `scripts/staging-local.ps1` prepara

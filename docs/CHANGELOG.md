@@ -1,6 +1,6 @@
 # Changelog de ARVOKTA
 
-## 2026-11-30 — DOVEXO: backup real de producción generado y verificado
+## 2026-11-30 — DOVEXO: backup real de producción y restore verificado en staging
 
 - **DOVEXO, backup:** dump custom de producción con `pg_dump` 18.2 portable (el
   cliente 17.11 falló contra el servidor PostgreSQL 18) de **122.284 bytes**,
@@ -10,10 +10,18 @@
 - **DOVEXO, producción:** verificación en solo lectura; 3 tenants, 3 usuarios,
   3 clientes, 2 órdenes, 3 planes, demo `servicios-demo`, Alembic
   `e5f6a7b8c9d0` y `health/ready` 200.
-- **DOVEXO, staging:** proyecto Neon independiente verificado (ID y región
-  distintos), `public` vacío y sin datos DOVEXO; sin escrituras.
-- **Sin restore, migraciones ni deploy.** El P0 de backup sigue abierto hasta
-  restaurar el dump en staging y comparar conteos. Detalle en
+- **DOVEXO, staging:** proyecto Neon independiente (ID y región distintos). Se
+  creó la base nueva `dovexo_staging_restore`; `neondb` quedó intacta.
+- **DOVEXO, restore verificado:** `pg_restore` 18.2, sin `--clean`, exit 0.
+  Resultado: **32 tablas, 56 FKs, 0 no validadas, Alembic `e5f6a7b8c9d0`**,
+  conteos coincidentes (3 tenants, 3 usuarios, 3 clientes, 2 órdenes, 2
+  solicitudes, 1 presupuesto, 2 ítems, 1 pago, 1 turno, 3 planes), 0 huérfanos,
+  `whatsapp_configs` 0 y `automation_rules` activas 0. API local en el puerto
+  8003 con `health/ready` 200. `EMAIL_PROVIDER=console`, sin worker ni envíos.
+- **Sin restore de producción, migraciones ni deploy.** Producción no se
+  modificó. El P0 de backup queda con evidencia manual completa; falta la
+  automatización (`NEON_DATABASE_URL` en GitHub, artifact del workflow y
+  `restore-staging.yml`). Detalle en
   `products/dovexo/docs/BACKUP_NEON_2026-11-30.md` y `docs/BACKLOG.md`
   (P0-DOV-04).
 

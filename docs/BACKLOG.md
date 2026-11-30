@@ -1,6 +1,7 @@
 ﻿# Backlog ejecutable de ARVOKTA
 
-**Última actualización:** 2026-11-28 (cierre G-03..G-06)
+**Última actualización:** 2026-11-30 (backup real y restore en staging
+verificados; automatización pendiente)
 **Fuente:** [`COMPANY_AUDIT_2026-11-28.md`](COMPANY_AUDIT_2026-11-28.md)
 **Alcance:** DOVEXO, ARVOKTA Sales Agent y NEXVIO (repo independiente).
 
@@ -31,10 +32,10 @@
 
 | Prioridad | Producto | Tarea | Impacto | Dependencias | Dificultad | Criterio de aceptación | Estado |
 |---|---|---|---|---|---|---|---|
-| P0-DOV-01 | DOVEXO | Aplicar la secuencia `ad1d19f0512b` + `f3a7c1d9e5b2` en Neon y unificar precios y límites | Los precios oficiales ya están en el código local, pero no en la base de producción: la API ya devuelve 29.900/59.900/99.900 y la landing de producción sigue con 19.900/39.900/64.900, y la base conserva cupos viejos y `ai_monthly_tokens` | Autorización escrita del fundador; backup real de P0-DOV-04; restore probado en staging | Baja | `GET /api/v1/plans` devuelve 29.900/59.900/99.900 con cupos v2 (oficina/técnicos/órdenes 1/1/100, 3/5/1.000, 5/20/10.000) y sin tokens de IA por plan; la suscripción demo queda en Professional 59.900; `/settings/billing` sin override; un test compara landing, migración y API en CI | En curso: código local y tests listos, migración y deploy pendientes |
+| P0-DOV-01 | DOVEXO | Aplicar la secuencia `ad1d19f0512b` + `f3a7c1d9e5b2` en Neon y unificar precios y límites | Los precios oficiales ya están en el código local, pero no en la base de producción: la API ya devuelve 29.900/59.900/99.900 y la landing de producción sigue con 19.900/39.900/64.900, y la base conserva cupos viejos y `ai_monthly_tokens` | Autorización escrita del fundador; backup real y restore en staging ya verificados (P0-DOV-04) | Baja | `GET /api/v1/plans` devuelve 29.900/59.900/99.900 con cupos v2 (oficina/técnicos/órdenes 1/1/100, 3/5/1.000, 5/20/10.000) y sin tokens de IA por plan; la suscripción demo queda en Professional 59.900; `/settings/billing` sin override; un test compara landing, migración y API en CI | En curso: código local y tests listos, migración y deploy pendientes |
 | P0-DOV-02 | DOVEXO | Revisión legal de privacidad y términos, razón social, región, retención, derechos y jurisdicción | Sin legales revisados no se pueden recibir datos de terceros ni cobrar con respaldo | Abogado contratado; brief legal; decisión de razón social | Media | Documento final sin el cartel “Borrador”, con región (`gru1` + Vercel), retención, eliminación, encargado/responsable y jurisdicción; revisión escrita del abogado archivada | Bloqueado |
 | P0-DOV-03 | DOVEXO | Activar y monitorear un canal de soporte (buzón y/o WhatsApp directo) | La FAQ dice que no hay canal formal ni tiempos; un cliente que paga no tiene a quién reclamar | Dominio/buzón o número; responsable de guardia; política de soporte aprobada | Baja | Envío real recibido y respondido en el canal publicado; horario y tiempos objetivo publicados; registro de pedidos con fecha, empresa y estado; sin prometer SLA | Bloqueado |
-| P0-DOV-04 | DOVEXO | Generar backup real de producción y probar restauración en staging | El dump real de producción ya existe y está verificado (2026-11-30), pero **nunca se restauró**: si se perdieran los datos de un cliente, todavía no hay evidencia de que el backup permita recuperarlos | Autorización para el restore; base nueva `dovexo_staging_restore` en el proyecto staging; secreto `NEON_DATABASE_URL` en GitHub | Media | Restore completo en staging con tablas, FKs, conteos y Alembic comparados; workflow `Database backup` en verde con artifact y SHA-256; RPO/RTO documentados; runbook `BACKUP_STAGING_RUNBOOK.md` actualizado con el resultado | En curso: dump real de producción de **122.284 bytes**, SHA-256 `fee0fe8cc7381341131bfd77d8500d5dc2f16d1992e98fb6d26ca41a0c5641af`, 242 entradas TOC, generado a mano el 2026-11-30 en `.local/`; staging verificado independiente y vacío; ensayo local PASS (32/32 tablas, 56 FKs); **restore pendiente de autorización** |
+| P0-DOV-04 | DOVEXO | Generar backup real de producción y probar restauración en staging | El dump real de producción está verificado (2026-11-30) y **se restauró con éxito en staging**: hay evidencia de que el backup permite recuperar los datos. Falta automatizar el ciclo para que no dependa de un procedimiento manual | Autorización para el restore (ya ejecutado en staging); secreto `NEON_DATABASE_URL` en GitHub | Media | Restore completo en staging con tablas, FKs, conteos y Alembic comparados; workflow `Database backup` en verde con artifact y SHA-256; RPO/RTO documentados; runbook `BACKUP_STAGING_RUNBOOK.md` actualizado con el resultado | Evidencia manual completa: dump real de **122.284 bytes**, SHA-256 `fee0fe8cc7381341131bfd77d8500d5dc2f16d1992e98fb6d26ca41a0c5641af`, 242 entradas TOC; restore en `dovexo_staging_restore` con `pg_restore` 18.2 exit 0, **32 tablas, 56 FKs, 0 no validadas, Alembic `e5f6a7b8c9d0`**, conteos coincidentes, 0 huérfanos y `health/ready` 200; ensayo local PASS. **Pendiente:** `NEON_DATABASE_URL` en GitHub, artifact del workflow y `restore-staging.yml`. Producción no se restauró |
 | P0-DOV-05 | DOVEXO | Recorrer un alta real de tenant en producción: registro, onboarding, importación, equipo, presupuesto, orden, pago y exportación | El recorrido completo se verificó en local (registro, onboarding 4/4, importación, presupuesto, orden, pago, portal y PWA), pero nunca se creó un tenant real de prueba en producción: el primer cliente puede chocar con fallas no vistas | P0-DOV-01 a P0-DOV-04; autorización para crear un tenant de prueba | Media | Tenant de prueba creado y eliminado en producción; los cuatro pasos de onboarding completos; CSV y XLSX importados; técnico invitado y aceptado; presupuesto aprobado; orden y pago registrados; exportación descargada; tiempos y bugs documentados | Pendiente: E2E local PASS (`GO_TO_MARKET/PILOT_E2E_LOCAL_2026-11-28.md`); producción sin probar |
 | P0-DOV-06 | DOVEXO | Implementar o documentar la eliminación de datos de un tenant con auditoría | La exportación CSV no cubre el derecho de eliminación; es requisito legal y de confianza | P0-DOV-02; definición de retención | Media | Procedimiento auditado o endpoint probado en staging que borra o anonimiza los datos del tenant, conserva la auditoría exigible y devuelve evidencia | Pendiente |
 | P0-DOV-07 | DOVEXO | Cerrar un acuerdo de piloto con alcance, datos, soporte, precio y salida | Sin acuerdo firmado no se deben cargar datos reales ni crear expectativas de gratuidad indefinida | P0-DOV-02, P0-DOV-03 y P0-DOV-08 | Baja | Acuerdo firmado por ambas partes antes de cargar datos; incluye qué datos se usan, quién accede, soporte, duración, precio y devolución/borrado | Bloqueado |
@@ -57,7 +58,7 @@
 | P1-DOV-03 | DOVEXO | Implementar recuperación de contraseña con email | Hoy no existe; un cliente que pierde la clave depende del fundador | P1-DOV-02 | Media | Flujo completo con token de un solo uso, vencimiento, rate limit y prueba de extremo a extremo | Pendiente |
 | P1-DOV-04 | DOVEXO | Integrar Mercado Pago o un cobro recurrente | El cobro manual no escala y no hay conciliación automática | P0-DOV-08; credenciales y webhook; revisión legal | Alta | Pago de prueba aprobado, webhook idempotente, suscripción actualizada y conciliación verificada en sandbox | Pendiente |
 | P1-DOV-05 | DOVEXO | Enforcement completo de límites de plan en todos los endpoints | La UI muestra límites, pero el backend no los aplica en todos lados | P0-DOV-01 | Media | Tests por plan y por endpoint; un tenant no puede superar usuarios, técnicos ni órdenes | Pendiente: la aceptación de invitación ya revalida el cupo por rol (B-6, 2026-11-28, 403 sin cupo); falta extender el enforcement al resto de los endpoints |
-| P1-DOV-06 | DOVEXO | Crear un entorno de staging separado de producción | Migraciones y restores se prueban hoy contra producción o no se prueban | Proveedor de base y deploy | Media | Staging con datos ficticios, migración aplicada y restore probado sin tocar producción | Parcial: proyecto Neon staging independiente verificado el 2026-11-30 (`public` vacío, sin datos DOVEXO); falta restaurar allí, migrar y desplegar la API |
+| P1-DOV-06 | DOVEXO | Crear un entorno de staging separado de producción | Migraciones y restores se prueban hoy contra producción o no se prueban | Proveedor de base y deploy | Media | Staging con datos ficticios, migración aplicada y restore probado sin tocar producción | Parcial: proyecto Neon staging independiente verificado el 2026-11-30; base `dovexo_staging_restore` poblada con el restore del backup real (32 tablas, 56 FKs, Alembic `e5f6a7b8c9d0`, `health/ready` 200). Falta aplicar la migración de precios y desplegar la API allí |
 | P1-DOV-07 | DOVEXO | Monitoreo de errores y uptime con alertas | Las caídas se detectan por el cliente, no por ARVOKTA | Proveedor gratuito o de bajo costo | Baja | Alerta real recibida ante una falla simulada; panel con latencia y errores | Pendiente |
 | P1-DOV-08 | DOVEXO | Suite E2E Playwright de registro, onboarding, importación y presupuesto | El recorrido crítico se probó a mano en local y se rompe sin aviso | CI; staging | Media | Suite en CI que corre contra preview y falla el merge si rompe el flujo | Pendiente: recorrido manual local completo y gaps G-03 a G-06 cerrados el 2026-11-28 (`GO_TO_MARKET/PILOT_E2E_LOCAL_2026-11-28.md`); automatización sin hacer |
 | P1-DOV-09 | DOVEXO | Probar el APK/AAB en Android real y publicar la prueba interna en Play | La app existe, pero no hay evidencia de uso en dispositivo físico | Dispositivo; cuenta Play; keystore | Media | Recorrido técnico completo en dispositivo; build firmado subido a prueba interna | Bloqueado |
@@ -113,15 +114,17 @@
 
 ## Orden de ejecución sugerido
 
-Estado al 2026-11-30: el backup real de producción ya se generó y verificó; lo
-que falta es **restaurarlo** y demostrar que sirve.
+Estado al 2026-11-30: el backup real de producción se generó, verificó y **se
+restauró con éxito en staging**; lo que falta es **automatizar** el ciclo y
+aplicar la migración de precios.
 
-1. **Primero:** restaurar el dump del 2026-11-30 en `dovexo_staging_restore`
-   (proyecto staging independiente, no `neondb`) y verificar tablas, FKs, conteos
-   y Alembic (P0-DOV-04) → con esa evidencia, pedir autorización y aplicar
-   `ad1d19f0512b` + `f3a7c1d9e5b2` en una sola secuencia, verificar API y panel, y
-   desplegar el código sin override (P0-DOV-01). Configurar además
-   `NEON_DATABASE_URL` en GitHub para que el workflow genere artifacts propios.
+1. **Primero:** configurar `NEON_DATABASE_URL` en GitHub y ejecutar
+   `restore-staging.yml` para automatizar el backup/restore (P0-DOV-04). El
+   restore manual del dump del 2026-11-30 en `dovexo_staging_restore` ya está
+   verificado (32 tablas, 56 FKs, Alembic `e5f6a7b8c9d0`, `health/ready` 200).
+   Con esa evidencia, pedir autorización y aplicar `ad1d19f0512b` + `f3a7c1d9e5b2`
+   en una sola secuencia, verificar API y panel, y desplegar el código sin
+   override (P0-DOV-01).
 2. **En paralelo:** P0-DOV-03 (soporte) y P0-DOV-02 (abogado). Aprobar la
    shortlist de 11 (7 capa A + 4 capa B; Prof Instalaciones SRL fue retirada por
    tamaño/marca) y resolver la base de contacto lícita antes de cualquier mensaje
@@ -148,8 +151,9 @@ que falta es **restaurarlo** y demostrar que sirve.
   `contact_permission=none`.
 - No afirmar que la migración de precios está aplicada en Neon ni que producción
   ya muestra 29.900/59.900/99.900: el cambio es solo local y no se desplegó.
-- No declarar cerrado el P0 de backup porque el dump se generó: falta el restore
-  en staging y la comparación, y sigue sin haber artifact del workflow.
+- No declarar cerrado del todo el P0 de backup: el restore manual del dump real en
+  staging está verificado, pero falta automatizar el ciclo con artifact del
+  workflow y `restore-staging.yml`.
 - No construir módulos financieros de NEXVIO ni desplegarlo a producción antes
   de P1-NX-03 y P1-NX-04.
 - No declarar “cliente pago”, “backup con restore probado”, “legal revisado” ni

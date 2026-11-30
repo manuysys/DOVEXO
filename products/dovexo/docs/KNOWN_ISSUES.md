@@ -15,8 +15,11 @@
 - **Backup/restore:** el ensayo local con PostgreSQL portable y datos ficticios
   pasó (32/32 tablas, 56 FKs validadas, dump de 97.667 bytes, SHA-256
   `ae93330a033d1a9958d2e0188959a248c45af3e57f79422bac315dde7e3fd837`,
-  `health/ready` 200). **No es un backup de Neon.** Falta `NEON_DATABASE_URL`,
-  un artifact real y restore en staging.
+  `health/ready` 200). **No es un backup de Neon.** El 2026-11-30 se generó un
+  dump real de producción y **se restauró en staging** (`dovexo_staging_restore`):
+  32 tablas, 56 FKs, 0 no validadas, Alembic `e5f6a7b8c9d0`, conteos coincidentes
+  y `health/ready` 200. Falta la automatización (`NEON_DATABASE_URL` en GitHub,
+  artifact del workflow y `restore-staging.yml`).
 - **E2E local:** registro, onboarding 4/4, importación, solicitud → orden →
   turno, PWA del técnico, presupuesto, aprobación, pago y portal verificados en
   `saas_gestion_e2e`. **G-01, G-03, G-04, G-05 y G-06 corregidos y verificados el
@@ -24,10 +27,10 @@
   `GO_TO_MARKET/PILOT_E2E_LOCAL_2026-11-28.md` §3.5). Queda **un solo gap
   abierto**:
   - G-02 (P1): email/links de invitación, portal y presupuesto se copian a mano.
-- **Restore de staging:** se agregó `.github/workflows/restore-staging.yml`
-  (manual, fail-closed, binding del artifact por nombre y SHA-256 y
-  `--single-transaction` en el modo `clean`). Está **validado en sintaxis y no se
-  ejecutó** contra Neon ni staging: no reemplaza el P0 de backup real.
+- **Restore de staging:** `.github/workflows/restore-staging.yml` (manual,
+  fail-closed, binding del artifact por nombre y SHA-256 y `--single-transaction`
+  en el modo `clean`) sigue **validado en sintaxis y no ejecutado**. El restore
+  del 2026-11-30 se hizo a mano con `pg_restore` 18.2 sobre el staging de Neon.
 - **Staging local:** `scripts/staging-local.ps1` y `docs/LOCAL_STAGING.md`
   preparan `saas_gestion_e2e` de forma idempotente sobre el PostgreSQL portable.
   Probado sobre esa base (`f3a7c1d9e5b2`, 32 tablas); no es staging de Neon y no
@@ -83,12 +86,14 @@ eliminación de datos.
   activación en `apps/web/src/lib/brand.ts`. **No publicarlo** hasta probar
   recepción y respuesta. La FAQ está embebida en la landing; no hay `/faq`.
   Propuesta en [`SUPPORT_POLICY_DRAFT.md`](SUPPORT_POLICY_DRAFT.md).
-- **Backups: local OK, Neon sin evidencia (bloqueante).** El ensayo local de
-  restore pasó con datos ficticios (ver “Cierre local 2026-11-28”). El workflow
-  diario sigue usando `NEON_DATABASE_URL`, pero no hay evidencia de que el
-  secreto esté configurado, de un artifact real ni de una restauración de
-  producción. Existe además un workflow manual de restore a staging, **no
-  ejecutado**. **No prometer continuidad ni recuperación.**
+- **Backups: restore verificado a mano, automatización pendiente (bloqueante
+  parcial).** El 2026-11-30 se generó y verificó un dump real de producción y se
+  restauró con éxito en el staging Neon independiente (`dovexo_staging_restore`):
+  32 tablas, 56 FKs, Alembic `e5f6a7b8c9d0`, conteos coincidentes y `health/ready`
+  200. El workflow diario sigue usando `NEON_DATABASE_URL`, pero no hay evidencia
+  de que el secreto esté configurado ni de un artifact real, y
+  `restore-staging.yml` no se ejecutó. **Producción no se restauró.** No prometer
+  continuidad ni recuperación automatizada.
 - **Onboarding probado solo en local (actualizado 2026-11-28).** Registro,
   onboarding de cuatro pasos, importación, presupuesto, orden, pago y portal se
   recorrieron completos sobre `saas_gestion_e2e`, pero **no se creó un tenant
@@ -236,11 +241,14 @@ eliminación de datos.
   siguen abiertos. Ver [`PILOT_READINESS.md`](PILOT_READINESS.md).
 - **Discrepancia documental resuelta.** `PROXIMOS_PASOS.txt` fue actualizado
   para registrar DOVEXO como nombre aprobado, con dominio y marca pendientes.
-- **Restauración de backups: local probado, Neon pendiente (actualizado
-  2026-11-28).** Existen el workflow `backup.yml`, los scripts
+- **Restauración de backups: staging verificado, automatización pendiente
+  (actualizado 2026-11-30).** Existen el workflow `backup.yml`, los scripts
   `backup.ps1`/`restore.ps1`, `docs/BACKUP_RESTORE.md` y el ensayo
   `scripts/backup-restore-rehearsal.ps1`, que pasó en local con datos ficticios.
-  Sigue sin haber restauración de producción ni de Neon en staging.
+  El dump real de producción del 2026-11-30 se restauró en staging con
+  `pg_restore` 18.2 (32 tablas, 56 FKs, Alembic `e5f6a7b8c9d0`, `health/ready`
+  200). Sigue sin haber restauración de producción y falta automatizar el ciclo
+  por GitHub.
 - **Documentación de referencia creada.** `docs/EMAIL_RESEND.md`,
   `docs/ANDROID_RELEASE.md`, `docs/BACKUP_RESTORE.md` y `docs/TEAM_API.md` ya
   existen. Mantenerlos actualizados cuando cambie el proceso.

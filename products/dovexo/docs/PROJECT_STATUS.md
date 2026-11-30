@@ -87,7 +87,8 @@ sesión se aplicó en Neon ni se desplegó.
   **`scripts/verify.ps1` completo se reejecutó y terminó “Todo OK”**
   (backend, frontend, build y mobile install).
 - **No se aplicó ninguna migración en Neon y no se desplegó.** La secuencia queda
-  pendiente de backup real, restore en staging y autorización.
+  pendiente de autorización; el backup real y el restore en staging se
+  verificaron el 2026-11-30.
 
 ### Backup y restore
 
@@ -100,13 +101,16 @@ sesión se aplicó en Neon ni se desplegó.
   `.local/backups/rehearsal/20261128_181117/report.md` (no versionado).
 - **Neon se verificó el 2026-11-30:** el endpoint de `NEON_DATABASE_URL`
   corresponde a producción y se generó un dump real de 122.284 bytes con SHA-256
-  y 242 entradas TOC (ver "Sesión 2026-11-30"). Siguen faltando el secreto
-  `NEON_DATABASE_URL` en GitHub, un artifact del workflow y el **restore en
-  staging**. El P0 de backup **sigue abierto** hasta ese restore.
+  y 242 entradas TOC (ver "Sesión 2026-11-30"). Ese dump **se restauró en
+  staging** (`dovexo_staging_restore`): 32 tablas, 56 FKs, Alembic
+  `e5f6a7b8c9d0`, conteos coincidentes y `health/ready` 200. Siguen faltando el
+  secreto `NEON_DATABASE_URL` en GitHub, un artifact del workflow y ejecutar
+  `restore-staging.yml`; **producción no se restauró**.
 - **Restore a staging:** se agregó `.github/workflows/restore-staging.yml`
   (solo `workflow_dispatch`, fail-closed, binding del artifact por nombre y
   SHA-256, `--single-transaction` en el modo `clean`). **Validado en sintaxis, no
-  ejecutado** contra Neon ni staging.
+  ejecutado** contra Neon ni staging; el restore del 2026-11-30 se hizo a mano con
+  `pg_restore` 18.2.
 - **Staging local:** `scripts/staging-local.ps1` y
   [`LOCAL_STAGING.md`](LOCAL_STAGING.md) preparan `saas_gestion_e2e` de forma
   idempotente sobre el PostgreSQL portable; probado sobre esa base
@@ -1173,7 +1177,7 @@ canal de soporte y revisión legal).
    falle. Ya incluye el cliente de refresh corregido.
 6. Registrar `dovexo.com.ar` (libre según RDAP 2026-11-15), verificarlo en Resend
    y configurar `EMAIL_FROM` para cerrar G-02.
-6. Subir el AAB firmado a Google Play Console y crear la prueba interna.
+7. Subir el AAB firmado a Google Play Console y crear la prueba interna.
 
 ## Limitaciones conocidas
 
@@ -1226,9 +1230,10 @@ canal de soporte y revisión legal).
   retención automática ni endpoint de borrado. Solo se eliminan con el reset de la demo.
 - Las pruebas de dispositivo (Android físico) siguen pendientes. El recorrido E2E
   se verificó en local, no contra producción.
-- El dump real de producción del 2026-11-30 está generado y verificado
-  localmente (tamaño, SHA-256 y `pg_restore --list`), pero **no se restauró**:
-  todavía no prueba que el canal de Neon permita recuperar el servicio.
+- El dump real de producción del 2026-11-30 está generado, verificado y
+  **restaurado en staging** (32 tablas, 56 FKs, Alembic `e5f6a7b8c9d0`, conteos
+  coincidentes y `health/ready` 200). Falta la automatización por GitHub; y
+  **restaurar producción** no se probó ni se debe probar.
 - **No se creó un tenant real de prueba en producción.** El único tenant
   conocido es `servicios-demo`; el registro, el onboarding y el importador se
   recorrieron completos en local sobre `saas_gestion_e2e`, pero no con un cliente

@@ -89,7 +89,7 @@ Lo que **no** hace: restaurar, comparar conteos, validar FKs, comprobar
 | Sin cifrado | el dump contiene datos personales de clientes |
 | El run verde no distingue “respaldado” de “omitido” | falsa sensación de seguridad |
 | El workflow solo verifica que el dump sea legible | un dump incompleto puede pasar |
-| Nunca se restauró un backup real | no se sabe si el dump de Neon sirve |
+| Solo se restauró a mano una vez | el dump sirve, pero el proceso no está automatizado ni deja artifact propio |
 | Sin alerta por antigüedad del backup | un fallo silencioso pasa desapercibido |
 
 Neon Free no debe ser la única protección de datos de clientes.
@@ -211,15 +211,29 @@ pendiente explícito, no algo que ya funcione.
 - Limitación: `pg_amcheck` no está disponible porque la extensión no está
   instalada en el cluster local.
 
-### Restore de producción/Neon
+### 2026-11-30 — restore del dump real de producción en staging: verificado
 
-**No ejecutado.** El 2026-11-30 se generó y verificó un dump real de producción
-(`122.284 bytes`, SHA-256 `fee0fe8cc7381341131bfd77d8500d5dc2f16d1992e98fb6d26ca41a0c5641af`,
-242 entradas TOC), guardado solo en `.local/backups/prod/20261130_112010/` y no
-publicado. Todavía no se restauró, así que no se puede afirmar que ese backup
-sirva: falta el restore autorizado en el proyecto staging independiente, en una
-base nueva (`dovexo_staging_restore`) y no en `neondb`. Hasta entonces, el P0 de
-backup sigue **abierto**.
+- Origen: dump real de producción del 2026-11-30 (`122.284 bytes`, SHA-256
+  `fee0fe8cc7381341131bfd77d8500d5dc2f16d1992e98fb6d26ca41a0c5641af`, 242
+  entradas TOC), guardado en `.local/backups/prod/20261130_112010/`.
+- Destino: base nueva **`dovexo_staging_restore`** en el proyecto Neon staging
+  independiente. `neondb` no se tocó.
+- Comando: `pg_restore` 18.2 con `--no-owner --no-privileges --exit-on-error`,
+  sin `--clean` porque la base estaba vacía. Exit 0.
+- Resultado: **32 tablas, 56 FKs, 0 no validadas, Alembic `e5f6a7b8c9d0`**;
+  conteos de 3 tenants / 3 usuarios / 3 clientes / 2 órdenes / 2 solicitudes /
+  1 presupuesto / 2 ítems / 1 pago / 1 turno / 3 planes; 0 huérfanos;
+  `whatsapp_configs` 0; `automation_rules` activas 0.
+- API local contra la base restaurada en el puerto 8003: `health/ready` **200
+  `{"status":"ready"}`**. `EMAIL_PROVIDER=console`, sin worker y sin envíos.
+- Limitación: el restore se ejecutó a mano con el dump local; el workflow de
+  GitHub no se ejecutó ni produjo artifact.
+
+### Restore de producción
+
+**No ejecutado ni autorizado.** El restore del 2026-11-30 se hizo sobre el
+proyecto staging independiente, nunca sobre producción. Producción no se
+restauró, no se migró y no se modificó.
 
 ## Pendientes
 
@@ -228,8 +242,12 @@ backup sigue **abierto**.
 - [x] Ensayo local de dump, verificación y restore con datos ficticios
   (2026-11-28).
 - [x] Dump real de producción generado y verificado con SHA-256 y
-  `pg_restore --list` (2026-11-30); no restaurado todavía.
-- [ ] Restore de un dump real de Neon en staging, registrado con hash y fecha.
+  `pg_restore --list` (2026-11-30).
+- [x] Restore de un dump real de Neon en staging, registrado con hash y fecha
+  (2026-11-30, `dovexo_staging_restore`).
+- [ ] Automatizar el backup y el restore: `NEON_DATABASE_URL` en GitHub, workflow
+  `Database backup` con artifact y `restore-staging.yml` ejecutado.
+- [ ] RPO/RTO documentados como compromiso operativo.
 - [ ] Cifrado del dump antes de subirlo.
 - [ ] Bucket externo con retención 7/4/3.
 - [ ] Alerta por antigüedad del backup.

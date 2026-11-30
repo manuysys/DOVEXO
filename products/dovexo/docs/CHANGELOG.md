@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-11-30 — Backup real de producción generado y verificado
+## 2026-11-30 — Backup real de producción y restore verificado en staging
 
 - **Backup:** `pg_dump` 18.2 portable contra la conexión directa de producción;
   el cliente 17.11 local falló porque el servidor es PostgreSQL 18. Dump custom
@@ -8,17 +8,24 @@
   `fee0fe8cc7381341131bfd77d8500d5dc2f16d1992e98fb6d26ca41a0c5641af` y **242
   entradas TOC** en `pg_restore --list`. Archivo en
   `.local/backups/prod/20261130_112010/dovexo_prod.dump`, con ACL restringida y
-  bajo `.local/`, ignorado por Git. **No se publicó ni se restauró.**
+  bajo `.local/`, ignorado por Git. **No se publicó.**
 - **Producción verificada en solo lectura:** proyecto Neon de Sudamérica,
   PostgreSQL 18, branch `main`; 3 tenants, 3 usuarios, 3 clientes, 2 órdenes,
   3 planes, tenant demo `servicios-demo` y Alembic `e5f6a7b8c9d0`; `health/ready`
   de la API **200**.
-- **Staging:** proyecto Neon independiente (Project ID y región distintos),
-  `public` con **0 tablas** y sin datos DOVEXO; `neon_auth` con 9 tablas y 1 fila
-  de configuración interna. Sin escrituras.
-- **No ejecutado:** restore en staging, migraciones ni deploy. El P0 de backup
-  queda **en curso** hasta restaurar el dump y comparar conteos. Detalle en
-  [`BACKUP_NEON_2026-11-30.md`](BACKUP_NEON_2026-11-30.md).
+- **Staging:** proyecto Neon independiente (Project ID y región distintos). Se
+  creó la base nueva **`dovexo_staging_restore`**; `neondb` no se modificó.
+- **Restore verificado:** `pg_restore` 18.2 con `--no-owner --no-privileges
+  --exit-on-error`, sin `--clean`, exit 0. En staging: **32 tablas, 56 FKs, 0 no
+  validadas, Alembic `e5f6a7b8c9d0`**, conteos coincidentes (3 tenants, 3
+  usuarios, 3 clientes, 2 órdenes, 2 solicitudes, 1 presupuesto, 2 ítems, 1 pago,
+  1 turno, 3 planes), 0 huérfanos, `whatsapp_configs` 0 y `automation_rules`
+  activas 0. La API local en el puerto **8003** respondió `health/ready` **200**
+  contra la base restaurada. `EMAIL_PROVIDER=console`, sin worker ni envíos.
+- **No ejecutado:** restore de producción, migraciones ni deploy. El P0 de
+  backup queda con evidencia manual completa; falta la automatización por GitHub
+  (`NEON_DATABASE_URL`, artifact del workflow y `restore-staging.yml`). Detalle
+  en [`BACKUP_NEON_2026-11-30.md`](BACKUP_NEON_2026-11-30.md).
 
 ## 2026-11-28 — B-6: revalidación de cupos al aceptar invitaciones
 
