@@ -51,7 +51,7 @@ contador quedan como `[A COMPLETAR]`.
 | Legal | Privacidad y términos revisados; contrato de servicio disponible | **BLOQUEADA** |
 | Soporte | Canal activo y monitoreado | **BLOQUEADA** |
 | Backups | Backup real y restauración probada | **BLOQUEADA** |
-| Precios y cupos | Precios oficiales y cupos v2 **en la base de producción**; landing sin deploy | **PARCIAL** (deploy/verificación pendientes) |
+| Precios y cupos | Precios oficiales y cupos v2 **en la base y desplegados**; landing verificada | **PARCIAL** (verificación autenticada del panel pendiente) |
 | Acuerdo | Condiciones de cobro aceptadas por escrito | **PENDIENTE** |
 | Contable | Circuito de comprobante y facturación definido | **PENDIENTE** |
 
@@ -71,10 +71,10 @@ costo, pero **no** cobrar. Ver
 | Professional | ARS **59.900** |
 | Business | ARS **99.900** |
 
-Estos son los precios oficiales y coinciden con el código local. La **base de
-producción** se migró el 2026-11-30: cupos v2 y sin `ai_monthly_tokens`; la
-**landing de producción** sigue con 19.900/39.900/64.900 porque no se desplegó.
-Falta verificar `/api/v1/plans` autenticado y desplegar.
+Estos son los precios oficiales y coinciden con la base y la landing de
+producción. La **base** se migró y **web/API se desplegaron** el 2026-11-30:
+cupos v2, sin `ai_monthly_tokens` y landing con 29.900/59.900/99.900. Falta
+verificar `/api/v1/plans` y `/settings/billing` con sesión.
 
 **Regla:** no emitir una propuesta ni un comprobante usando la landing de
 producción hasta completar el deploy y la verificación; la base ya tiene los

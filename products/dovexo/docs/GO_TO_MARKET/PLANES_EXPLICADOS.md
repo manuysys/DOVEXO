@@ -5,9 +5,9 @@
 **Fuente de los datos:** `apps/web/src/lib/brand.ts` (precios y cupos de la
 landing) y `apps/api` (`plan_limits_service.py`, `billing.py`). Los precios
 oficiales son **29.900 / 59.900 / 99.900 ARS/mes**. Las migraciones
-`ad1d19f0512b` → `f3a7c1d9e5b2` **se aplicaron en la base de producción el
-2026-11-30**: cupos v2 y sin `ai_monthly_tokens`. La landing de producción sigue
-con 19.900/39.900/64.900 porque no se desplegó (ver §12).
+`ad1d19f0512b` → `f3a7c1d9e5b2` **se aplicaron en la base de producción y se
+desplegaron el 2026-11-30**: cupos v2, sin `ai_monthly_tokens` y landing con
+29.900/59.900/99.900 (ver §12).
 **Regla:** no cambiar precios ni prometer funciones que no estén operativas.
 Antes de cotizar, re-verificar `PRICING_VALIDATION.md` §1.
 
@@ -324,12 +324,11 @@ Tono argentino, claro, sin jerga. No prometen nada que no esté operativo.
 **Pendientes que afectan lo que se puede prometer:**
 
 - Las migraciones `ad1d19f0512b` → `f3a7c1d9e5b2` **se aplicaron en la base de
-  producción el 2026-11-30**: precios oficiales, cupos v2 y sin
-  `ai_monthly_tokens`. La landing de producción sigue con 19.900/39.900/64.900
-  porque no se desplegó; falta verificar `/api/v1/plans` autenticado.
-- La landing y `/settings/billing` ya están actualizados en el código local con
-  los precios oficiales. **No cotizar por la landing de producción** hasta el
-  deploy.
+  producción y se desplegaron el 2026-11-30**: precios oficiales, cupos v2, sin
+  `ai_monthly_tokens` y landing con 29.900/59.900/99.900. Falta verificar
+  `/api/v1/plans` y `/settings/billing` con sesión.
+- La landing y `/settings/billing` ya están actualizados en el código local y
+  desplegados; el panel espera la verificación autenticada.
 - El cobro automático no está implementado: cambiar de plan desde
   `/settings/billing` solo registra el plan y el precio contratado. No hay pago,
   prorrateo ni factura.

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11-30 — Deploy de precios a producción
+
+- **Push:** commit `7adc433`; Vercel desplegó `saas-gestion-web` y
+  `saas-gestion-api` con estado **success**.
+- **Landing:** 200 y precios 29.900 / 59.900 / 99.900; sin 19.900 / 39.900 /
+  64.900.
+- **API:** `health/ready` 200; `/api/v1/plans` sin autenticación 401.
+- **Sin restore de producción.**
+
 ## 2026-11-30 — Migraciones de precios aplicadas en producción
 
 - **Producción:** `ad1d19f0512b` y luego `f3a7c1d9e5b2`, exit 0;
@@ -12,8 +21,9 @@
   y 242 entradas TOC.
 - **Verificación:** `health/ready` 200; `/api/v1/plans` sin autenticación 401;
   tests `test_migration_plan_pricing.py` + `test_billing.py` → 13 passed.
-- **Sin deploy ni push:** la landing de producción sigue con 19.900 / 39.900 /
-  64.900. Detalle en [`BACKUP_NEON_2026-11-30.md`](BACKUP_NEON_2026-11-30.md).
+- **En la ejecución de las migraciones no hubo deploy ni push.** El deploy
+  posterior se registra en la entrada siguiente. Detalle en
+  [`BACKUP_NEON_2026-11-30.md`](BACKUP_NEON_2026-11-30.md).
 
 ## 2026-11-30 — Backup real de producción y restore verificado en staging
 

@@ -2,17 +2,17 @@
 
 ## Cierre local 2026-11-28
 
-> **Alcance:** esta sección actualiza el diagnóstico de readiness. No implica
-> producción, Neon, deploy ni backup real.
+> **Alcance:** esta sección se actualizó el 2026-11-30 e incluye producción,
+> migraciones y deploy. Ver también `PROJECT_STATUS.md`.
 
 - **Precios oficiales:** 29.900 / 59.900 / 99.900 ARS/mes, cupos v2
   (1/1/100, 3/5/1.000, 5/20/10.000) e IA sin tokens por plan. La landing y
   `/settings/billing` locales ya están alineados; el override de billing se
   retiró. Las migraciones `ad1d19f0512b` + `f3a7c1d9e5b2` **se aplicaron en la
   base de producción el 2026-11-30**: precios y cupos oficiales, sin tokens y
-  demo 59.900; Alembic `f3a7c1d9e5b2`. **No se desplegó**: la landing de
-  producción sigue con 19.900/39.900/64.900 y `/api/v1/plans` sin autenticación
-  responde 401.
+  demo 59.900; Alembic `f3a7c1d9e5b2`. **Web y API se desplegaron**: la landing
+  productiva muestra 29.900/59.900/99.900 y no los importes viejos.
+  `/api/v1/plans` sin autenticación responde 401; falta verificarlo con sesión.
 - **Backup/restore:** el ensayo local con PostgreSQL portable y datos ficticios
   pasó (32/32 tablas, 56 FKs validadas, dump de 97.667 bytes, SHA-256
   `ae93330a033d1a9958d2e0188959a248c45af3e57f79422bac315dde7e3fd837`,
@@ -61,17 +61,16 @@
 Diagnóstico completo en
 [`GO_TO_MARKET/COMMERCIAL_READINESS_2026-11-28.md`](GO_TO_MARKET/COMMERCIAL_READINESS_2026-11-28.md).
 Los ítems que cambiaron se marcan abajo. Siguen sin resolverse **en producción**:
-legal, soporte, **landing/deploy de precios**, backup automatizado, alta real de
-tenant y eliminación de datos. La **base de producción** ya está migrada.
+legal, soporte, verificación autenticada de precios, backup automatizado, alta
+real de tenant y eliminación de datos. La **base y la landing** ya están
+migradas/desplegadas.
 
-- **Precios con la base migrada y la landing vieja (actualizado 2026-11-30).**
-  Los precios oficiales son 29.900/59.900/99.900 con cupos v2 y
-  `apps/web/src/lib/brand.ts` ya los tiene, junto con la landing local y
-  `/settings/billing` sin override. La **base de producción** ya tiene esos
-  importes, cupos v2, sin `ai_monthly_tokens`, demo 59.900 y Alembic
-  `f3a7c1d9e5b2`; **la landing de producción sigue con 19.900/39.900/64.900** y
-  `/api/v1/plans` sin autenticación responde 401. Falta el deploy y la
-  verificación autenticada. No cotizar por la landing. Preflight en
+- **Precios migrados y desplegados (actualizado 2026-11-30).** Los precios
+  oficiales son 29.900/59.900/99.900 con cupos v2. La **base de producción** ya
+  tiene esos importes, cupos v2, sin `ai_monthly_tokens`, demo 59.900 y Alembic
+  `f3a7c1d9e5b2`; **web y API están desplegadas** y la landing productiva ya
+  muestra los importes oficiales. `/api/v1/plans` sin autenticación responde 401;
+  falta verificar `/plans` y `/settings/billing` con sesión. Preflight en
   [`GO_TO_MARKET/PRICING_MIGRATION_PREFLIGHT.md`](GO_TO_MARKET/PRICING_MIGRATION_PREFLIGHT.md).
 - **Migración de producción:** ya ejecutada el 2026-11-30 con autorización
   expresa, solo `ad1d19f0512b` + `f3a7c1d9e5b2`. No ejecutar otras migraciones

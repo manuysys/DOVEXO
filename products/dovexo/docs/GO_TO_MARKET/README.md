@@ -1,9 +1,9 @@
 # GO TO MARKET — Etapa de preventa y primeras ventas de DOVEXO
 
 **Última actualización:** 2026-11-30 (precios oficiales 29.900 / 59.900 /
-99.900 y cupos v2 **aplicados en la base de producción**; landing/deploy
-pendientes. El estado comercial sigue siendo 0 conversaciones, 0 entrevistas, 0
-pilotos y 0 clientes pagos).
+99.900 y cupos v2 **aplicados en la base y desplegados**; landing verificada. El
+estado comercial sigue siendo 0 conversaciones, 0 entrevistas, 0 pilotos y 0
+clientes pagos).
 **Mandato fuente:** `PREVENTA_ENTREVISTA_LISTA.txt` (raíz del repo).
 **Estado real del producto:** `docs/PROJECT_STATUS.md` y `docs/PILOT_READINESS.md`.
 
@@ -128,7 +128,7 @@ contactar sin aprobación. **Al 2026-11-28 el avance real sigue en cero.**
 | `DEMO_SCRIPT.md` | Guion de demo de 10-15 min con datos de `servicios-demo` y tabla de qué se puede mostrar (evidencia HTTP del 2026-11-14). | Completo |
 | `PILOT_PROGRAM.md` | Programa de pilotos: 30 días, 3 cupos, condiciones y conversión. | Completo |
 | `SALES_MESSAGES.md` | Mensajes para cada etapa del proceso comercial, listos para personalizar. | Completo |
-| `PRICING_VALIDATION.md` | Precios oficiales (29.900/59.900/99.900) con fuente, cupos v2, qué incluye cada plan y protocolo de validación en entrevistas. | Completo (precios oficiales, 2026-11-28); base migrada el 2026-11-30; landing/deploy pendiente |
+| `PRICING_VALIDATION.md` | Precios oficiales (29.900/59.900/99.900) con fuente, cupos v2, qué incluye cada plan y protocolo de validación en entrevistas. | Completo (precios oficiales, 2026-11-28); base y landing desplegadas el 2026-11-30 |
 | `PLANES_EXPLICADOS.md` | Explicación de los tres planes para clientes: precios oficiales, cupos, qué es un usuario de oficina y una orden nueva, IA sin tokens, qué no incluye, evaluación vs piloto, FAQ y mensajes cortos. | Completo (2026-11-28) |
 | `COMPETITOR_BENCHMARK.md` | Resumen del benchmark competitivo existente y estructura para ampliarlo. | Completo (datos al 2026-11-08, reverificar) |
 | `PRODUCT_FEEDBACK.md` | Clasificación y priorización de feedback de entrevistas y pilotos. | Estructura vacía |

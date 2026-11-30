@@ -150,8 +150,8 @@ NEXVIO no tiene validación comercial, CI, remoto ni producción.
 ## ADR-006 — Precios oficiales de DOVEXO y regla de no producción
 
 **Fecha:** 2026-11-28
-**Estado:** aceptada; **base de producción migrada el 2026-11-30**, deploy
-pendiente.
+**Estado:** aceptada; **base de producción migrada y web/API desplegadas el
+2026-11-30**; landing con precios oficiales verificada.
 
 **Contexto:** los precios de DOVEXO quedaron con tres valores distintos según
 dónde se miraran (landing 19.900/39.900/64.900, API 29.900/59.900/99.900 y un
@@ -173,12 +173,12 @@ de seguridad.
 2. **Actualización 2026-11-30:** la alineación de precios **se aplicó en la base
    de producción** con autorización expresa; se ejecutaron `ad1d19f0512b` y
    `f3a7c1d9e5b2` en ese orden. La base tiene 29.900 / 59.900 / 99.900, cupos v2,
-   sin `ai_monthly_tokens` y demo 59.900. **No se desplegó** la web ni la API; la
-   landing de producción conserva 19.900 / 39.900 / 64.900.
-3. **Ningún documento de ARVOKTA puede afirmar** que la **landing o el panel de
-   producción** ya muestran los precios oficiales mientras no se despliegue. La
-   base sí está migrada. La fuente de verdad de lo verificado es
-   [`PROJECT_STATUS.md`](PROJECT_STATUS.md).
+   sin `ai_monthly_tokens` y demo 59.900. **Web y API se desplegaron** y la
+   landing productiva ya muestra esos importes.
+3. **Ningún documento de ARVOKTA puede afirmar** que **`/api/v1/plans` o
+   `/settings/billing`** estén verificados con sesión mientras no se haga esa
+   prueba; la landing pública sí fue verificada. La fuente de verdad de lo
+   verificado es [`PROJECT_STATUS.md`](PROJECT_STATUS.md).
 4. El ensayo local de backup/restore (`scripts/backup-restore-rehearsal.ps1`,
    PASS con datos ficticios) **no cuenta como backup de producción**. El workflow
    real de GitHub sigue pendiente; el 2026-11-30 se usó un backup manual de
@@ -195,6 +195,6 @@ de seguridad.
   secuencia: migración, verificación de API y panel, deploy y actualización de la
   landing en un solo movimiento.
 - El orden de trabajo queda: backup real de Neon → restore en staging →
-  autorización → migraciones `ad1d19f0512b` + `f3a7c1d9e5b2` → **deploy y
-  verificación**. Las migraciones ya se aplicaron el 2026-11-30; el deploy sigue
-  pendiente.
+  autorización → migraciones `ad1d19f0512b` + `f3a7c1d9e5b2` → deploy y
+  verificación. Las migraciones y el deploy se completaron el 2026-11-30; falta
+  la verificación autenticada del panel.

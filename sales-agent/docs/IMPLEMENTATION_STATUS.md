@@ -358,5 +358,5 @@ en `sales-agent/backend/.env` (no versionado).
    la UI de seguimiento por rubro.
 7. Completar la auditoría de DOVEXO (legal, soporte y backups). La migración de
    precios en Neon queda fuera de este producto: ya se aplicó en la base de
-   producción el 2026-11-30 con backup real y restore en staging verificados, y
-   la landing sigue pendiente de deploy. No se ejecuta desde acá.
+   producción y se desplegó el 2026-11-30, con backup real y restore en staging
+   verificados. No se ejecuta desde acá.

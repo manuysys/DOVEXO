@@ -780,7 +780,8 @@ abrir una vía de fuga entre tenants.
 
 **Fecha:** 2026-11-28
 **Estado:** aceptada y **aplicada en la base de producción el 2026-11-30**;
-deploy de la landing pendiente. **Supera ADR-027 solo en los precios**: los cupos
+**web y API desplegadas** y landing con precios oficiales verificada. **Supera
+ADR-027 solo en los precios**: los cupos
 v2 separados de oficina/técnicos/órdenes, la IA sin cuota comercial y la
 mecánica de `price_snapshot` de ADR-011 se mantienen tal como están. La
 migración `ad1d19f0512b` queda como paso intermedio y no se ejecuta sola.
@@ -818,22 +819,21 @@ Precios oficiales aprobados (ARS/mes), con los cupos v2 de ADR-027:
 - **Aplicación en producción:** el 2026-11-30 se corrieron `ad1d19f0512b` y
   `f3a7c1d9e5b2` en la base de producción, en ese orden, con autorización
   expresa. La base quedó con 29.900/59.900/99.900, cupos v2, sin
-  `ai_monthly_tokens` y demo 59.900. **No se desplegó** la web ni la API; la
-  landing de producción sigue con 19.900/39.900/64.900.
+  `ai_monthly_tokens` y demo 59.900. **Web y API se desplegaron** y la landing
+  productiva ya muestra 29.900/59.900/99.900, sin los importes viejos.
 
 **Consecuencias:**
 
-- **La base quedó alineada; el deploy sigue pendiente.** Los **precios** y cupos
-  de la base de producción ya son 29.900 / 59.900 / 99.900, 1/1/100, 3/5/1.000 y
-  5/20/10.000, sin `ai_monthly_tokens`, y la suscripción demo tiene
-  `price_snapshot` 59.900. La **landing de producción** sigue con
-  19.900 / 39.900 / 64.900 porque no se desplegó. No cotizar por la landing
-  hasta completar el deploy y su verificación.
+- **La base y la landing quedaron alineadas.** Los **precios** y cupos de la base
+  de producción son 29.900 / 59.900 / 99.900, 1/1/100, 3/5/1.000 y 5/20/10.000,
+  sin `ai_monthly_tokens`, y la suscripción demo tiene `price_snapshot` 59.900.
+  La **landing de producción** ya muestra los importes oficiales. Falta la
+  verificación autenticada de `/api/v1/plans` y del panel.
 - **El orden importa.** El preflight de
   [`GO_TO_MARKET/PRICING_MIGRATION_PREFLIGHT.md`](GO_TO_MARKET/PRICING_MIGRATION_PREFLIGHT.md)
   quedó actualizado a la secuencia de dos revisiones y ejecutado el 2026-11-30;
-  ahora falta verificar `/api/v1/plans` autenticado, el tenant demo y
-  `/settings/billing`, y recién entonces desplegar el código sin override.
+  el deploy también se completó. Ahora falta verificar `/api/v1/plans`
+  autenticado, el tenant demo y `/settings/billing`.
 - **Requisito previo satisfecho:** backup real de producción con restore
   verificado en staging el 2026-11-30; el ensayo local no se usó como sustituto.
   El workflow automático de GitHub sigue pendiente (ver

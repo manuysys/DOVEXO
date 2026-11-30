@@ -9,9 +9,9 @@
 **Precios vigentes (2026-11-28):** Starter $29.900 · Professional $59.900 ·
 Business $99.900 por mes, con cupos separados de oficina y técnicos (1/1/100,
 3/5/1.000 y 5/20/10.000) y sin tokens de IA por plan. **La base de producción se
-migró el 2026-11-30** con `ad1d19f0512b` → `f3a7c1d9e5b2`; la landing de
-producción sigue con 19.900/39.900/64.900 porque no se desplegó. Las filas de
-planes de la sección 5 son evidencia del 2026-11-14 y se conservan como
+migró y web/API se desplegaron el 2026-11-30** con `ad1d19f0512b` →
+`f3a7c1d9e5b2`; la landing productiva ya muestra los importes oficiales. Las
+filas de planes de la sección 5 son evidencia del 2026-11-14 y se conservan como
 historial; para cotizar, usar `PRICING_VALIDATION.md` §1 y
 `PLANES_EXPLICADOS.md`.
 **Regla central:** mostrar únicamente funciones comprobadas y usar registros

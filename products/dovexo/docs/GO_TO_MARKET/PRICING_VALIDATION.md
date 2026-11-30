@@ -1,7 +1,7 @@
 # Pricing y protocolo de validación
 
 **Última actualización:** 2026-11-30 (precios oficiales aplicados en la base de
-producción; landing/deploy pendiente)
+producción y desplegados; landing verificada)
 **Regla:** **no cambiar precios sin autorización del fundador.** Este documento
 registra los precios actuales con fuente y define cómo validar disposición a
 pagar en entrevistas, sin inducir.
@@ -88,10 +88,9 @@ implementadas y verificadas (`docs/PROJECT_STATUS.md`, "Hecho y verificado"):
   tiene un límite mensual de uso por empresa igual para todos; si se alcanza, se
   pausa el asistente hasta el mes siguiente.
 - Precios y cupos de la base: las migraciones `ad1d19f0512b` →
-  `f3a7c1d9e5b2` **se aplicaron en la base de producción el 2026-11-30**:
-  precios oficiales, cupos v2 y sin `ai_monthly_tokens`. La landing de producción
-  sigue con 19.900/39.900/64.900 porque no se desplegó. No cotizar por la landing
-  hasta el deploy.
+  `f3a7c1d9e5b2` **se aplicaron en la base de producción y se desplegaron el
+  2026-11-30**: precios oficiales, cupos v2, sin `ai_monthly_tokens` y landing
+  verificada. Falta la verificación autenticada del panel.
 
 ## 3. Protocolo de validación en entrevistas
 

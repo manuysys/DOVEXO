@@ -9,9 +9,9 @@ oficiales y los cupos v2, con verificación previa, backup, staging, rollback y
 criterios de aceptación.
 
 > **Resultado:** la base quedó en `f3a7c1d9e5b2`, con 29.900/59.900/99.900,
-> cupos v2, sin `ai_monthly_tokens` y demo 59.900. **No se desplegó** la landing
-> ni la API. La autorización fue específica para estas dos migraciones; no se
-> autorizó ningún otro cambio.
+> cupos v2, sin `ai_monthly_tokens` y demo 59.900. **Web y API se desplegaron** y
+> la landing muestra los precios oficiales. La autorización fue específica para
+> estas dos migraciones; no se autorizó ningún otro cambio de esquema.
 
 ---
 
@@ -111,16 +111,16 @@ de las dos cambia el esquema: solo datos.
 
 | Bloqueo | Detalle |
 |---|---|
-| Autorización | No hay autorización del fundador para modificar producción. |
-| Secreto local | Existe `DATABASE_URL_SYNC` en el `.env` local, pero **no se leyó ni se imprimió su valor** y no hay autorización para usarlo contra producción. |
-| Backup | No hay backup verificado ni restauración probada. |
-| Staging | No hay entorno de staging separado. |
-| Ventana | No se definió horario ni comunicación. |
-| Revisión previa | No consta verificada la revisión actual de Neon (`e5f6a7b8c9d0`). |
-| Web desplegada | La landing y `/settings/billing` están actualizadas en local; falta confirmar el deployment. |
+| Autorización | **Otorgada** el 2026-11-30 para estas dos migraciones. |
+| Secreto local | Usado desde `.env` sin imprimir el valor. |
+| Backup | **Verificado** el 2026-11-30; restore verificado en staging. |
+| Staging | Proyecto Neon independiente con `dovexo_staging_restore`. |
+| Ventana | Ejecución autorizada el 2026-11-30. |
+| Revisión previa | **Verificada**: `e5f6a7b8c9d0`. |
+| Web desplegada | **Desplegada y verificada** el 2026-11-30; la landing muestra los precios oficiales. |
 
-**Regla:** sin backup verificado y sin autorización escrita, la migración es
-**NO-GO**.
+**Resultado:** backup, restore, autorización y revisión se verificaron; la
+migración y el deploy se completaron el 2026-11-30.
 
 ---
 

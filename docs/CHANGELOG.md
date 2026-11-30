@@ -1,5 +1,16 @@
 # Changelog de ARVOKTA
 
+## 2026-11-30 — DOVEXO: deploy de precios a producción
+
+- **Push:** `main` actualizado con el commit `7adc433`; la integración de Vercel
+  desplegó `saas-gestion-web` y `saas-gestion-api`, ambos con estado **success**.
+- **Landing:** `https://saas-gestion-web.vercel.app/` responde **200** y muestra
+  29.900 / 59.900 / 99.900; ya no contiene 19.900 / 39.900 / 64.900.
+- **API:** `https://saas-gestion-api.vercel.app/api/v1/health/ready` responde
+  **200**. `/api/v1/plans` sin autenticación sigue en 401; no se inició sesión
+  para no escribir tokens.
+- **Sin restore de producción.**
+
 ## 2026-11-30 — DOVEXO: migraciones de precios aplicadas en producción
 
 - **DOVEXO, producción:** se ejecutaron solo `ad1d19f0512b` y luego
@@ -14,8 +25,9 @@
   y 242 entradas TOC.
 - **Verificación:** `health/ready` de producción 200; `/api/v1/plans` sin
   autenticación 401 (no se inició sesión). Tests pertinentes: **13 passed**.
-- **Sin deploy ni push:** la landing de producción sigue con 19.900 / 39.900 /
-  64.900. Detalle en `products/dovexo/docs/BACKUP_NEON_2026-11-30.md`.
+- **En la ejecución de las migraciones no hubo deploy ni push.** El deploy
+  posterior está registrado en la entrada siguiente. Detalle en
+  `products/dovexo/docs/BACKUP_NEON_2026-11-30.md`.
 
 ## 2026-11-30 — DOVEXO: backup real de producción y restore verificado en staging
 

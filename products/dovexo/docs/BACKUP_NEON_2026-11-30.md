@@ -129,5 +129,8 @@ Resultado:
 - `health/ready` de producción: **200**. `/api/v1/plans` sin autenticación: 401;
   no se inició sesión para no escribir tokens.
 
-No se hizo push, deploy ni restore. La landing de producción sigue con
-19.900/39.900/64.900 porque no se desplegó; la base ya está migrada.
+No se restauró producción. Después de las migraciones se hizo `git push origin
+main` (commit `7adc433`); Vercel desplegó web y API con estado **success**. La
+landing productiva responde **200** con 29.900/59.900/99.900 y sin los importes
+viejos; la API responde `health/ready` **200**. `/api/v1/plans` sin autenticación
+sigue en 401; no se inició sesión para no escribir tokens.

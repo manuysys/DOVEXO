@@ -46,7 +46,7 @@ No se abre un piloto si alguna puerta está cerrada.
 | G0 — Legal | Privacidad, términos y acuerdo de piloto revisados por abogado | **BLOQUEADA** | Documento final sin “Borrador” |
 | G1 — Backups | Backup real y restauración probada en staging | **BLOQUEADA** | Log de restore y conteos |
 | G2 — Soporte | Canal acordado por escrito y probado | **BLOQUEADA** (buzón sin verificar) | Correo o mensaje de prueba respondido |
-| G3 — Precios y cupos | Precios oficiales y cupos v2 **aplicados en la base de producción** (2026-11-30) | **PARCIAL** (falta deploy/verificación autenticada) | `/api/v1/plans` con 29.900/59.900/99.900, `max_users` 1/3/5 y sin tokens; landing desplegada |
+| G3 — Precios y cupos | Precios oficiales y cupos v2 **aplicados en la base y desplegados** (2026-11-30); landing verificada | **PARCIAL** (falta verificación autenticada del panel) | `/api/v1/plans` con 29.900/59.900/99.900, `max_users` 1/3/5 y sin tokens; `/settings/billing` sin override |
 | G4 — Acuerdo | Acuerdo firmado por ambas partes | **PENDIENTE** | PDF firmado o firma electrónica |
 | G5 — Datos | Decisión explícita sobre datos reales vs. datos de prueba | **PENDIENTE** | Anexo C del acuerdo |
 

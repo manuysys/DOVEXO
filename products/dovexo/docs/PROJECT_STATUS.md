@@ -1,15 +1,15 @@
 # Estado del proyecto
 
 **Última actualización:** 2026-11-30 (migraciones `ad1d19f0512b` +
-`f3a7c1d9e5b2` aplicadas en la base de producción; landing y deploy pendientes;
-backup real y restore en staging verificados; automatización por GitHub pendiente)
+`f3a7c1d9e5b2` aplicadas en la base de producción; **web y API desplegadas** y
+landing con precios oficiales; backup real y restore en staging verificados;
+automatización por GitHub pendiente)
 **Fase:** preventa / customer discovery activa (GO_TO_MARKET) + precios oficiales
 29.900/59.900/99.900 con cupos v2 (ADR-029) **aplicados en la base de producción
-el 2026-11-30** + exportación CSV por tenant (ADR-028) + paquete de readiness
-comercial, con **backup real de producción verificado y restaurado en staging el
-2026-11-30, sin restore de producción**, y recorrido E2E local. La landing de
-producción sigue con los precios anteriores porque **no se desplegó**: la base ya
-tiene los precios y cupos oficiales, pero el deploy queda pendiente. Base técnica:
+y desplegados el 2026-11-30** + exportación CSV por tenant (ADR-028) + paquete de
+readiness comercial, con **backup real de producción verificado y restaurado en
+staging el 2026-11-30, sin restore de producción**, y recorrido E2E local. La
+landing de producción ya muestra los precios oficiales. Base técnica:
 Hito 2 completo + PWA, app móvil Android DOVEXO, portal del cliente, dashboard
 operativo, automatizaciones, IA con Groq, suscripciones, panel global, WhatsApp,
 importador CSV/XLSX, exportación CSV, onboarding y reset de demo (pilot-ready).
@@ -55,8 +55,23 @@ Verificación final:
   tests/test_billing.py -q` → **13 passed** (PostgreSQL local temporal, no
   producción).
 
-No se hizo push, deploy ni restore. La **landing de producción sigue con
-19.900/39.900/64.900** porque no se desplegó; la base ya está alineada.
+Las migraciones no incluyeron push, deploy ni restore. Después se hizo el deploy
+autorizado (ver siguiente sección).
+
+## Sesión 2026-11-30 — deploy a producción y verificación
+
+Se hizo `git push origin main` del commit `7adc433` y Vercel desplegó los dos
+proyectos productivos:
+
+- `saas-gestion-web`: deployment **success**.
+- `saas-gestion-api`: deployment **success**.
+- `https://saas-gestion-web.vercel.app/`: **200**; el HTML contiene
+  **29.900 / 59.900 / 99.900** y ya no contiene 19.900 / 39.900 / 64.900.
+- `https://saas-gestion-api.vercel.app/api/v1/health/ready`: **200**.
+- `/api/v1/plans` sin autenticación sigue respondiendo **401**; no se inició
+  sesión para no escribir tokens. La verificación de precios y límites se hizo
+  sobre la base de producción.
+- No se restauró producción.
 
 ## Sesión 2026-11-30 — backup real de producción y restore verificado en staging
 
@@ -124,7 +139,7 @@ sesión se aplicó en Neon ni se desplegó.
   la **landing de producción** seguía con **19.900/39.900/64.900** y la base
   conservaba `max_users` 1/5/20 y `ai_monthly_tokens`. **El 2026-11-30 se aplicaron
   las dos migraciones en la base de producción:** los cupos y la ausencia de
-  `ai_monthly_tokens` ya están corregidos; la landing sigue pendiente de deploy.
+  `ai_monthly_tokens` ya están corregidos; el deploy se completó el mismo día.
 - **Tests:** backend **247 passed** (suite completa en una corrida aislada, sin
   otro pytest en paralelo; 243 en el corte de G-03 a G-06 y 247 al cerrar B-6,
   con 4 tests nuevos de cupos en invitaciones), frontend **335 passed** y build
@@ -133,9 +148,8 @@ sesión se aplicó en Neon ni se desplegó.
   **`scripts/verify.ps1` completo se reejecutó y terminó “Todo OK”**
   (backend, frontend, build y mobile install).
 - **En esa sesión no se aplicó ninguna migración en Neon ni se desplegó.** La
-  secuencia se aplicó en producción el 2026-11-30, con autorización expresa; el
-  deploy de la landing sigue pendiente. El backup real y el restore en staging se
-  verificaron el mismo día.
+  secuencia se aplicó y se desplegó en producción el 2026-11-30, con autorización
+  expresa. El backup real y el restore en staging se verificaron el mismo día.
 
 ### Backup y restore
 
@@ -266,7 +280,7 @@ Se preparó el paquete de readiness para revisión del fundador en `docs/` y
 |---|---|
 | Producción web/API y demo | **VERIFICADO** (200; landing y panel operativos) |
 | Exportación CSV | **VERIFICADO** en producción (2026-11-27) |
-| Precios | **BASE MIGRADA; DEPLOY PENDIENTE**: la base de producción tiene precios oficiales 29.900/59.900/99.900, cupos v2 y ningún `ai_monthly_tokens`; el snapshot demo es 59.900 y Alembic está en `f3a7c1d9e5b2`. La landing de producción sigue con 19.900/39.900/64.900 porque no se desplegó. `/api/v1/plans` sin autenticación responde 401; falta verificarlo autenticado |
+| Precios | **DESPLEGADO Y VERIFICADO**: base de producción con precios oficiales 29.900/59.900/99.900, cupos v2, sin `ai_monthly_tokens`, demo 59.900 y Alembic `f3a7c1d9e5b2`; landing productiva con los tres importes y sin los viejos. `/api/v1/plans` sin autenticación responde 401; falta verificarlo autenticado |
 | Legal | **BLOQUEADO**: `/privacy` y `/terms` online con “Borrador a revisar por asesor legal”; sin región ni retención definitivas |
 | Soporte | **BLOQUEADO**: `hola@arvokta.com` pendiente de activación; no hay buzón verificado ni canal formal; la FAQ está en la landing, no hay `/faq` |
 | Backups | **EN CURSO**: dump real de producción **generado y verificado** el 2026-11-30 (122.284 bytes, SHA-256 y 242 entradas TOC) y **restore verificado en staging** sobre `dovexo_staging_restore` (32 tablas, 56 FKs, 0 huérfanas, Alembic `e5f6a7b8c9d0`, conteos coincidentes y `health/ready` 200); ensayo local PASS. Falta automatizar: `NEON_DATABASE_URL` en GitHub, un artifact del workflow y ejecutar `restore-staging.yml`. **Producción no se restauró** |
@@ -276,9 +290,9 @@ Se preparó el paquete de readiness para revisión del fundador en `docs/` y
 | Eliminación de datos | **PENDIENTE**: la exportación CSV no cubre el borrado del tenant |
 
 La secuencia `ad1d19f0512b` → `f3a7c1d9e5b2` se aplicó en la base de producción
-el 2026-11-30 con autorización expresa; el backup previo y el restore en staging
-están verificados. **Falta el deploy** para que la landing y el panel de
-producción muestren los valores oficiales. Tampoco hay que publicar canales de
+el 2026-11-30 con autorización expresa; el deploy de web y API se completó y la
+landing productiva ya muestra los valores oficiales. Falta la verificación
+autenticada de `/api/v1/plans` y del panel. Tampoco hay que publicar canales de
 soporte inexistentes ni afirmar cumplimiento legal.
 
 **Conclusión:** se puede seguir con demos y entrevistas. No se debe aceptar un
@@ -339,10 +353,10 @@ dos tenants. No se probaron contra producción.
 
 **Nota 2026-11-28:** los **importes** de esta sección (19.900/39.900/64.900)
 quedaron superados por ADR-029; los **cupos v2** de oficina/técnicos/órdenes y la
-IA sin tokens siguen vigentes. La base de producción se migró el **2026-11-30**:
-ya tiene 29.900/59.900/99.900 y los cupos v2; la landing sigue pendiente de
-deploy. Ver "Sesión 2026-11-30", "Sesión 2026-11-28" y
-[`DECISIONS.md`](DECISIONS.md) ADR-029.
+IA sin tokens siguen vigentes. La base de producción se migró y el deploy se
+completó el **2026-11-30**: ya tiene 29.900/59.900/99.900, los cupos v2 y la
+landing productiva muestra los precios oficiales. Ver "Sesión 2026-11-30",
+"Sesión 2026-11-28" y [`DECISIONS.md`](DECISIONS.md) ADR-029.
 
 Implementado en código y verificado localmente. Documentado en ADR-027,
 `CHANGELOG.md`, `GO_TO_MARKET/PLANES_EXPLICADOS.md` y
@@ -399,9 +413,9 @@ Frontend lint 0 errores (4 warnings preexistentes); typecheck OK;
 sin los precios viejos; `/settings/billing` con 1/3/5 usuarios de oficina,
 1/5/20 técnicos y 100/1.000/10.000 órdenes; dashboard sin overflow a 1536 y 1920
 px; API desplegada. **Actualización 2026-11-30:** la base de producción se migró
-a los precios oficiales, cupos v2 y sin `ai_monthly_tokens`; la landing de
-producción sigue con 19.900/39.900/64.900 y el override de facturación ya se
-retiró en el código local. **Falta el deploy** para alinear la landing.
+a los precios oficiales, cupos v2 y sin `ai_monthly_tokens`; el deploy de web y
+API se completó y la landing productiva muestra 29.900/59.900/99.900. El override
+de facturación ya se retiró en el código local.
 
 ## Landing v7 — secciones por rol y sistema compartido (2026-11-23)
 
@@ -1162,9 +1176,10 @@ Free de Neon y el plan Hobby de Vercel tienen límites de uso y cold starts.
 - [x] Aplicar `ad1d19f0512b` + `f3a7c1d9e5b2` en la base de producción
   (2026-11-30): precios oficiales, cupos v2, sin `ai_monthly_tokens` y snapshot
   demo 59.900; Alembic `f3a7c1d9e5b2`; 13 tests pertinentes passed.
-- [ ] Verificar `/api/v1/plans` autenticado y desplegar la landing y
-  `/settings/billing` sin override. La landing de producción sigue con
-  19.900/39.900/64.900 (ADR-029).
+- [x] Desplegar web y API y verificar la landing productiva con los precios
+  oficiales (2026-11-30; 200 y sin importes viejos).
+- [ ] Verificar `/api/v1/plans` autenticado y `/settings/billing` sin override
+  después del deploy. La landing ya muestra 29.900/59.900/99.900 (ADR-029).
 - [x] Desplegar la landing v7 y el dashboard a Vercel (hecho el 2026-11-24).
   QA visual de precios y ancho del dashboard en 1536/1920; falta el recorrido
   completo de 1440/1024/1124/390/360, sello, oficina/técnico/cliente, pinned,
@@ -1210,14 +1225,15 @@ Free de Neon y el plan Hobby de Vercel tienen límites de uso y cold starts.
 ## Próximo paso concreto
 
 Antes de ejecutar, revisar `docs/GO_TO_MARKET/COMMERCIAL_READINESS_2026-11-28.md`
-y decidir las autorizaciones pendientes (backup previo, migración de precios,
-canal de soporte y revisión legal).
+y decidir las autorizaciones pendientes (automatización del backup, canal de
+soporte y revisión legal). Las migraciones y el deploy de precios ya se
+completaron.
 
 1. Configurar `NEON_DATABASE_URL` en GitHub y ejecutar una vez
    `restore-staging.yml` para dejar el backup/restore automatizado.
-2. Verificar `/api/v1/plans` autenticado y desplegar la landing y
-   `/settings/billing` con los precios oficiales. La base de producción ya está
-   migrada a `f3a7c1d9e5b2`; la landing sigue con los precios anteriores.
+2. Verificar `/api/v1/plans` autenticado y `/settings/billing` con los precios
+   oficiales. La base de producción está migrada a `f3a7c1d9e5b2` y la landing
+   productiva ya muestra 29.900/59.900/99.900.
 3. Revisar los conteos, la demo y el panel después del deploy; el backup previo
    y el restore en staging ya están verificados.
 4. Revisar y aprobar la shortlist de 11 del Sales Agent, definir la base de
@@ -1245,11 +1261,11 @@ canal de soporte y revisión legal).
 - La suscripción se crea en modo `trialing` de 14 días, pero todavía no se cobra.
   El cobro automático, el prorrateo y la facturación de los planes siguen
   pendientes (ADR-027).
-- Los precios oficiales 29.900/59.900/99.900 están en `apps/web/src/lib/brand.ts`
-  y en la base de producción desde el 2026-11-30 (`f3a7c1d9e5b2`): cupos v2 y sin
-  `ai_monthly_tokens`; demo 59.900. La API sin autenticación responde 401 y la
-  landing de producción sigue con 19.900/39.900/64.900 porque **no se desplegó**.
-  Hasta el deploy hay dos fuentes de verdad.
+- Los precios oficiales 29.900/59.900/99.900 están en `apps/web/src/lib/brand.ts`,
+  en la base de producción y en la landing productiva desde el 2026-11-30
+  (`f3a7c1d9e5b2`): cupos v2 y sin `ai_monthly_tokens`; demo 59.900. La API sin
+  autenticación responde 401; falta verificar `/api/v1/plans` y el panel con
+  sesión.
 - Los cold starts de Vercel pueden agregar latencia a la primera request.
 - Falta RLS, 2FA y recuperación de contraseña con email.
 - El APK `mobile-apk-6` usa firma de debug; el AAB firmado con release existe
