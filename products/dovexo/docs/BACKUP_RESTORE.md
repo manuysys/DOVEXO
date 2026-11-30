@@ -14,16 +14,17 @@ está en [`BACKUP_STAGING_RUNBOOK.md`](BACKUP_STAGING_RUNBOOK.md).
 | Dump de producción generado | **Verificado** el 2026-11-30: dump lógico de producción de 122.284 bytes, SHA-256 y 242 entradas TOC (detalle en `BACKUP_NEON_2026-11-30.md`) |
 | Restore local con datos ficticios | **Verificado** el 2026-11-28: PASS |
 | Backup + restore local de la base E2E | **Verificado** el 2026-11-29: PASS (dump de 112.915 bytes y restauración en `dovexo_staging_e2e_20261129`) |
-| Restore de un dump real de Neon | **No ejecutado**; espera autorización |
+| Restore de un dump real de Neon en staging | **Verificado** el 2026-11-30 en `dovexo_staging_restore` (32 tablas, 56 FKs, Alembic `e5f6a7b8c9d0`, health 200) |
+| Restore de producción | **No ejecutado ni autorizado** |
 | Cifrado del dump | No implementado |
 | Bucket externo y rotación 7/4/3 | No implementado |
 | Alerta por antigüedad del backup | No implementada |
 
 La conclusión corta: el **procedimiento** de restore está probado en local con
-datos ficticios y con la base E2E real de la sesión. El **30/11/2026 se generó y
-verificó un dump real de producción**, pero **todavía no se restauró**. No se
-puede afirmar que el backup de Neon sirva hasta ejecutar el restore autorizado
-en staging.
+datos ficticios y con la base E2E real de la sesión. El **30/11/2026 se generó,
+verificó y restauró en staging Neon** un dump real de producción. El staging es
+un proyecto independiente; la producción no fue restaurada ni modificada. La
+automatización del workflow de GitHub sigue pendiente.
 
 **Evidencia local del 2026-11-29:** `scripts/backup.ps1` generó un dump custom
 de `saas_gestion_e2e` de **112.915 bytes**, SHA-256
