@@ -1,12 +1,12 @@
 # Estado del proyecto
 
-**Última actualización:** 2026-11-30 (backup lógico de producción generado y
-verificado; restore en staging pendiente de autorización)
+**Última actualización:** 2026-11-30 (backup lógico de producción verificado y
+restore probado en staging; automatización por GitHub pendiente)
 **Fase:** preventa / customer discovery activa (GO_TO_MARKET) + precios oficiales
 29.900/59.900/99.900 con cupos v2 (ADR-029, **solo en código local**) +
 exportación CSV por tenant (ADR-028) + paquete de readiness comercial, con
-**ensayo local de backup/restore, recorrido E2E local y dump real de producción
-verificado el 2026-11-30 (sin restaurar todavía)**. La landing de
+**backup real de producción verificado y restaurado en staging el 2026-11-30,
+sin restore de producción**, y recorrido E2E local. La landing de
 producción sigue con los precios anteriores y la base de Neon conserva los cupos
 viejos: **no se migró ni se desplegó nada**. Base técnica:
 Hito 2 completo + PWA, app móvil Android DOVEXO, portal del cliente, dashboard
@@ -15,7 +15,7 @@ importador CSV/XLSX, exportación CSV, onboarding y reset de demo (pilot-ready).
 La landing v7 “secciones por rol, sello y sistema compartido” sigue desplegada en
 producción desde el 2026-11-24, con los precios anteriores.
 
-## Sesión 2026-11-30 — backup real de producción generado y verificado
+## Sesión 2026-11-30 — backup real de producción y restore verificado en staging
 
 - `NEON_DATABASE_URL`, `STAGING_DATABASE_URL` y `NEON_API_KEY` están presentes
   en `products/dovexo/.env` (ignorado por Git). **No se imprimieron valores** y
@@ -27,19 +27,30 @@ producción desde el 2026-11-24, con los precios anteriores.
   `e5f6a7b8c9d0`. `health/ready` de la API de producción respondió **200**.
 - **Staging:** proyecto Neon **independiente** (ID y región distintos, PostgreSQL
   18), no es una branch de producción; el endpoint de `STAGING_DATABASE_URL`
-  coincide. Inspección de solo lectura: **0 tablas en `public`** y sin datos de
-  DOVEXO; el schema `neon_auth` tiene 9 tablas y 1 fila de configuración interna
-  de Neon. No se modificó nada.
+  coincide. Se creó la base nueva **`dovexo_staging_restore`**; la base `neondb`
+  quedó intacta.
 - **Backup:** `pg_dump` **18.2** portable; el cliente 17.11 local falló porque el
   servidor es PostgreSQL 18. Dump custom de producción de **122.284 bytes**,
   SHA-256 `fee0fe8cc7381341131bfd77d8500d5dc2f16d1992e98fb6d26ca41a0c5641af` y
   **242 entradas TOC** en `pg_restore --list`. Archivo local en
   `products/dovexo/.local/backups/prod/20261130_112010/dovexo_prod.dump`, con ACL
-  restringida y bajo `.local/`, ignorado por Git. **No se publicó ni se
-  restauró.**
-- **No se ejecutó** ningún restore, migración, `alembic upgrade`, `git push` ni
-  deploy; tampoco hubo escrituras en producción o staging. El **P0 de backup
-  sigue abierto** hasta restaurar el dump en staging y comparar conteos.
+  restringida y bajo `.local/`, ignorado por Git. **No se publicó.**
+- **Restore:** `pg_restore` **18.2** en `dovexo_staging_restore`, sin `--clean`
+  porque la base estaba vacía, con `--no-owner --no-privileges
+  --exit-on-error`; exit 0. Verificación en staging: **32 tablas, 56 FKs, 0 no
+  validadas, Alembic `e5f6a7b8c9d0`**, conteos de 3 tenants / 3 usuarios / 3
+  clientes / 2 órdenes / 2 solicitudes / 1 presupuesto / 2 ítems / 1 pago / 1
+  turno / 3 planes, **0 huérfanos**, `whatsapp_configs` 0 y `automation_rules`
+  activas 0. La API local levantó contra la base restaurada en el puerto **8003**
+  y `GET /api/v1/health/ready` respondió **200 `{"status":"ready"}`**.
+  `EMAIL_PROVIDER=console`, sin credenciales de envío y sin worker: no se envió
+  nada real.
+- **No se ejecutó** ninguna migración, `alembic upgrade`, `git push` ni deploy; no
+  hubo escrituras en producción. **Producción no se restauró ni se modificó.** El
+  P0 de backup queda con **evidencia manual completa** (backup real + restore en
+  staging); **no se cierra del todo** mientras el criterio exija el workflow con
+  artifact: `NEON_DATABASE_URL` sigue pendiente en GitHub y `restore-staging.yml`
+  no se ejecutó.
 - Detalle completo en
   [`BACKUP_NEON_2026-11-30.md`](BACKUP_NEON_2026-11-30.md).
 
