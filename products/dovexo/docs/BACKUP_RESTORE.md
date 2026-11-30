@@ -11,18 +11,19 @@ está en [`BACKUP_STAGING_RUNBOOK.md`](BACKUP_STAGING_RUNBOOK.md).
 | Script local de dump | Existe: `scripts/backup.ps1`, solo PostgreSQL local |
 | Workflow diario | Existe: `.github/workflows/backup.yml`, 05:00 UTC y manual |
 | Secreto `NEON_DATABASE_URL` | **No verificado**; sin él el workflow falla con código 1 |
-| Dump de producción descargado | **No hay evidencia** de una corrida exitosa |
+| Dump de producción descargado | **Verificado** el 2026-11-30: dump lógico de 122.284 bytes, SHA-256 y 242 entradas TOC (detalle en `BACKUP_NEON_2026-11-30.md`) |
 | Restore local con datos ficticios | **Verificado** el 2026-11-28: PASS |
 | Backup + restore local de la base E2E | **Verificado** el 2026-11-29: PASS (dump de 112.915 bytes y restauración en `dovexo_staging_e2e_20261129`) |
-| Restore de un dump real de Neon | **No ejecutado** |
+| Restore de un dump real de Neon | **No ejecutado**; espera autorización |
 | Cifrado del dump | No implementado |
 | Bucket externo y rotación 7/4/3 | No implementado |
 | Alerta por antigüedad del backup | No implementada |
 
 La conclusión corta: el **procedimiento** de restore está probado en local con
-datos ficticios y con la base E2E real de la sesión, pero **ningún backup real de
-producción fue restaurado**. No se puede afirmar que los backups de Neon sirvan
-hasta ejecutar el runbook contra un artifact real.
+datos ficticios y con la base E2E real de la sesión. El **30/11/2026 se generó y
+verificó un dump real de producción**, pero **todavía no se restauró**. No se
+puede afirmar que el backup de Neon sirva hasta ejecutar el restore autorizado
+en staging.
 
 **Evidencia local del 2026-11-29:** `scripts/backup.ps1` generó un dump custom
 de `saas_gestion_e2e` de **112.915 bytes**, SHA-256
