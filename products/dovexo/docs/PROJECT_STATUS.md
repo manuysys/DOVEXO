@@ -1,18 +1,47 @@
 # Estado del proyecto
 
-**Última actualización:** 2026-11-28 (cierre G-03 a G-06, M-2/M-3, B-6 y
-auditoría de calidad)
+**Última actualización:** 2026-11-30 (backup lógico de producción generado y
+verificado; restore en staging pendiente de autorización)
 **Fase:** preventa / customer discovery activa (GO_TO_MARKET) + precios oficiales
 29.900/59.900/99.900 con cupos v2 (ADR-029, **solo en código local**) +
 exportación CSV por tenant (ADR-028) + paquete de readiness comercial, con
-**ensayo local de backup/restore y recorrido E2E local completos**. La landing de
+**ensayo local de backup/restore, recorrido E2E local y dump real de producción
+verificado el 2026-11-30 (sin restaurar todavía)**. La landing de
 producción sigue con los precios anteriores y la base de Neon conserva los cupos
-viejos: **no se migró ni se desplegó nada el 2026-11-28**. Base técnica:
+viejos: **no se migró ni se desplegó nada**. Base técnica:
 Hito 2 completo + PWA, app móvil Android DOVEXO, portal del cliente, dashboard
 operativo, automatizaciones, IA con Groq, suscripciones, panel global, WhatsApp,
 importador CSV/XLSX, exportación CSV, onboarding y reset de demo (pilot-ready).
 La landing v7 “secciones por rol, sello y sistema compartido” sigue desplegada en
 producción desde el 2026-11-24, con los precios anteriores.
+
+## Sesión 2026-11-30 — backup real de producción generado y verificado
+
+- `NEON_DATABASE_URL`, `STAGING_DATABASE_URL` y `NEON_API_KEY` están presentes
+  en `products/dovexo/.env` (ignorado por Git). **No se imprimieron valores** y
+  este documento no incluye cadenas de conexión.
+- **Producción:** proyecto identificado por metadatos de Neon, región de
+  Sudamérica, PostgreSQL 18, branch `main`; el endpoint de `NEON_DATABASE_URL`
+  coincide. Lectura en transacción de solo lectura: **3 tenants, 3 usuarios,
+  3 clientes, 2 órdenes, 3 planes**, tenant demo `servicios-demo` y Alembic
+  `e5f6a7b8c9d0`. `health/ready` de la API de producción respondió **200**.
+- **Staging:** proyecto Neon **independiente** (ID y región distintos, PostgreSQL
+  18), no es una branch de producción; el endpoint de `STAGING_DATABASE_URL`
+  coincide. Inspección de solo lectura: **0 tablas en `public`** y sin datos de
+  DOVEXO; el schema `neon_auth` tiene 9 tablas y 1 fila de configuración interna
+  de Neon. No se modificó nada.
+- **Backup:** `pg_dump` **18.2** portable; el cliente 17.11 local falló porque el
+  servidor es PostgreSQL 18. Dump custom de producción de **122.284 bytes**,
+  SHA-256 `fee0fe8cc7381341131bfd77d8500d5dc2f16d1992e98fb6d26ca41a0c5641af` y
+  **242 entradas TOC** en `pg_restore --list`. Archivo local en
+  `products/dovexo/.local/backups/prod/20261130_112010/dovexo_prod.dump`, con ACL
+  restringida y bajo `.local/`, ignorado por Git. **No se publicó ni se
+  restauró.**
+- **No se ejecutó** ningún restore, migración, `alembic upgrade`, `git push` ni
+  deploy; tampoco hubo escrituras en producción o staging. El **P0 de backup
+  sigue abierto** hasta restaurar el dump en staging y comparar conteos.
+- Detalle completo en
+  [`BACKUP_NEON_2026-11-30.md`](BACKUP_NEON_2026-11-30.md).
 
 ## Sesión 2026-11-28 — precios oficiales locales, backup y E2E local
 
@@ -58,10 +87,11 @@ sesión se aplicó en Neon ni se desplegó.
   entradas en `pg_restore --list` y `health/ready` 200. `scripts/verify-restore.ps1`
   también pasó. Reporte en
   `.local/backups/rehearsal/20261128_181117/report.md` (no versionado).
-- **Neon sigue sin verificar:** falta el secreto `NEON_DATABASE_URL` en GitHub
-  (conexión directa sin `-pooler`, `sslmode=require`) y un staging independiente.
-  No hay backup real de Neon ni restauración de producción. El P0 de backup **no
-  está cerrado**.
+- **Neon se verificó el 2026-11-30:** el endpoint de `NEON_DATABASE_URL`
+  corresponde a producción y se generó un dump real de 122.284 bytes con SHA-256
+  y 242 entradas TOC (ver "Sesión 2026-11-30"). Siguen faltando el secreto
+  `NEON_DATABASE_URL` en GitHub, un artifact del workflow y el **restore en
+  staging**. El P0 de backup **sigue abierto** hasta ese restore.
 - **Restore a staging:** se agregó `.github/workflows/restore-staging.yml`
   (solo `workflow_dispatch`, fail-closed, binding del artifact por nombre y
   SHA-256, `--single-transaction` en el modo `clean`). **Validado en sintaxis, no
@@ -170,14 +200,14 @@ Se preparó el paquete de readiness para revisión del fundador en `docs/` y
 
 **Este paquete no resuelve los bloqueos. Solo los deja explícitos.**
 
-| Área | Estado al 2026-11-28 |
+| Área | Estado al 2026-11-30 |
 |---|---|
 | Producción web/API y demo | **VERIFICADO** (200; landing y panel operativos) |
 | Exportación CSV | **VERIFICADO** en producción (2026-11-27) |
 | Precios | **EN CURSO**: precios oficiales 29.900/59.900/99.900 en código local con cupos v2 y billing sin override. `/api/v1/plans` de producción ya devuelve esos importes y la demo tiene `price_snapshot` 59.900, pero la landing de producción sigue con 19.900/39.900/64.900 y la base conserva cupos viejos y `ai_monthly_tokens`. `ad1d19f0512b` + `f3a7c1d9e5b2` no aplicadas ni desplegadas |
 | Legal | **BLOQUEADO**: `/privacy` y `/terms` online con “Borrador a revisar por asesor legal”; sin región ni retención definitivas |
 | Soporte | **BLOQUEADO**: `hola@arvokta.com` pendiente de activación; no hay buzón verificado ni canal formal; la FAQ está en la landing, no hay `/faq` |
-| Backups | **EN CURSO**: ensayo local PASS con PostgreSQL portable (32/32 tablas, 56 FKs, SHA-256 registrado); el workflow diario usa `NEON_DATABASE_URL`, pero no hay secreto configurado, artifact real de Neon ni restauración en staging. Hay un workflow manual de restore a staging, **no ejecutado** |
+| Backups | **EN CURSO**: dump real de producción **generado y verificado** el 2026-11-30 (122.284 bytes, SHA-256 y 242 entradas TOC) y ensayo local PASS (32/32 tablas, 56 FKs). Falta el **restore en staging** sobre el proyecto Neon independiente, en una base nueva (`dovexo_staging_restore`), el secreto `NEON_DATABASE_URL` en GitHub y un artifact del workflow; `restore-staging.yml` **no se ejecutó** |
 | Onboarding | **VERIFICADO EN LOCAL**: registro, onboarding de 4 pasos, importador, orden, presupuesto, pago y portal recorridos sobre `saas_gestion_e2e`; gaps G-01 y G-03 a G-06 corregidos, solo G-02 abierto; **no se creó un tenant real de prueba en producción** |
 | Cobro | **PENDIENTE**: sin Mercado Pago, sin cobro automático y sin facturación de suscripciones |
 | Pilotos | **PENDIENTE**: 21 prospectos y 0 entrevistas; 0 clientes pagos |
@@ -185,9 +215,9 @@ Se preparó el paquete de readiness para revisión del fundador en `docs/` y
 
 Existe `DATABASE_URL_SYNC` en el `.env` local, pero **no hay autorización para
 migrar producción** y su valor no se leyó ni se imprimió. La secuencia
-`ad1d19f0512b` → `f3a7c1d9e5b2` queda pendiente de backup real y restore en
-staging. Tampoco hay que publicar canales de soporte inexistentes ni afirmar
-cumplimiento legal.
+`ad1d19f0512b` → `f3a7c1d9e5b2` queda pendiente del **restore en staging** y de
+autorización; el backup real ya se generó y verificó el 2026-11-30. Tampoco hay
+que publicar canales de soporte inexistentes ni afirmar cumplimiento legal.
 
 **Conclusión:** se puede seguir con demos y entrevistas. No se debe aceptar un
 cliente pago ni cargar datos reales de terceros hasta cerrar los P0 de
@@ -630,6 +660,9 @@ cuando cambie la UI del panel.
   `scripts/verify-restore.ps1`) con PostgreSQL portable y datos ficticios,
   documentado en [`BACKUP_STAGING_RUNBOOK.md`](BACKUP_STAGING_RUNBOOK.md). **No es
   un backup de Neon.**
+- [x] Backup real de producción **generado y verificado** el 2026-11-30: dump
+  custom de 122.284 bytes, SHA-256 y 242 entradas TOC, guardado en `.local/`.
+  **Restore pendiente**; ver [`BACKUP_NEON_2026-11-30.md`](BACKUP_NEON_2026-11-30.md).
 - [x] Workflow manual `.github/workflows/restore-staging.yml` (2026-11-28) para
   restaurar un artifact de backup en staging, con guardas fail-closed y
   verificación de SHA-256. **No ejecutado** contra Neon ni staging.
@@ -871,7 +904,10 @@ Una auditoría externa del 2026-11-14 reportó cuatro hallazgos. Verificación c
 figuran "success" pero **no producen artifact**: `NEON_DATABASE_URL` no está
 configurada y el workflow salía con warning. No hay backups desde el 2026-11-10.
 El workflow ahora **falla** si falta el secreto (2026-11-15); el fundador debe
-configurar `NEON_DATABASE_URL` en GitHub.
+configurar `NEON_DATABASE_URL` en GitHub. **Actualización 2026-11-30:** se generó
+y verificó a mano un dump real de producción (ver
+[`BACKUP_NEON_2026-11-30.md`](BACKUP_NEON_2026-11-30.md)); el workflow de GitHub
+sigue sin secreto y sin artifact.
 
 **Verificación local integral (2026-11-15):** `scripts/verify.ps1` salió con
 código 0 con la suite completa: ruff check OK, ruff format OK (158 archivos),
@@ -1086,10 +1122,11 @@ Free de Neon y el plan Hobby de Vercel tienen límites de uso y cold starts.
 - [ ] Recordatorios automáticos programados (cron/worker).
 - [ ] Modo de solo lectura de la demo o reset programado (el reset manual ya existe).
 - [ ] Prueba E2E en navegador del importador, el onboarding y el reset contra Vercel + Neon.
-- [ ] Configurar `NEON_DATABASE_URL` en GitHub y verificar un backup real de Neon
-  con restauración en staging. El ensayo local con PostgreSQL portable y datos
-  ficticios ya pasó (ver "Sesión 2026-11-28" y `BACKUP_STAGING_RUNBOOK.md`), pero
-  no hay artifact de producción.
+- [ ] Restaurar el dump real de producción del 2026-11-30 en el proyecto staging
+  independiente, en una base nueva (`dovexo_staging_restore`), y comparar tablas,
+  FKs, conteos y Alembic. Además, configurar `NEON_DATABASE_URL` en GitHub para
+  que el workflow genere artifacts propios; hoy el dump se generó a mano en
+  local. Ver `BACKUP_NEON_2026-11-30.md` y `BACKUP_RESTORE.md`.
 - [ ] Comprar dominio (investigación en `docs/GO_TO_MARKET/BRAND_DOMAIN_RESEARCH.md`),
   configurar Resend y política de privacidad.
 - [ ] Configurar `WHATSAPP_APP_SECRET` en Vercel (API, Production). Sin él, el
@@ -1106,9 +1143,11 @@ Antes de ejecutar, revisar `docs/GO_TO_MARKET/COMMERCIAL_READINESS_2026-11-28.md
 y decidir las autorizaciones pendientes (backup previo, migración de precios,
 canal de soporte y revisión legal).
 
-1. Configurar `NEON_DATABASE_URL` en GitHub (conexión directa, `sslmode=require`),
-   correr el backup real y restaurarlo en un staging independiente según
-   `BACKUP_STAGING_RUNBOOK.md`.
+1. Restaurar el dump real del 2026-11-30 en el staging independiente
+   (`dovexo_staging_restore`, no `neondb`) con `EMAIL_PROVIDER=console` y sin
+   workers de envío; verificar tablas, FKs, conteos y `health/ready`. Con esa
+   evidencia y la autorización expresa, aplicar `ad1d19f0512b` + `f3a7c1d9e5b2`
+   en una sola secuencia.
 2. Con esa evidencia, aplicar `ad1d19f0512b` + `f3a7c1d9e5b2` en una sola secuencia,
    verificar `/api/v1/plans`, `/api/v1/subscription` y `/settings/billing`, y
    desplegar la landing con los precios oficiales.
@@ -1172,8 +1211,9 @@ canal de soporte y revisión legal).
   retención automática ni endpoint de borrado. Solo se eliminan con el reset de la demo.
 - Las pruebas de dispositivo (Android físico) siguen pendientes. El recorrido E2E
   se verificó en local, no contra producción.
-- El ensayo de backup/restore es local y con datos ficticios: no prueba el canal
-  de Neon ni una restauración de producción.
+- El dump real de producción del 2026-11-30 está generado y verificado
+  localmente (tamaño, SHA-256 y `pg_restore --list`), pero **no se restauró**:
+  todavía no prueba que el canal de Neon permita recuperar el servicio.
 - **No se creó un tenant real de prueba en producción.** El único tenant
   conocido es `servicios-demo`; el registro, el onboarding y el importador se
   recorrieron completos en local sobre `saas_gestion_e2e`, pero no con un cliente

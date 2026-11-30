@@ -1,17 +1,17 @@
 # Backups y restauración
 
 Estrategia de respaldo de PostgreSQL, verificación de restauración y monitoreo.
-Estado auditado el **2026-11-29**. El procedimiento paso a paso para staging
+Estado auditado el **2026-11-30**. El procedimiento paso a paso para staging
 está en [`BACKUP_STAGING_RUNBOOK.md`](BACKUP_STAGING_RUNBOOK.md).
 
-## Estado real al 2026-11-29
+## Estado real al 2026-11-30
 
 | Ítem | Estado |
 | --- | --- |
 | Script local de dump | Existe: `scripts/backup.ps1`, solo PostgreSQL local |
 | Workflow diario | Existe: `.github/workflows/backup.yml`, 05:00 UTC y manual |
-| Secreto `NEON_DATABASE_URL` | **No verificado**; sin él el workflow falla con código 1 |
-| Dump de producción descargado | **Verificado** el 2026-11-30: dump lógico de 122.284 bytes, SHA-256 y 242 entradas TOC (detalle en `BACKUP_NEON_2026-11-30.md`) |
+| Secreto `NEON_DATABASE_URL` en GitHub | **No verificado**; sin él el workflow falla con código 1. La variable local existe en `products/dovexo/.env` (ignorado por Git) y se usó para el dump manual |
+| Dump de producción generado | **Verificado** el 2026-11-30: dump lógico de producción de 122.284 bytes, SHA-256 y 242 entradas TOC (detalle en `BACKUP_NEON_2026-11-30.md`) |
 | Restore local con datos ficticios | **Verificado** el 2026-11-28: PASS |
 | Backup + restore local de la base E2E | **Verificado** el 2026-11-29: PASS (dump de 112.915 bytes y restauración en `dovexo_staging_e2e_20261129`) |
 | Restore de un dump real de Neon | **No ejecutado**; espera autorización |
@@ -141,7 +141,10 @@ verificación y rollback, está en
 
 1. Elegir el destino: proyecto Neon separado, branch de Neon o PostgreSQL local.
    Verificar que el nombre **no** sea la base de producción.
-2. Descargar el dump y su SHA-256 desde el artifact. Comprobar el hash.
+2. Descargar el dump y su SHA-256 desde el artifact. Comprobar el hash. Hoy el
+   único dump real de producción está en
+   `.local/backups/prod/20261130_112010/dovexo_prod.dump`, generado a mano el
+   2026-11-30; el workflow todavía no produjo un artifact.
 3. Restaurar en una base vacía con
    `pg_restore --no-owner --no-privileges --exit-on-error`.
 4. Aplicar migraciones pendientes si el dump es anterior al último deploy:
@@ -209,10 +212,13 @@ pendiente explícito, no algo que ya funcione.
 
 ### Restore de producción/Neon
 
-**No ejecutado.** No hay evidencia de un dump real descargado ni restaurado, y
-`NEON_DATABASE_URL` no está verificado. Hasta que se ejecute el runbook contra
-un artifact real y se registre el resultado, no se puede afirmar que los backups
-de producción sirvan.
+**No ejecutado.** El 2026-11-30 se generó y verificó un dump real de producción
+(`122.284 bytes`, SHA-256 `fee0fe8cc7381341131bfd77d8500d5dc2f16d1992e98fb6d26ca41a0c5641af`,
+242 entradas TOC), guardado solo en `.local/backups/prod/20261130_112010/` y no
+publicado. Todavía no se restauró, así que no se puede afirmar que ese backup
+sirva: falta el restore autorizado en el proyecto staging independiente, en una
+base nueva (`dovexo_staging_restore`) y no en `neondb`. Hasta entonces, el P0 de
+backup sigue **abierto**.
 
 ## Pendientes
 
@@ -220,6 +226,8 @@ de producción sirvan.
   (2026-11-15).
 - [x] Ensayo local de dump, verificación y restore con datos ficticios
   (2026-11-28).
+- [x] Dump real de producción generado y verificado con SHA-256 y
+  `pg_restore --list` (2026-11-30); no restaurado todavía.
 - [ ] Restore de un dump real de Neon en staging, registrado con hash y fecha.
 - [ ] Cifrado del dump antes de subirlo.
 - [ ] Bucket externo con retención 7/4/3.

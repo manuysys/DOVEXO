@@ -1,5 +1,22 @@
 # Changelog de ARVOKTA
 
+## 2026-11-30 — DOVEXO: backup real de producción generado y verificado
+
+- **DOVEXO, backup:** dump custom de producción con `pg_dump` 18.2 portable (el
+  cliente 17.11 falló contra el servidor PostgreSQL 18) de **122.284 bytes**,
+  SHA-256 `fee0fe8cc7381341131bfd77d8500d5dc2f16d1992e98fb6d26ca41a0c5641af` y
+  **242 entradas TOC**. Archivo local con ACL restringida en
+  `.local/backups/prod/20261130_112010/`, fuera de Git.
+- **DOVEXO, producción:** verificación en solo lectura; 3 tenants, 3 usuarios,
+  3 clientes, 2 órdenes, 3 planes, demo `servicios-demo`, Alembic
+  `e5f6a7b8c9d0` y `health/ready` 200.
+- **DOVEXO, staging:** proyecto Neon independiente verificado (ID y región
+  distintos), `public` vacío y sin datos DOVEXO; sin escrituras.
+- **Sin restore, migraciones ni deploy.** El P0 de backup sigue abierto hasta
+  restaurar el dump en staging y comparar conteos. Detalle en
+  `products/dovexo/docs/BACKUP_NEON_2026-11-30.md` y `docs/BACKLOG.md`
+  (P0-DOV-04).
+
 ## 2026-11-28 — B-6: revalidación de cupos al aceptar invitaciones
 
 - **DOVEXO, B-6 corregido:** la aceptación de una invitación revalida el cupo del

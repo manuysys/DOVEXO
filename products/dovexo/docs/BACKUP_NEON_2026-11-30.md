@@ -90,3 +90,21 @@ No ejecutado. Antes de hacerlo:
 5. Confirmar que no se enviarán emails ni WhatsApp reales.
 
 El restore queda **pendiente de autorización expresa**.
+
+## 6. Alcance de lo ejecutado y lo no ejecutado
+
+Ejecutado el 2026-11-30:
+
+- Lectura de metadatos de Neon (proyectos, regiones, versión y branch).
+- Consultas de conteo y `alembic_version` en producción, en transacción de solo
+  lectura.
+- `pg_dump` custom de producción y las tres verificaciones locales del archivo
+  (tamaño, SHA-256 y `pg_restore --list`).
+- Inspección de solo lectura del proyecto staging.
+
+**No ejecutado:** restore en staging, migraciones, `alembic upgrade`, escrituras
+en producción o staging, `git push` y deploy.
+
+Con el dump generado y verificado, el P0 de backup queda **en curso**: falta el
+restore autorizado en staging y la comparación de conteos para darlo por
+cerrado. Un dump que nunca se restauró no prueba que sirva.

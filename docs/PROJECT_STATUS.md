@@ -1,12 +1,13 @@
 # Estado de ARVOKTA
 
-**Última actualización:** 2026-11-28 (cierre G-03 a G-06, M-2/M-3, B-6 y
-auditoría de calidad)
+**Última actualización:** 2026-11-30 (backup lógico de producción generado y
+verificado; restore en staging pendiente)
 **Fase:** DOVEXO operativo en producción y en preparación comercial, con precios
-oficiales y ensayo de backup/restore ya resueltos **en local pero no en
-producción**; Sales Agent funcional en local con campañas ICP completas, target
-list y shortlist de 11 empresas (7 capa A + 4 capa B), sin contacto ejecutado;
-NEXVIO en Fase 0/1 local, en un repositorio independiente.
+oficiales en código pero no en producción, y **backup real de producción
+generado y verificado el 2026-11-30, todavía sin restaurar**; Sales Agent
+funcional en local con campañas ICP completas, target list y shortlist de 11
+empresas (7 capa A + 4 capa B), sin contacto ejecutado; NEXVIO en Fase 0/1 local,
+en un repositorio independiente.
 **Auditoría vigente:** [`COMPANY_AUDIT_2026-11-28.md`](COMPANY_AUDIT_2026-11-28.md)
 **Backlog ejecutable:** [`BACKLOG.md`](BACKLOG.md)
 
@@ -14,7 +15,7 @@ NEXVIO en Fase 0/1 local, en un repositorio independiente.
 
 | Producto | Estado | Puede mostrar/demostrar | Puede aceptar un cliente pago |
 |---|---|---|---|
-| **DOVEXO** | Producción, con precios oficiales solo en local | Sí: web, API, demo, registro, onboarding e importador | **No** hasta aplicar la migración de precios, tener backup real de Neon, legal y soporte, alta real y acuerdo de piloto |
+| **DOVEXO** | Producción, con precios oficiales solo en local y backup real sin restore probado | Sí: web, API, demo, registro, onboarding e importador | **No** hasta aplicar la migración de precios, restaurar el backup real en staging, legal y soporte, alta real y acuerdo de piloto |
 | **Sales Agent** | Local, uso interno | Sí: dataset, target list, shortlist de 11 y CRM | No aplica: no se vende |
 | **NEXVIO** | Local, repo independiente | Solo local | **No**: sin producción, sin módulos financieros, sin validación |
 
@@ -22,6 +23,24 @@ NEXVIO en Fase 0/1 local, en un repositorio independiente.
 clientes pagos. DOVEXO tiene 21 prospectos investigados, **0 entrevistas
 realizadas** y **0 pilotos firmados**. El problema principal no es de producto:
 es comercial y de envoltorio operativo.
+
+## Sesión 2026-11-30 — backup real de producción generado y verificado
+
+Lo verificado, separando producción, staging y local:
+
+| Área | Hecho verificado | Alcance |
+|---|---|---|
+| Variables | `NEON_DATABASE_URL`, `STAGING_DATABASE_URL` y `NEON_API_KEY` presentes en `products/dovexo/.env` (ignorado por Git); no se imprimieron valores | Local |
+| Producción | Proyecto Neon de Sudamérica, PostgreSQL 18, branch `main`; el endpoint de `NEON_DATABASE_URL` coincide. Lectura de solo lectura: 3 tenants, 3 usuarios, 3 clientes, 2 órdenes, 3 planes, demo `servicios-demo` y Alembic `e5f6a7b8c9d0`; `health/ready` de la API 200 | Producción, solo lectura |
+| Staging | Proyecto Neon **independiente** (ID y región distintos), PostgreSQL 18, branch `main`; no es branch de producción. `public` con 0 tablas y sin datos DOVEXO; `neon_auth` con 9 tablas y 1 fila de configuración interna | Staging, sin escrituras |
+| Backup | `pg_dump` 18.2 portable (el cliente 17.11 falló contra un servidor PG18): dump custom de producción de **122.284 bytes**, SHA-256 `fee0fe8cc7381341131bfd77d8500d5dc2f16d1992e98fb6d26ca41a0c5641af` y **242 entradas TOC**. Archivo local con ACL restringida en `.local/backups/prod/20261130_112010/`, ignorado por Git | **No se publicó ni se restauró** |
+| Restore | Proyecto staging listo para crear `dovexo_staging_restore` (no `neondb`), con `EMAIL_PROVIDER=console` y sin workers de envío | **No ejecutado** |
+
+No se ejecutaron migraciones, `alembic upgrade`, `git push`, deploy ni escrituras
+en producción o staging. Con el dump verificado, el P0 de backup pasa de “sin
+backup real” a **“backup real generado; restore pendiente”**, y **no se cierra**
+hasta restaurar y comparar. Detalle en
+[`BACKUP_NEON_2026-11-30.md`](../products/dovexo/docs/BACKUP_NEON_2026-11-30.md).
 
 ## Sesión 2026-11-28
 
@@ -73,6 +92,9 @@ desplegado en Vercel y Neon. El estado técnico detallado vive en
 - El ensayo local de backup/restore con PostgreSQL portable pasó (32/32 tablas,
   56 FKs validadas, dump de 97.667 bytes, SHA-256 registrado). No es un backup de
   Neon.
+- El 2026-11-30 se generó y verificó un **dump real de producción**
+  (122.284 bytes, SHA-256 `fee0fe8c…c1af`, 242 entradas TOC), guardado solo en
+  `.local/`. No se publicó ni se restauró; el P0 de backup sigue abierto.
 - Se agregó el workflow manual `restore-staging.yml` para restaurar un artifact de
   backup en staging, con guardas fail-closed y verificación de SHA-256; **validado
   en sintaxis y no ejecutado**. `scripts/staging-local.ps1` prepara
@@ -98,11 +120,12 @@ desplegado en Vercel y Neon. El estado técnico detallado vive en
    jurisdicción.
 3. **Soporte inexistente:** la FAQ dice que no hay canal formal ni tiempos;
    `hola@arvokta.com` no tiene evidencia de buzón activo.
-4. **Backups sin backup real:** el ensayo local de restauración pasó, pero falta
-   el secreto `NEON_DATABASE_URL` en GitHub, un artifact real de Neon y un restore
-   en staging independiente. `BACKUP_RESTORE.md` sigue sin una restauración de
-   producción probada. El workflow manual `restore-staging.yml` existe, pero no se
-   ejecutó.
+4. **Backups con restore pendiente:** el dump real de producción ya existe y está
+   verificado (2026-11-30), pero **no se restauró** en staging, y el secreto
+   `NEON_DATABASE_URL` en GitHub, el artifact del workflow y el restore en un
+   staging independiente siguen pendientes. `BACKUP_RESTORE.md` todavía no tiene
+   una restauración de producción probada. El workflow manual
+   `restore-staging.yml` existe, pero no se ejecutó.
 5. **Alta real no probada:** el recorrido completo se verificó en local, pero
    nunca se creó un tenant real de prueba en producción para repetirlo con
    registro, onboarding, importación, equipo, presupuesto, orden, pago y
@@ -119,9 +142,11 @@ entrevistas.
 
 ### Pendientes técnicos relevantes
 
-- Configurar `NEON_DATABASE_URL` y ejecutar un backup real con restore en
-  staging; luego aplicar `ad1d19f0512b` + `f3a7c1d9e5b2` en una sola secuencia y
-  desplegar el código sin override.
+- Restaurar el dump real de producción del 2026-11-30 en el proyecto staging
+  independiente, en una base nueva (`dovexo_staging_restore`) y no en `neondb`;
+  configurar `NEON_DATABASE_URL` en GitHub para que el workflow genere artifacts
+  propios. Después, aplicar `ad1d19f0512b` + `f3a7c1d9e5b2` en una sola secuencia
+  y desplegar el código sin override.
 - Activar dominio, Resend y recuperación de contraseña con email; hoy los enlaces
   de invitación y portal se copian a mano (gap G-02 del E2E local).
 - Configurar WhatsApp/Meta y Mercado Pago cuando exista decisión comercial.
@@ -166,7 +191,8 @@ El paquete de preparación comercial de DOVEXO quedó documentado en:
 
 Estos documentos **no cierran** los bloqueos: describen el trabajo pendiente.
 Siguen sin resolverse la migración de precios y su deploy, el legal, el soporte,
-el backup real de Neon con restore en staging y el alta real de un tenant.
+el **restore del backup real en staging** (el dump ya se generó y verificó el
+2026-11-30) y el alta real de un tenant.
 
 ## ARVOKTA Sales Agent
 
@@ -280,8 +306,8 @@ del fundador (ver ADR-005 en [`DECISIONS.md`](DECISIONS.md)).
 
 | Bloqueo | Producto | Afecta | Acción necesaria | Responsable |
 |---|---|---|---|---|
-| Backup real de Neon y restore en staging | DOVEXO | Continuidad y migración de precios | Configurar `NEON_DATABASE_URL` (conexión directa, `sslmode=require`) y correr el workflow con artifact | Fundador / devops |
-| Autorización para migrar precios en Neon | DOVEXO | Cobro y propuestas | Aprobar la secuencia `ad1d19f0512b` + `f3a7c1d9e5b2` después del backup | Fundador |
+| Backup real de Neon y restore en staging | DOVEXO | Continuidad y migración de precios | Dump real ya generado y verificado (2026-11-30); falta autorización para restaurarlo en `dovexo_staging_restore` y configurar `NEON_DATABASE_URL` en GitHub | Fundador / devops |
+| Autorización para migrar precios en Neon | DOVEXO | Cobro y propuestas | Aprobar la secuencia `ad1d19f0512b` + `f3a7c1d9e5b2` después del restore del backup en staging | Fundador |
 | Abogado para privacidad/términos | DOVEXO | Datos de terceros y cobro | Contratar revisión y definir razón social | Fundador |
 | Buzón/ canal de soporte | DOVEXO | Atención al cliente | Activar y monitorear; publicar horarios | Fundador |
 | Base de contacto lícita | Sales Agent | Primer lote de contacto | Definir permiso y registro; hoy `contact_permission=none` en los 21 prospectos | Fundador |
@@ -313,7 +339,7 @@ en discovery. Ver ADR-005.
 
 ## Prioridades
 
-1. **P0 DOVEXO, en este orden:** backup real de Neon → restore en staging →
+1. **P0 DOVEXO, en este orden:** restore del backup real en staging →
    autorización → migraciones de precios `ad1d19f0512b` + `f3a7c1d9e5b2` → deploy
    y verificación; en paralelo, soporte, legal, alta real de tenant, eliminación
    de datos, acuerdo de piloto, cobro manual, entrevistas/demos y piloto firmado.
@@ -368,6 +394,13 @@ El detalle con criterios de aceptación está en [`BACKLOG.md`](BACKLOG.md).
 - [x] Ensayo local de backup/restore con PostgreSQL portable y datos ficticios:
   32/32 tablas, 56 FKs validadas, dump de 97.667 bytes y SHA-256 registrado
   (2026-11-28). **No reemplaza un backup de Neon.**
+- [x] Backup lógico real de producción **generado y verificado** (2026-11-30):
+  dump custom de 122.284 bytes, SHA-256
+  `fee0fe8cc7381341131bfd77d8500d5dc2f16d1992e98fb6d26ca41a0c5641af`, 242
+  entradas TOC y archivo local con ACL restringida. **Restore pendiente.**
+- [x] Staging Neon verificado como proyecto independiente de producción
+  (2026-11-30), con `public` vacío; no se escribió nada. **No se restauró el dump
+  allí todavía.**
 - [x] Recorrido E2E local completo de registro, onboarding, importación,
   presupuesto, orden, pago y portal sobre `saas_gestion_e2e`, con G-01
   (invitación de equipo) corregido y verificado en navegador (2026-11-28).
@@ -392,8 +425,9 @@ El detalle con criterios de aceptación está en [`BACKLOG.md`](BACKLOG.md).
   29.900/59.900/99.900 y la demo Professional 59.900, pero la landing de
   producción sigue con 19.900/39.900/64.900 y la base conserva los cupos viejos
   (`max_users` 1/5/20) y `ai_monthly_tokens`.
-- Que exista un backup real de Neon: el ensayo local con datos ficticios pasó,
-  pero no hay artifact de producción ni restore en staging.
+- Que el backup real de producción sirva: el dump existe y está verificado
+  (2026-11-30) pero **nunca se restauró**; falta el restore en staging y la
+  comparación de conteos.
 - Que `hola@arvokta.com` reciba correo.
 - Que haya un cliente pago: no consta, pero no se auditó toda la base de
   producción.
