@@ -1159,20 +1159,19 @@ Antes de ejecutar, revisar `docs/GO_TO_MARKET/COMMERCIAL_READINESS_2026-11-28.md
 y decidir las autorizaciones pendientes (backup previo, migración de precios,
 canal de soporte y revisión legal).
 
-1. Restaurar el dump real del 2026-11-30 en el staging independiente
-   (`dovexo_staging_restore`, no `neondb`) con `EMAIL_PROVIDER=console` y sin
-   workers de envío; verificar tablas, FKs, conteos y `health/ready`. Con esa
-   evidencia y la autorización expresa, aplicar `ad1d19f0512b` + `f3a7c1d9e5b2`
-   en una sola secuencia.
-2. Con esa evidencia, aplicar `ad1d19f0512b` + `f3a7c1d9e5b2` en una sola secuencia,
-   verificar `/api/v1/plans`, `/api/v1/subscription` y `/settings/billing`, y
+1. Configurar `NEON_DATABASE_URL` en GitHub y ejecutar una vez
+   `restore-staging.yml` para dejar el backup/restore automatizado.
+2. Con el restore del backup real ya verificado en el staging independiente
+   (`dovexo_staging_restore`, no `neondb`) y la autorización expresa, aplicar
+   `ad1d19f0512b` + `f3a7c1d9e5b2` en una sola secuencia.
+3. Verificar `/api/v1/plans`, `/api/v1/subscription` y `/settings/billing`, y
    desplegar la landing con los precios oficiales.
-3. Revisar y aprobar la shortlist de 11 del Sales Agent, definir la base de
+4. Revisar y aprobar la shortlist de 11 del Sales Agent, definir la base de
    contacto lícita y luego coordinar las primeras entrevistas. `P-002` sigue sin
    resultado documentado.
-4. Probar el APK `mobile-apk-6` en un dispositivo Android real y corregir lo que
+5. Probar el APK `mobile-apk-6` en un dispositivo Android real y corregir lo que
    falle. Ya incluye el cliente de refresh corregido.
-5. Registrar `dovexo.com.ar` (libre según RDAP 2026-11-15), verificarlo en Resend
+6. Registrar `dovexo.com.ar` (libre según RDAP 2026-11-15), verificarlo en Resend
    y configurar `EMAIL_FROM` para cerrar G-02.
 6. Subir el AAB firmado a Google Play Console y crear la prueba interna.
 
