@@ -779,8 +779,9 @@ abrir una vía de fuga entre tenants.
 ## ADR-029 — Precios oficiales 29.900/59.900/99.900, IA sin tokens y secuencia única de migración (2026-11-28)
 
 **Fecha:** 2026-11-28
-**Estado:** aceptada. **Supera ADR-027 solo en los precios**: los cupos v2
-separados de oficina/técnicos/órdenes, la IA sin cuota comercial y la
+**Estado:** aceptada y **aplicada en la base de producción el 2026-11-30**;
+deploy de la landing pendiente. **Supera ADR-027 solo en los precios**: los cupos
+v2 separados de oficina/técnicos/órdenes, la IA sin cuota comercial y la
 mecánica de `price_snapshot` de ADR-011 se mantienen tal como están. La
 migración `ad1d19f0512b` queda como paso intermedio y no se ejecuta sola.
 
@@ -814,33 +815,34 @@ Precios oficiales aprobados (ARS/mes), con los cupos v2 de ADR-027:
   `ad1d19f0512b` en producción dejaría los precios bajos.
 - **El override de display de `/settings/billing` se retira** en el código local:
   el panel muestra lo que devuelve la API, sin traducción propia.
-- **Nada de esto se aplicó en producción.** No se corrió ninguna migración
-  contra Neon y no se desplegó la web ni la API. La landing de producción sigue
-  con los valores anteriores y la base conserva los cupos viejos y la cuota de
-  tokens; el único cambio es local.
+- **Aplicación en producción:** el 2026-11-30 se corrieron `ad1d19f0512b` y
+  `f3a7c1d9e5b2` en la base de producción, en ese orden, con autorización
+  expresa. La base quedó con 29.900/59.900/99.900, cupos v2, sin
+  `ai_monthly_tokens` y demo 59.900. **No se desplegó** la web ni la API; la
+  landing de producción sigue con 19.900/39.900/64.900.
 
 **Consecuencias:**
 
-- **Producción queda desalineada en dos planos distintos.** Los **precios** de la
-  API de producción ya son 29.900 / 59.900 / 99.900 y la suscripción demo tiene
-  `price_snapshot` 59.900, pero la **landing de producción** sigue con
-  19.900 / 39.900 / 64.900. Los **cupos** de la base de producción siguen viejos
-  (`max_users` 1/5/20) y conservan `ai_monthly_tokens`. No cotizar por la landing
-  ni prometer los cupos v2 hasta migrar y desplegar.
+- **La base quedó alineada; el deploy sigue pendiente.** Los **precios** y cupos
+  de la base de producción ya son 29.900 / 59.900 / 99.900, 1/1/100, 3/5/1.000 y
+  5/20/10.000, sin `ai_monthly_tokens`, y la suscripción demo tiene
+  `price_snapshot` 59.900. La **landing de producción** sigue con
+  19.900 / 39.900 / 64.900 porque no se desplegó. No cotizar por la landing
+  hasta completar el deploy y su verificación.
 - **El orden importa.** El preflight de
   [`GO_TO_MARKET/PRICING_MIGRATION_PREFLIGHT.md`](GO_TO_MARKET/PRICING_MIGRATION_PREFLIGHT.md)
-  describe hoy solo `ad1d19f0512b` y **debe actualizarse** a la secuencia de dos
-  revisiones antes de usarse; después de aplicarla hay que
-  verificar `GET /api/v1/plans`, `GET /api/v1/subscription` del tenant demo y
+  quedó actualizado a la secuencia de dos revisiones y ejecutado el 2026-11-30;
+  ahora falta verificar `/api/v1/plans` autenticado, el tenant demo y
   `/settings/billing`, y recién entonces desplegar el código sin override.
-- **Requisito previo:** backup real de Neon con restore probado. El ensayo local
-  de `scripts/backup-restore-rehearsal.ps1` pasó, pero no reemplaza esa
-  evidencia (ver `BACKUP_STAGING_RUNBOOK.md`).
+- **Requisito previo satisfecho:** backup real de producción con restore
+  verificado en staging el 2026-11-30; el ensayo local no se usó como sustituto.
+  El workflow automático de GitHub sigue pendiente (ver
+  `BACKUP_NEON_2026-11-30.md`).
 - **Cobertura de tests:** tres pruebas de migración en
   `apps/api/tests/test_migration_plan_pricing.py` (upgrade, downgrade y
   coherencia de los importes), más los tests de billing que separan oficina y
-  técnicos. Backend 235 tests y frontend 326 tests con build de 33 rutas, según
-  la sesión de implementación; este ADR no re-ejecutó las suites.
+  técnicos. El 2026-11-30 se ejecutaron `test_migration_plan_pricing.py` y
+  `test_billing.py`: **13 passed** (PostgreSQL local temporal, no producción).
 - **Riesgo comercial aceptado:** 29.900 de entrada queda por encima del piso de
   la hipótesis H6 y no hay entrevistas que validen el número. Es una decisión de
   posicionamiento, no un dato de mercado.

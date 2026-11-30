@@ -150,7 +150,8 @@ NEXVIO no tiene validación comercial, CI, remoto ni producción.
 ## ADR-006 — Precios oficiales de DOVEXO y regla de no producción
 
 **Fecha:** 2026-11-28
-**Estado:** aceptada
+**Estado:** aceptada; **base de producción migrada el 2026-11-30**, deploy
+pendiente.
 
 **Contexto:** los precios de DOVEXO quedaron con tres valores distintos según
 dónde se miraran (landing 19.900/39.900/64.900, API 29.900/59.900/99.900 y un
@@ -169,20 +170,19 @@ de seguridad.
    está incluida, sin cuota comercial por plan y sin tokens vendidos como unidad.
    El detalle y la secuencia de migraciones viven en el ADR-029 de DOVEXO:
    [`products/dovexo/docs/DECISIONS.md`](../products/dovexo/docs/DECISIONS.md).
-2. La alineación de precios **no se aplicó en producción**: no se corrió ninguna
-   migración en Neon y no se desplegó la web ni la API. La API de producción ya
-   devuelve 29.900 / 59.900 / 99.900 y la demo Professional 59.900, pero la
-   landing de producción conserva 19.900 / 39.900 / 64.900 y la base mantiene los
-   cupos viejos y `ai_monthly_tokens` hasta que exista backup real, restore
-   probado y autorización escrita del fundador.
-3. Mientras eso no ocurra, **ningún documento de ARVOKTA puede afirmar** que
-   producción ya tiene los precios oficiales, los cupos v2 o el panel sin
-   override. La fuente de verdad de lo verificado es
+2. **Actualización 2026-11-30:** la alineación de precios **se aplicó en la base
+   de producción** con autorización expresa; se ejecutaron `ad1d19f0512b` y
+   `f3a7c1d9e5b2` en ese orden. La base tiene 29.900 / 59.900 / 99.900, cupos v2,
+   sin `ai_monthly_tokens` y demo 59.900. **No se desplegó** la web ni la API; la
+   landing de producción conserva 19.900 / 39.900 / 64.900.
+3. **Ningún documento de ARVOKTA puede afirmar** que la **landing o el panel de
+   producción** ya muestran los precios oficiales mientras no se despliegue. La
+   base sí está migrada. La fuente de verdad de lo verificado es
    [`PROJECT_STATUS.md`](PROJECT_STATUS.md).
 4. El ensayo local de backup/restore (`scripts/backup-restore-rehearsal.ps1`,
-   PASS con datos ficticios) **no cuenta como backup de producción**. La regla
-   de no producción se mantiene hasta que el workflow real genere un artifact de
-   Neon y se restaure en un entorno independiente.
+   PASS con datos ficticios) **no cuenta como backup de producción**. El workflow
+   real de GitHub sigue pendiente; el 2026-11-30 se usó un backup manual de
+   producción con restore verificado en un proyecto Neon independiente.
 
 **Consecuencias:**
 
@@ -195,5 +195,6 @@ de seguridad.
   secuencia: migración, verificación de API y panel, deploy y actualización de la
   landing en un solo movimiento.
 - El orden de trabajo queda: backup real de Neon → restore en staging →
-  autorización → migraciones `ad1d19f0512b` + `f3a7c1d9e5b2` → deploy y
-  verificación.
+  autorización → migraciones `ad1d19f0512b` + `f3a7c1d9e5b2` → **deploy y
+  verificación**. Las migraciones ya se aplicaron el 2026-11-30; el deploy sigue
+  pendiente.

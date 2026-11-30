@@ -8,10 +8,11 @@
 - **Precios oficiales:** 29.900 / 59.900 / 99.900 ARS/mes, cupos v2
   (1/1/100, 3/5/1.000, 5/20/10.000) e IA sin tokens por plan. La landing y
   `/settings/billing` locales ya están alineados; el override de billing se
-  retiró. La migración nueva es `f3a7c1d9e5b2`, posterior a `ad1d19f0512b`.
-  **No se aplicó en Neon ni se desplegó.** La API de producción ya devuelve
-  29.900/59.900/99.900 y la demo Professional 59.900; la landing de producción
-  sigue con 19.900/39.900/64.900 y la base conserva cupos viejos y tokens.
+  retiró. Las migraciones `ad1d19f0512b` + `f3a7c1d9e5b2` **se aplicaron en la
+  base de producción el 2026-11-30**: precios y cupos oficiales, sin tokens y
+  demo 59.900; Alembic `f3a7c1d9e5b2`. **No se desplegó**: la landing de
+  producción sigue con 19.900/39.900/64.900 y `/api/v1/plans` sin autenticación
+  responde 401.
 - **Backup/restore:** el ensayo local con PostgreSQL portable y datos ficticios
   pasó (32/32 tablas, 56 FKs validadas, dump de 97.667 bytes, SHA-256
   `ae93330a033d1a9958d2e0188959a248c45af3e57f79422bac315dde7e3fd837`,
@@ -60,21 +61,21 @@
 Diagnóstico completo en
 [`GO_TO_MARKET/COMMERCIAL_READINESS_2026-11-28.md`](GO_TO_MARKET/COMMERCIAL_READINESS_2026-11-28.md).
 Los ítems que cambiaron se marcan abajo. Siguen sin resolverse **en producción**:
-legal, soporte, backup real de Neon, migración de precios, alta real de tenant y
-eliminación de datos.
+legal, soporte, **landing/deploy de precios**, backup automatizado, alta real de
+tenant y eliminación de datos. La **base de producción** ya está migrada.
 
-- **Precios con dos fuentes de verdad (actualizado 2026-11-28).** Los precios
-  oficiales son 29.900/59.900/99.900 con cupos v2 y `apps/web/src/lib/brand.ts`
-  ya los tiene, junto con la landing local y `/settings/billing` sin override. La
-  API de producción ya devuelve esos importes y la demo tiene `price_snapshot`
-  59.900; la **landing de producción sigue con 19.900/39.900/64.900** y la base
-  conserva `max_users` 1/5/20 y `ai_monthly_tokens`. La secuencia
-  `ad1d19f0512b` + `f3a7c1d9e5b2` **no se aplicó en Neon**. No cotizar por la
-  landing ni prometer los cupos v2. Preflight en
+- **Precios con la base migrada y la landing vieja (actualizado 2026-11-30).**
+  Los precios oficiales son 29.900/59.900/99.900 con cupos v2 y
+  `apps/web/src/lib/brand.ts` ya los tiene, junto con la landing local y
+  `/settings/billing` sin override. La **base de producción** ya tiene esos
+  importes, cupos v2, sin `ai_monthly_tokens`, demo 59.900 y Alembic
+  `f3a7c1d9e5b2`; **la landing de producción sigue con 19.900/39.900/64.900** y
+  `/api/v1/plans` sin autenticación responde 401. Falta el deploy y la
+  verificación autenticada. No cotizar por la landing. Preflight en
   [`GO_TO_MARKET/PRICING_MIGRATION_PREFLIGHT.md`](GO_TO_MARKET/PRICING_MIGRATION_PREFLIGHT.md).
-- **Migración de producción sin autorización.** Existe `DATABASE_URL_SYNC` en
-  el `.env` local, pero no hay autorización para migrar producción y su valor
-  no se leyó ni se imprimió. No ejecutar `alembic upgrade` contra Neon.
+- **Migración de producción:** ya ejecutada el 2026-11-30 con autorización
+  expresa, solo `ad1d19f0512b` + `f3a7c1d9e5b2`. No ejecutar otras migraciones
+  sin autorización nueva.
 - **Legal en borrador (bloqueante).** `/privacy` y `/terms` están online pero
   muestran “Borrador a revisar por asesor legal”
   (`apps/web/src/components/marketing/legal-page.tsx`). La privacidad dice que

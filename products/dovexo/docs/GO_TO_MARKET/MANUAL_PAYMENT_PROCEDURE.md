@@ -51,7 +51,7 @@ contador quedan como `[A COMPLETAR]`.
 | Legal | Privacidad y términos revisados; contrato de servicio disponible | **BLOQUEADA** |
 | Soporte | Canal activo y monitoreado | **BLOQUEADA** |
 | Backups | Backup real y restauración probada | **BLOQUEADA** |
-| Precios y cupos | Precios oficiales alineados; cupos v2 en la base | **BLOQUEADA** (migración pendiente) |
+| Precios y cupos | Precios oficiales y cupos v2 **en la base de producción**; landing sin deploy | **PARCIAL** (deploy/verificación pendientes) |
 | Acuerdo | Condiciones de cobro aceptadas por escrito | **PENDIENTE** |
 | Contable | Circuito de comprobante y facturación definido | **PENDIENTE** |
 
@@ -71,14 +71,14 @@ costo, pero **no** cobrar. Ver
 | Professional | ARS **59.900** |
 | Business | ARS **99.900** |
 
-Estos son los precios oficiales y coinciden con la landing, `/settings/billing` y
-la respuesta de `/api/v1/plans` en producción. **La base conserva cupos viejos y
-`ai_monthly_tokens`**: las migraciones `ad1d19f0512b` → `f3a7c1d9e5b2` no están
-aplicadas en Neon. Es una divergencia de **cupos**, no de precios (C-01).
+Estos son los precios oficiales y coinciden con el código local. La **base de
+producción** se migró el 2026-11-30: cupos v2 y sin `ai_monthly_tokens`; la
+**landing de producción** sigue con 19.900/39.900/64.900 porque no se desplegó.
+Falta verificar `/api/v1/plans` autenticado y desplegar.
 
-**Regla:** no emitir una propuesta ni un comprobante hasta que P0-01 esté
-cerrado y la base tenga los cupos v2. Si se debe conversar un precio antes, se
-aclara por escrito que la migración de cupos/tokens está pendiente.
+**Regla:** no emitir una propuesta ni un comprobante usando la landing de
+producción hasta completar el deploy y la verificación; la base ya tiene los
+cupos v2.
 
 ### 3.2 Condición comercial de un piloto
 

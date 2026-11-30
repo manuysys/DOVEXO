@@ -357,5 +357,6 @@ en `sales-agent/backend/.env` (no versionado).
 6. Agregar paginación a oportunidades, exportar el dataset nacional y completar
    la UI de seguimiento por rubro.
 7. Completar la auditoría de DOVEXO (legal, soporte y backups). La migración de
-   precios en Neon queda fuera de este producto y requiere backup real,
-   restore en staging y autorización del fundador; no se ejecuta desde acá.
+   precios en Neon queda fuera de este producto: ya se aplicó en la base de
+   producción el 2026-11-30 con backup real y restore en staging verificados, y
+   la landing sigue pendiente de deploy. No se ejecuta desde acá.

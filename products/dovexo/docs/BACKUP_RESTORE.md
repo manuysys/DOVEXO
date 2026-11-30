@@ -233,7 +233,9 @@ pendiente explícito, no algo que ya funcione.
 
 **No ejecutado ni autorizado.** El restore del 2026-11-30 se hizo sobre el
 proyecto staging independiente, nunca sobre producción. Producción no se
-restauró, no se migró y no se modificó.
+restauró. Después de esa ventana se aplicaron las migraciones de precios
+`ad1d19f0512b` + `f3a7c1d9e5b2` en la base de producción (ver
+[`BACKUP_NEON_2026-11-30.md`](BACKUP_NEON_2026-11-30.md) §7).
 
 ## Pendientes
 

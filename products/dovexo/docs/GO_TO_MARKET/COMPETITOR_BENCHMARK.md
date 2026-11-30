@@ -66,7 +66,7 @@ relevamiento de competidores sigue al 2026-11-08):
 | Automatizaciones | Reglas por evento con notificaciones in-app | Notificaciones automáticas, recordatorios |
 | Soporte | Contacto directo con el fundador (sin SLA) | Canal, horario, SLA |
 | Integraciones | Mercado Pago no implementado; email sin dominio verificado | Pagos online, facturación, WhatsApp |
-| Precio | 29.900 / 59.900 / 99.900 (evaluación de 14 días; sin cobro automático; cupos v2 en código, migración pendiente en la base) | Entrada y techo, con fecha de verificación |
+| Precio | 29.900 / 59.900 / 99.900 (evaluación de 14 días; sin cobro automático; cupos v2 en la base de producción desde el 2026-11-30; landing pendiente de deploy) | Entrada y techo, con fecha de verificación |
 
 ## 3. Filas por categoría de competidor
 

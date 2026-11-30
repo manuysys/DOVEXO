@@ -1,6 +1,7 @@
 # Pricing y protocolo de validación
 
-**Última actualización:** 2026-11-28 (precios oficiales; ADR-027)
+**Última actualización:** 2026-11-30 (precios oficiales aplicados en la base de
+producción; landing/deploy pendiente)
 **Regla:** **no cambiar precios sin autorización del fundador.** Este documento
 registra los precios actuales con fuente y define cómo validar disposición a
 pagar en entrevistas, sin inducir.
@@ -13,10 +14,11 @@ Fuente: `apps/web/src/lib/brand.ts` (precios y cupos que muestra la landing) y
 la migración `f3a7c1d9e5b2` (`align_official_plan_pricing`), que fija los
 precios oficiales en la base. La migración anterior `ad1d19f0512b`
 (`update_plan_pricing_and_demo_snapshot`) define los cupos v2 y quita
-`ai_monthly_tokens` de los límites. **Ninguna de las dos consta aplicada en
-Neon** al 2026-11-28: la landing y `/settings/billing` ya están actualizados en
-el código local, la API de producción devuelve 29.900 / 59.900 / 99.900, pero la
-base conserva los cupos viejos (`max_users` 1 / 5 / 20) y `ai_monthly_tokens`.
+`ai_monthly_tokens` de los límites. **Ambas se aplicaron en la base de
+producción el 2026-11-30**: precios oficiales, cupos v2, sin tokens y demo
+59.900. La landing y `/settings/billing` siguen actualizados en el código local,
+pero **no se desplegaron**; la landing de producción conserva
+19.900/39.900/64.900.
 Contraste: `apps/api/app/services/plan_limits_service.py` (validación de cupos) y
 `apps/web/src/lib/marketing/pricing.ts` + `pricing.test.ts` (formato).
 
@@ -86,10 +88,10 @@ implementadas y verificadas (`docs/PROJECT_STATUS.md`, "Hecho y verificado"):
   tiene un límite mensual de uso por empresa igual para todos; si se alcanza, se
   pausa el asistente hasta el mes siguiente.
 - Precios y cupos de la base: las migraciones `ad1d19f0512b` →
-  `f3a7c1d9e5b2` **no constan aplicadas en Neon** al 2026-11-28. La API ya
-  devuelve los precios oficiales, pero la base conserva cupos viejos y
-  `ai_monthly_tokens`. No cotizar contra los límites de la base ni afirmar que
-  producción está migrada.
+  `f3a7c1d9e5b2` **se aplicaron en la base de producción el 2026-11-30**:
+  precios oficiales, cupos v2 y sin `ai_monthly_tokens`. La landing de producción
+  sigue con 19.900/39.900/64.900 porque no se desplegó. No cotizar por la landing
+  hasta el deploy.
 
 ## 3. Protocolo de validación en entrevistas
 

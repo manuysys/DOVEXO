@@ -7,6 +7,13 @@ pasa a **VERIFICADO** cuando existe evidencia de producción o de un comando
 ejecutado y registrado. Todo lo demás queda como **DOCUMENTADO**, **PENDIENTE**
 o **BLOQUEADO**.
 
+> **Actualización 2026-11-30:** la base de producción ya está migrada con
+> `ad1d19f0512b` + `f3a7c1d9e5b2` (precios oficiales, cupos v2, sin
+> `ai_monthly_tokens`, demo 59.900). **No se desplegó**: la landing de producción
+> sigue con 19.900/39.900/64.900. Las referencias a “base pendiente” de este
+> documento quedan como diagnóstico histórico; el estado vigente está en
+> [`../PROJECT_STATUS.md`](../PROJECT_STATUS.md).
+
 **Documentos relacionados:**
 
 - [`PILOT_ONBOARDING.md`](PILOT_ONBOARDING.md) — proceso de alta de un piloto.
@@ -80,24 +87,18 @@ de la sección 5.
 | `/settings/billing` | 29.900 / 59.900 / 99.900 | Actualizado en el código local; confirmar el deployment |
 | `GET /api/v1/plans` con login demo | 29.900 / 59.900 / 99.900 | **VERIFICADO** en producción (precios) |
 | `GET /api/v1/subscription` (tenant demo) | Professional 59.900 | **VERIFICADO** en producción |
-| Base de producción: `plans.price_ars` | 29.900 / 59.900 / 99.900 | Estado reportado; confirmar con `SELECT` |
-| Base de producción: `plans.limits` | Cupos viejos (`max_users` 1 / 5 / 20) + `ai_monthly_tokens` | **NO migrada** |
-| Migración `ad1d19f0512b` | Deja precios 19.900 / 39.900 / 64.900, cupos v2 y demo 39.900 | **NO aplicada en Neon** |
-| Migración `f3a7c1d9e5b2` | Vuelve a 29.900 / 59.900 / 99.900, cupos v2 y demo 59.900 | **NO aplicada en Neon** |
+| Base de producción: `plans.price_ars` | 29.900 / 59.900 / 99.900 | **VERIFICADO** el 2026-11-30 |
+| Base de producción: `plans.limits` | Cupos v2 1/1/100, 3/5/1.000 y 5/20/10.000; sin `ai_monthly_tokens` | **VERIFICADO** el 2026-11-30 |
+| Migración `ad1d19f0512b` | Deja precios 19.900 / 39.900 / 64.900, cupos v2 y demo 39.900 | **APLICADA** el 2026-11-30 |
+| Migración `f3a7c1d9e5b2` | Vuelve a 29.900 / 59.900 / 99.900, cupos v2 y demo 59.900 | **APLICADA** el 2026-11-30 |
 
-La divergencia de **precios** ya está resuelta en código: landing, panel y API
-usan 29.900 / 59.900 / 99.900. Lo que sigue desalineado es la **base**:
-conserva los cupos viejos (`max_users` 1 / 5 / 20) y `ai_monthly_tokens` por
-plan, mientras los cupos publicados son 1 / 3 / 5 sin tokens.
-
-`/settings/billing` y la landing se actualizaron en local. Falta confirmar el
-deployment y aplicar la cadena completa de migraciones; **no consta** que
-producción esté migrada.
+La base de producción está alineada: precios oficiales, cupos v2, sin tokens y
+demo 59.900. La **landing de producción** sigue con 19.900 / 39.900 / 64.900
+porque no se desplegó; `/settings/billing` también espera deploy.
 
 **Consecuencia comercial:** se puede cotizar con los precios oficiales
-(29.900 / 59.900 / 99.900), pero **no** afirmar que los cupos de la base ya son
-los v2 ni que producción está migrada. Cualquier propuesta debe aclarar que la
-migración de cupos/tokens está pendiente. Detalle y preflight en
+(29.900 / 59.900 / 99.900) y los cupos v2, pero **no** afirmar que la landing o
+el panel de producción ya los muestran. Detalle y preflight en
 [`PRICING_MIGRATION_PREFLIGHT.md`](PRICING_MIGRATION_PREFLIGHT.md).
 
 ### 3.3 Legal
@@ -160,7 +161,7 @@ migración de cupos/tokens está pendiente. Detalle y preflight en
 
 | # | Contradicción | Riesgo | Resolución propuesta |
 |---|---|---|---|
-| C-01 | Precios alineados, pero la base conserva cupos viejos (`max_users` 1/5/20) y `ai_monthly_tokens` | El enforcement real no coincide con los cupos publicados; vender un límite que la base no aplica | Aplicar `ad1d19f0512b` → `f3a7c1d9e5b2` con autorización y backup previo |
+| C-01 | **Resuelta en la base el 2026-11-30:** precios oficiales, cupos v2 y sin `ai_monthly_tokens`; la landing sigue vieja | Cotizar precios viejos si no se despliega | Verificar `/api/v1/plans` autenticado y desplegar landing/API |
 | C-02 | La landing y `/settings/billing` están actualizadas en local; falta confirmar el deployment | Cotizar con precios viejos si el deploy no salió | Verificar el HTML desplegado y desplegar si hace falta |
 | C-03 | La landing promete “acceso de evaluación”; la suscripción nace `trialing` 14 días | El cliente puede interpretar una prueba con vencimiento | Abogado + copy: definir qué pasa al día 14 |
 | C-04 | `/privacy` dice que la región está pendiente, pero la base está en `gru1` | Transferencia internacional sin tratamiento explícito | Confirmar región de Vercel/Neon y redactar con abogado |
@@ -177,7 +178,7 @@ cerrados con evidencia.
 
 | ID | Criterio | Estado | Responsable | Dependencia | Evidencia de aceptación |
 |---|---|---|---|---|---|
-| P0-01 | Una sola fuente de precios y cupos entre landing, API, panel y base | **BLOQUEADO** | Fundador + devops | Autorización escrita y backup para migrar Neon | `/api/v1/plans` devuelve 29.900/59.900/99.900 con `max_users` 1/3/5, sin `ai_monthly_tokens`, y demo Professional 59.900 |
+| P0-01 | Una sola fuente de precios y cupos entre landing, API, panel y base | **PARCIAL: base migrada; falta deploy** | Fundador + devops | Autorización (otorgada) y backup (verificado) | Base: 29.900/59.900/99.900, cupos v2, sin `ai_monthly_tokens`, demo 59.900 y Alembic `f3a7c1d9e5b2`; falta `/api/v1/plans` autenticado y deploy de landing/panel |
 | P0-02 | Privacidad y términos revisados por abogado | **BLOQUEADO** | Fundador + abogado | Honorarios y disponibilidad del abogado | Documento final sin el cartel “Borrador”, con región, retención y derechos |
 | P0-03 | Canal de soporte activo y monitoreado | **BLOQUEADO** | Fundador | Buzón/WhatsApp y responsable de guardia | Correo de prueba recibido y respondido; canal publicado solo después |
 | P0-04 | Backup real + restauración probada en staging | **BLOQUEADO** | Fundador + devops | `NEON_DATABASE_URL` y destino de staging | Artifact con SHA-256 y registro de restore con conteos verificados |
@@ -218,16 +219,17 @@ documento escrito. Necesita la evidencia de la última columna.
   `f3a7c1d9e5b2`; `PRICING_VALIDATION.md` §1).
 - **Cupos publicados:** usuarios de oficina 1 / 3 / 5; técnicos 1 / 5 / 20;
   órdenes nuevas 100 / 1.000 / 10.000. Sin `ai_monthly_tokens` por plan.
-- **La base todavía conserva** cupos viejos (`max_users` 1 / 5 / 20) y
-  `ai_monthly_tokens`. Las migraciones `ad1d19f0512b` → `f3a7c1d9e5b2` no están
-  aplicadas en Neon. La API devuelve los precios oficiales; los cupos de la base
-  no coinciden con los publicados.
+- **La base de producción está migrada** desde el 2026-11-30: precios oficiales,
+  cupos v2, sin `ai_monthly_tokens` y demo 59.900. La **landing de producción**
+  sigue con 19.900 / 39.900 / 64.900 porque no se desplegó; falta verificar
+  `/api/v1/plans` autenticado y desplegar.
 - **No cambiar precios sin autorización del fundador.** Cualquier ajuste se
   registra en `PRICING_VALIDATION.md`.
 - **No prometer cobro automático.** No hay Mercado Pago ni facturación de
   suscripciones implementada.
-- **No afirmar que producción está migrada.** Si se cotiza, se usan los precios
-  oficiales y se aclara que la migración de cupos/tokens está pendiente.
+- **La base de producción está migrada; la landing no.** Si se cotiza, se usan
+  los precios oficiales y los cupos v2, y se aclara que falta el deploy de la
+  landing y la verificación autenticada de `/api/v1/plans`.
 
 ---
 

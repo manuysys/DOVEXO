@@ -254,9 +254,10 @@ El cierre termina con **una** de estas acciones, con fecha y responsable:
 - Se explica que el piloto es sin costo y que la continuidad se conversa al
   cierre con el plan vigente.
 - Si preguntan por precio, se responde con los precios oficiales (Starter
-  ARS 29.900 · Professional ARS 59.900 · Business ARS 99.900) y, si hace falta,
-  se aclara que la migración de cupos/tokens de la base está pendiente (P0-01).
-  **No inventar descuentos.**
+  ARS 29.900 · Professional ARS 59.900 · Business ARS 99.900) y los cupos v2. La
+  base de producción ya está migrada; la landing de producción todavía muestra
+  los precios anteriores porque falta el deploy (P0-01). **No inventar
+  descuentos.**
 
 ---
 

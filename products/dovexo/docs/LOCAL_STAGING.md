@@ -158,8 +158,8 @@ Reglas:
 | Base | PostgreSQL 17 portable en `127.0.0.1:55432` | Neon PostgreSQL (`gru1`, plan Free) |
 | Nombre de base | `saas_gestion_e2e` | Base de Neon |
 | Datos | Ficticios, descartables | Datos reales de tenants |
-| Backups | Ninguno | Workflow de GitHub con artifact (sin restore probado) |
-| Migraciones | `alembic upgrade head` local | Pendientes: `ad1d19f0512b` + `f3a7c1d9e5b2` sin aplicar |
+| Backups | Ninguno | Dump real y restore manual en staging verificados; workflow de GitHub sin ejecutar |
+| Migraciones | `alembic upgrade head` local | `ad1d19f0512b` + `f3a7c1d9e5b2` aplicadas en la base de producción el 2026-11-30; landing/deploy pendiente |
 | Email | `EMAIL_PROVIDER=console` | Resend (sin dominio verificado) |
 | WhatsApp | Sin credenciales de Meta | Sin credenciales de Meta |
 | Archivos | `.local/uploads` | Pendiente S3/R2 (hoy `BYTEA`/local) |

@@ -1,13 +1,16 @@
 # Estado de ARVOKTA
 
-**Última actualización:** 2026-11-30 (backup lógico de producción verificado y
-restore probado en staging; automatización por GitHub pendiente)
-**Fase:** DOVEXO operativo en producción y en preparación comercial, con precios
-oficiales en código pero no en producción, y **backup real de producción
-generado el 2026-11-30 y restaurado con éxito en el staging independiente**, sin
-restore de producción; Sales Agent funcional en local con campañas ICP completas,
-target list y shortlist de 11 empresas (7 capa A + 4 capa B), sin contacto
-ejecutado; NEXVIO en Fase 0/1 local, en un repositorio independiente.
+**Última actualización:** 2026-11-30 (migraciones de precios aplicadas en la base
+de producción; landing y deploy pendientes; backup real y restore en staging
+verificados; automatización por GitHub pendiente)
+**Fase:** DOVEXO operativo en producción y en preparación comercial, con **precios
+oficiales y cupos v2 aplicados en la base de producción el 2026-11-30** y la
+landing aún con los precios anteriores porque no se desplegó, y **backup real de
+producción generado el 2026-11-30 y restaurado con éxito en el staging
+independiente**, sin restore de producción; Sales Agent funcional en local con
+campañas ICP completas, target list y shortlist de 11 empresas (7 capa A + 4 capa
+B), sin contacto ejecutado; NEXVIO en Fase 0/1 local, en un repositorio
+independiente.
 **Auditoría vigente:** [`COMPANY_AUDIT_2026-11-28.md`](COMPANY_AUDIT_2026-11-28.md)
 **Backlog ejecutable:** [`BACKLOG.md`](BACKLOG.md)
 
@@ -15,7 +18,7 @@ ejecutado; NEXVIO en Fase 0/1 local, en un repositorio independiente.
 
 | Producto | Estado | Puede mostrar/demostrar | Puede aceptar un cliente pago |
 |---|---|---|---|
-| **DOVEXO** | Producción, con precios oficiales solo en local y backup real restaurado en staging | Sí: web, API, demo, registro, onboarding e importador | **No** hasta aplicar la migración de precios, automatizar el backup, legal y soporte, alta real y acuerdo de piloto |
+| **DOVEXO** | Producción, con precios oficiales y cupos v2 **en la base** desde el 2026-11-30, landing aún con precios anteriores y backup real restaurado en staging | Sí: web, API, demo, registro, onboarding e importador | **No** hasta desplegar la landing, automatizar el backup, legal y soporte, alta real y acuerdo de piloto |
 | **Sales Agent** | Local, uso interno | Sí: dataset, target list, shortlist de 11 y CRM | No aplica: no se vende |
 | **NEXVIO** | Local, repo independiente | Solo local | **No**: sin producción, sin módulos financieros, sin validación |
 
@@ -23,6 +26,31 @@ ejecutado; NEXVIO en Fase 0/1 local, en un repositorio independiente.
 clientes pagos. DOVEXO tiene 21 prospectos investigados, **0 entrevistas
 realizadas** y **0 pilotos firmados**. El problema principal no es de producto:
 es comercial y de envoltorio operativo.
+
+## Sesión 2026-11-30 — migraciones de precios en producción
+
+Con autorización expresa se ejecutaron **solo** `ad1d19f0512b` y
+`f3a7c1d9e5b2` en la base de producción, en ese orden. Precheck:
+`alembic current` `e5f6a7b8c9d0`, head `f3a7c1d9e5b2`, cadena
+`e5f6a7b8c9d0 → ad1d19f0512b → f3a7c1d9e5b2`. Backup previo: **122.284 bytes**,
+SHA-256 `d7384c7a472fa509a1b1bb8ea13079bbd259912e9d392a0df0a2e04e914e8dad`,
+242 entradas TOC.
+
+- `ad1d19f0512b`: exit 0; precios temporales 19.900/39.900/64.900, cupos v2 y
+  snapshot demo 39.900.
+- `f3a7c1d9e5b2`: exit 0; precios oficiales **29.900/59.900/99.900**, cupos
+  1/1/100, 3/5/1.000 y 5/20/10.000, **0 planes con `ai_monthly_tokens`** y
+  snapshot demo **59.900**.
+- `alembic current` final: **`f3a7c1d9e5b2 (head)`**.
+- Conteos antes y después idénticos; 0 huérfanos; hashes de 18 tablas de negocio
+  iguales al staging pre-migración; suscripciones semánticamente iguales. Esquema
+  sin cambios: 32 tablas, 56 FKs y 0 no validadas.
+- `health/ready` de producción **200**; `/api/v1/plans` sin autenticación **401**
+  (no se inició sesión para no escribir tokens).
+- Tests pertinentes: **13 passed** (`test_migration_plan_pricing.py` +
+  `test_billing.py`, PostgreSQL local temporal).
+- **No se desplegó**: la landing de producción sigue con 19.900/39.900/64.900.
+  No hubo push, deploy ni restore.
 
 ## Sesión 2026-11-30 — backup real de producción y restore verificado en staging
 
@@ -36,12 +64,13 @@ Lo verificado, separando producción, staging y local:
 | Backup | `pg_dump` 18.2 portable (el cliente 17.11 falló contra un servidor PG18): dump custom de producción de **122.284 bytes**, SHA-256 `fee0fe8cc7381341131bfd77d8500d5dc2f16d1992e98fb6d26ca41a0c5641af` y **242 entradas TOC**. Archivo local con ACL restringida en `.local/backups/prod/20261130_112010/`, ignorado por Git | **No se publicó** |
 | Restore | `pg_restore` 18.2 sobre `dovexo_staging_restore`, sin `--clean` porque la base estaba vacía, `--no-owner --no-privileges --exit-on-error`, exit 0. Verificación: 32 tablas, 56 FKs, 0 no validadas, Alembic `e5f6a7b8c9d0`, conteos de 3 tenants / 3 usuarios / 3 clientes / 2 órdenes / 2 solicitudes / 1 presupuesto / 2 ítems / 1 pago / 1 turno / 3 planes, 0 huérfanos, `whatsapp_configs` 0 y `automation_rules` activas 0. API local en el puerto 8003 con `health/ready` 200 contra la base restaurada. `EMAIL_PROVIDER=console`, sin worker ni envíos | Staging, base nueva |
 
-No se ejecutaron migraciones, `alembic upgrade`, `git push`, deploy ni escrituras
-en producción. Producción **no se restauró ni se modificó**. Con el backup y el
-restore verificados a mano, el P0 de backup queda con **evidencia manual
-completa**; **no se cierra del todo** si el criterio exige el workflow con
-artifact: `NEON_DATABASE_URL` sigue pendiente en GitHub y `restore-staging.yml`
-no se ejecutó. Detalle en
+En la ventana de backup/restore no se ejecutaron migraciones; después, con
+autorización expresa, se aplicaron `ad1d19f0512b` + `f3a7c1d9e5b2` (ver sección
+anterior). No hubo `git push` ni deploy. Producción **no se restauró**; solo se
+migraron planes y el snapshot demo. Con el backup y el restore verificados a
+mano, el P0 de backup queda con **evidencia manual completa**; **no se cierra del
+todo** si el criterio exige el workflow con artifact: `NEON_DATABASE_URL` sigue
+pendiente en GitHub y `restore-staging.yml` no se ejecutó. Detalle en
 [`BACKUP_NEON_2026-11-30.md`](../products/dovexo/docs/BACKUP_NEON_2026-11-30.md).
 
 ## Sesión 2026-11-28
@@ -50,23 +79,22 @@ Lo verificado en esta sesión, separando explícitamente local de producción:
 
 | Área | Hecho verificado | Alcance |
 |---|---|---|
-| Precios | Oficiales **29.900 / 59.900 / 99.900** con cupos v2 (1/1/100, 3/5/1.000, 5/20/10.000) e IA sin tokens por plan. Landing y `/settings/billing` locales alineados; override de billing retirado | **Solo local**: no se migró Neon ni se desplegó |
-| Migraciones | `ad1d19f0512b` + `f3a7c1d9e5b2`, en una sola secuencia; 3 tests de migración en `test_migration_plan_pricing.py` | Código local; **no aplicadas en Neon** |
+| Precios | Oficiales **29.900 / 59.900 / 99.900** con cupos v2 (1/1/100, 3/5/1.000, 5/20/10.000) e IA sin tokens por plan. Landing y `/settings/billing` locales alineados; override de billing retirado | Local al 2026-11-28; **base de producción migrada el 2026-11-30**; landing sin desplegar |
+| Migraciones | `ad1d19f0512b` + `f3a7c1d9e5b2`, en una sola secuencia; 3 tests de migración en `test_migration_plan_pricing.py` | **Aplicadas en producción el 2026-11-30**; deploy pendiente |
 | Tests | Backend **247 passed** (suite completa en corrida aislada; 243 en el corte de G-03 a G-06 y 4 tests nuevos al cerrar B-6); frontend **335 passed** con build de **33 rutas**; migración `f3a7c1d9e5b2` con 3 tests y test cruzado `brand.ts`/migración con 2; 25 tests en `test_invitations.py`. `ruff`, `basedpyright`, lint y typecheck OK; `scripts/verify.ps1` completo OK (backend, frontend, build y mobile install) | Local |
 | Backup/restore | Ensayo `scripts/backup-restore-rehearsal.ps1` PASS: 32/32 tablas con conteos iguales, 56 FKs, 0 no validadas, dump de 97.667 bytes, SHA-256 `ae93330a033d1a9958d2e0188959a248c45af3e57f79422bac315dde7e3fd837`, 240 entradas TOC, `health/ready` 200. `verify-restore.ps1` también pasó. Workflow `restore-staging.yml` manual validado en sintaxis y **no ejecutado**; `staging-local.ps1` idempotente sobre `saas_gestion_e2e` | PostgreSQL portable con datos ficticios; **no es un backup de Neon** |
 | Onboarding/E2E | Registro 201, onboarding 4/4, importación de 3 clientes, solicitud → orden → turno, PWA del técnico, presupuesto 54.450, aprobación pública, pago, portal y solicitud nueva. G-01, G-03, G-04, G-05 y G-06 corregidos y verificados (navegador o API local); **solo G-02 sigue abierto** | **Solo local**, base `saas_gestion_e2e`; no producción |
 | Seguridad | **A-1, M-1, B-1, B-5, M-2, M-3 y B-6 corregidos.** M-2: la aceptación de invitación ya no devuelve `refresh_token` en el JSON y mantiene la cookie `HttpOnly`. M-3: la solicitud se cierra solo si no quedan otras órdenes abiertas, con `service_request_closed` en auditoría. B-6: al aceptar una invitación se revalidan los cupos del plan según el rol, excluyendo la propia invitación del conteo de pendientes; sin cupo responde 403 y no crea usuario, membresía ni deja la invitación a medio aceptar (4 tests nuevos; 25 en `test_invitations.py`). B-2/B-3/B-4 son bajos y no se tocaron | Local; sin cambios en producción |
 | Sales Agent | Target de **70 candidatas = 70 empresas = 70 leads**; **71 leads** en total por un lead extra fuera de target; 38 jobs de enriquecimiento de target (30 `completed` / 8 `failed`), 29 empresas enriquecidas; **shortlist local de 11** (7 capa A + 4 capa B); auditoría de calidad read-only con **244 flags** y **209 tests backend** | Local; **sin envíos** y sin verificación telefónica |
 
-Consecuencia operativa: hay que separar **precios** de **cupos**. En producción,
-`GET /api/v1/plans` ya devuelve 29.900 / 59.900 / 99.900 y la suscripción demo
-tiene `price_snapshot` 59.900, pero la **landing de producción** sigue con
-19.900 / 39.900 / 64.900 y la **base de producción** conserva los cupos viejos
-(`max_users` 1/5/20) y `ai_monthly_tokens`. En local, la landing, el panel y la
-migración `f3a7c1d9e5b2` ya usan los valores oficiales. Nada de eso se aplicó en
-Neon ni se desplegó: el backup real y el restore en staging ya están verificados,
-pero falta la autorización escrita para migrar precios y desplegar. Ver ADR-006
-en [`DECISIONS.md`](DECISIONS.md) y ADR-029 en
+Consecuencia operativa: la **base de producción** ya tiene precios oficiales
+29.900 / 59.900 / 99.900, cupos v2 y ningún `ai_monthly_tokens` desde el
+2026-11-30; la demo tiene `price_snapshot` 59.900. La **landing de producción**
+sigue con 19.900 / 39.900 / 64.900 porque **no se desplegó**. En local, la
+landing, el panel y la migración `f3a7c1d9e5b2` usan los valores oficiales. Falta
+el deploy y la verificación autenticada de `/api/v1/plans`; el backup real y el
+restore en staging ya están verificados. Ver ADR-006 en
+[`DECISIONS.md`](DECISIONS.md) y ADR-029 en
 [`products/dovexo/docs/DECISIONS.md`](../products/dovexo/docs/DECISIONS.md).
 
 ## DOVEXO
@@ -77,7 +105,8 @@ desplegado en Vercel y Neon. El estado técnico detallado vive en
 
 - Frontend: https://saas-gestion-web.vercel.app (200)
 - API: https://saas-gestion-api.vercel.app (health live/ready 200)
-- Base: Neon PostgreSQL, región `gru1`, plan Free. Sin SLA ni staging.
+- Base: Neon PostgreSQL, región `gru1`, plan Free. Sin SLA; staging Neon
+  independiente (`neon-carmine-flower`) para el restore verificado.
 - Demo: `demo@saasgestion.com`; tenant `servicios-demo`.
 
 ### Verificado
@@ -89,9 +118,11 @@ desplegado en Vercel y Neon. El estado técnico detallado vive en
   en código y cubiertos por tests, y el recorrido completo de punta a punta se
   verificó **en local** sobre `saas_gestion_e2e` (ver
   [`PILOT_E2E_LOCAL_2026-11-28.md`](../products/dovexo/docs/GO_TO_MARKET/PILOT_E2E_LOCAL_2026-11-28.md)).
-- La landing de **producción** sigue con 19.900 / 39.900 / 64.900. En **local**,
-  la landing y `/settings/billing` ya muestran 29.900 / 59.900 / 99.900 con los
-  cupos v2 y sin override de display.
+- La **base de producción** se migró el 2026-11-30 a los precios oficiales
+  29.900 / 59.900 / 99.900, cupos v2 y sin `ai_monthly_tokens`; Alembic
+  `f3a7c1d9e5b2`. La landing de **producción** sigue con 19.900 / 39.900 / 64.900
+  porque no se desplegó. En **local**, la landing y `/settings/billing` muestran
+  los valores oficiales sin override de display.
 - El ensayo local de backup/restore con PostgreSQL portable pasó (32/32 tablas,
   56 FKs validadas, dump de 97.667 bytes, SHA-256 registrado). No es un backup de
   Neon.
@@ -117,12 +148,11 @@ desplegado en Vercel y Neon. El estado técnico detallado vive en
 
 ### Bloqueos para aceptar un cliente pago
 
-1. **Precios y cupos desalineados entre producción y local:** la API de
-   producción ya devuelve 29.900 / 59.900 / 99.900 y la demo tiene `price_snapshot`
-   59.900, pero la landing de producción sigue con 19.900 / 39.900 / 64.900 y la
-   base conserva los cupos viejos y `ai_monthly_tokens`. El código local ya tiene
-   la landing, el panel sin override y las migraciones `ad1d19f0512b` +
-   `f3a7c1d9e5b2`, **sin aplicar en Neon y sin desplegar**.
+1. **Landing pendiente de deploy:** la base de producción ya tiene los precios
+   oficiales 29.900 / 59.900 / 99.900, cupos v2 y ningún `ai_monthly_tokens`
+   desde el 2026-11-30; la demo tiene `price_snapshot` 59.900. La landing de
+   producción sigue con 19.900 / 39.900 / 64.900 porque **no se desplegó**; falta
+   verificar `/api/v1/plans` autenticado y desplegar la web y la API.
 2. **Legal en borrador:** `/privacy` y `/terms` muestran “Borrador a revisar por
    asesor legal”; faltan razón social, región, retención, eliminación y
    jurisdicción.
@@ -153,9 +183,9 @@ entrevistas.
 
 - Automatizar el backup: configurar `NEON_DATABASE_URL` en GitHub para que el
   workflow genere artifacts y ejecutar `restore-staging.yml`; el restore manual
-  del dump real ya está verificado en staging el 2026-11-30. Después, aplicar
-  `ad1d19f0512b` + `f3a7c1d9e5b2` en una sola secuencia y desplegar el código sin
-  override.
+  del dump real ya está verificado en staging el 2026-11-30. Las migraciones
+  `ad1d19f0512b` + `f3a7c1d9e5b2` ya se aplicaron en la base de producción; falta
+  desplegar el código sin override.
 - Activar dominio, Resend y recuperación de contraseña con email; hoy los enlaces
   de invitación y portal se copian a mano (gap G-02 del E2E local).
 - Configurar WhatsApp/Meta y Mercado Pago cuando exista decisión comercial.
@@ -177,7 +207,7 @@ El paquete de preparación comercial de DOVEXO quedó documentado en:
 - [`PILOT_ONBOARDING.md`](../products/dovexo/docs/GO_TO_MARKET/PILOT_ONBOARDING.md)
   — alta de un piloto.
 - [`PRICING_MIGRATION_PREFLIGHT.md`](../products/dovexo/docs/GO_TO_MARKET/PRICING_MIGRATION_PREFLIGHT.md)
-  — preflight de la migración de precios.
+  — preflight ejecutado el 2026-11-30; queda como registro del procedimiento.
 - [`PILOT_E2E_LOCAL_2026-11-28.md`](../products/dovexo/docs/GO_TO_MARKET/PILOT_E2E_LOCAL_2026-11-28.md)
   — recorrido E2E local completo y gaps abiertos.
 - [`INCIDENT_PROCESS.md`](../products/dovexo/docs/GO_TO_MARKET/INCIDENT_PROCESS.md)
@@ -199,9 +229,10 @@ El paquete de preparación comercial de DOVEXO quedó documentado en:
   — runbook de backup y restore en staging.
 
 Estos documentos **no cierran** los bloqueos: describen el trabajo pendiente.
-Siguen sin resolverse la migración de precios y su deploy, el legal, el soporte,
-el **restore del backup real en staging** (el dump ya se generó y verificó el
-2026-11-30) y el alta real de un tenant.
+La migración de precios ya se aplicó en la base de producción; siguen sin
+resolverse el **deploy** de la landing, el legal, el soporte, la automatización
+del backup/restore (el restore manual ya se verificó en staging el 2026-11-30) y
+el alta real de un tenant.
 
 ## ARVOKTA Sales Agent
 
@@ -315,8 +346,8 @@ del fundador (ver ADR-005 en [`DECISIONS.md`](DECISIONS.md)).
 
 | Bloqueo | Producto | Afecta | Acción necesaria | Responsable |
 |---|---|---|---|---|
-| Backup real de Neon y restore en staging | DOVEXO | Continuidad y migración de precios | Dump real y restore manual en staging **verificados** el 2026-11-30; falta configurar `NEON_DATABASE_URL` en GitHub para que el workflow genere artifacts y ejecutar `restore-staging.yml` | Fundador / devops |
-| Autorización para migrar precios en Neon | DOVEXO | Cobro y propuestas | Aprobar la secuencia `ad1d19f0512b` + `f3a7c1d9e5b2`; el restore del backup en staging ya está verificado | Fundador |
+| Backup real de Neon y restore en staging | DOVEXO | Continuidad y deploy | Dump real y restore manual en staging **verificados** el 2026-11-30; falta configurar `NEON_DATABASE_URL` en GitHub para que el workflow genere artifacts y ejecutar `restore-staging.yml` | Fundador / devops |
+| Deploy de precios oficiales | DOVEXO | Cobro y propuestas | La base de producción ya está migrada (`ad1d19f0512b` + `f3a7c1d9e5b2`); falta verificar `/api/v1/plans` autenticado y desplegar landing y API | Fundador / devops |
 | Abogado para privacidad/términos | DOVEXO | Datos de terceros y cobro | Contratar revisión y definir razón social | Fundador |
 | Buzón/ canal de soporte | DOVEXO | Atención al cliente | Activar y monitorear; publicar horarios | Fundador |
 | Base de contacto lícita | Sales Agent | Primer lote de contacto | Definir permiso y registro; hoy `contact_permission=none` en los 21 prospectos | Fundador |
@@ -349,10 +380,9 @@ en discovery. Ver ADR-005.
 ## Prioridades
 
 1. **P0 DOVEXO, en este orden:** automatizar el backup (workflow con artifact y
-   `restore-staging.yml`) → autorización → migraciones de precios
-   `ad1d19f0512b` + `f3a7c1d9e5b2` → deploy y verificación; en paralelo, soporte,
-   legal, alta real de tenant, eliminación de datos, acuerdo de piloto, cobro
-   manual, entrevistas/demos y piloto firmado.
+   `restore-staging.yml`) → **migraciones de precios ya aplicadas** → deploy y
+   verificación → soporte, legal, alta real de tenant, eliminación de datos,
+   acuerdo de piloto, cobro manual, entrevistas/demos y piloto firmado.
 2. **P0 Sales Agent:** aprobar la shortlist de 11, resolver la base de contacto
    lícita, verificar contactos, WhatsApp real, primer lote y medición de
    respuestas.
@@ -400,7 +430,11 @@ El detalle con criterios de aceptación está en [`BACKLOG.md`](BACKLOG.md).
   CLI. Shortlist de 11 (7 capa A + 4 capa B). Sin envíos reales.
 - [x] Precios oficiales 29.900/59.900/99.900 con cupos v2 e IA sin tokens,
   alineados en código local con landing, billing y migración `f3a7c1d9e5b2`
-  (2026-11-28). **No aplicados en Neon ni desplegados.**
+  (2026-11-28).
+- [x] Migraciones `ad1d19f0512b` + `f3a7c1d9e5b2` **aplicadas en la base de
+  producción** el 2026-11-30: precios oficiales, cupos 1/1/100, 3/5/1.000 y
+  5/20/10.000, sin `ai_monthly_tokens`, demo 59.900 y Alembic
+  `f3a7c1d9e5b2`; 13 tests pertinentes passed. **Landing y deploy pendientes.**
 - [x] Ensayo local de backup/restore con PostgreSQL portable y datos ficticios:
   32/32 tablas, 56 FKs validadas, dump de 97.667 bytes y SHA-256 registrado
   (2026-11-28). **No reemplaza un backup de Neon.**
@@ -434,11 +468,11 @@ El detalle con criterios de aceptación está en [`BACKLOG.md`](BACKLOG.md).
 
 ## Qué no está verificado
 
-- Que las migraciones `ad1d19f0512b` y `f3a7c1d9e5b2` estén aplicadas en Neon:
-  no se consultó `alembic_version`. La API de producción devuelve
-  29.900/59.900/99.900 y la demo Professional 59.900, pero la landing de
-  producción sigue con 19.900/39.900/64.900 y la base conserva los cupos viejos
-  (`max_users` 1/5/20) y `ai_monthly_tokens`.
+- Que la **landing de producción** ya muestre los precios oficiales: la base se
+  migró el 2026-11-30 y `alembic_version` es `f3a7c1d9e5b2`, pero el deploy no se
+  hizo y la landing sigue con 19.900/39.900/64.900. Tampoco se verificó
+  `/api/v1/plans` autenticado: sin sesión responde 401 y no se inició sesión para
+  no escribir tokens.
 - Que el backup se genere y restaure de forma **automática**: el 2026-11-30 se
   restauró a mano en staging (32 tablas, 56 FKs, conteos y Alembic coincidentes),
   pero el workflow de GitHub no se ejecutó ni generó artifact y

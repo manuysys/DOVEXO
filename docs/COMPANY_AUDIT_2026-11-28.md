@@ -468,3 +468,10 @@ aceptación y estado, está en [`BACKLOG.md`](BACKLOG.md):
 **Regla de cierre:** ningún ítem pasa a Hecho sin la evidencia de su criterio de
 aceptación. La auditoría no declara resueltos los precios, el soporte, el legal,
 los backups ni el WhatsApp real.
+
+> **Nota de actualización (2026-11-30):** esta auditoría es un registro histórico
+> del 2026-11-28. Con posterioridad se aplicaron las migraciones de precios
+> `ad1d19f0512b` + `f3a7c1d9e5b2` en la base de producción y se verificó el
+> restore del backup real en staging. La landing de producción sigue pendiente de
+> deploy. El estado vigente está en [`PROJECT_STATUS.md`](PROJECT_STATUS.md) y
+> [`BACKLOG.md`](BACKLOG.md).

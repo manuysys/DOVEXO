@@ -1,15 +1,17 @@
 # Preflight de migración de precios y cupos `ad1d19f0512b` → `f3a7c1d9e5b2`
 
 **Fecha:** 2026-11-28
-**Estado:** **PREFLIGHT. No ejecutar.** No hay autorización para migrar
-producción.
+**Estado:** **EJECUTADO el 2026-11-30** con autorización del fundador. Se
+aplicaron `ad1d19f0512b` y luego `f3a7c1d9e5b2` en la base de producción; el
+documento queda como registro del procedimiento y de los criterios usados.
 **Objetivo:** dejar listo el procedimiento para alinear la base con los precios
 oficiales y los cupos v2, con verificación previa, backup, staging, rollback y
 criterios de aceptación.
 
-> **No ejecutar `alembic upgrade` contra producción en esta sesión.** El
-> presente documento es un plan. La ejecución requiere autorización escrita del
-> fundador y las precondiciones de la sección 4.
+> **Resultado:** la base quedó en `f3a7c1d9e5b2`, con 29.900/59.900/99.900,
+> cupos v2, sin `ai_monthly_tokens` y demo 59.900. **No se desplegó** la landing
+> ni la API. La autorización fue específica para estas dos migraciones; no se
+> autorizó ningún otro cambio.
 
 ---
 
@@ -23,10 +25,10 @@ criterios de aceptación.
 | `/settings/billing` | 29.900 | 59.900 | 99.900 | Código local actualizado; confirmar el deployment |
 | `GET /api/v1/plans` (login demo) | 29.900 | 59.900 | 99.900 | Respuesta de producción |
 | `GET /api/v1/subscription` (tenant demo) | — | 59.900 | — | Respuesta de producción |
-| Base de producción: `plans.price_ars` | 29.900 | 59.900 | 99.900 | Estado reportado; **confirmar con el `SELECT` de §5** |
-| Base de producción: `plans.limits` | Cupos viejos + `ai_monthly_tokens` | Cupos viejos + `ai_monthly_tokens` | Cupos viejos + `ai_monthly_tokens` | Estado reportado; confirmar con §5 |
-| Migración `ad1d19f0512b` | 19.900 | 39.900 | 64.900 | Código; **NO aplicada en Neon** |
-| Migración `f3a7c1d9e5b2` | 29.900 | 59.900 | 99.900 | Código; **NO aplicada en Neon** |
+| Base de producción: `plans.price_ars` | 29.900 | 59.900 | 99.900 | **VERIFICADO** el 2026-11-30 |
+| Base de producción: `plans.limits` | 1/1/100 | 3/5/1.000 | 5/20/10.000 | **VERIFICADO** el 2026-11-30; sin `ai_monthly_tokens` |
+| Migración `ad1d19f0512b` | 19.900 | 39.900 | 64.900 | **APLICADA** el 2026-11-30 como paso intermedio |
+| Migración `f3a7c1d9e5b2` | 29.900 | 59.900 | 99.900 | **APLICADA** el 2026-11-30; Alembic final `f3a7c1d9e5b2` |
 
 Los cupos viejos que conserva la base son `max_users` 1 / 5 / 20,
 `max_technicians` 1 / 5 / 20, `max_orders_per_month` 100 / 1.000 / 10.000 y

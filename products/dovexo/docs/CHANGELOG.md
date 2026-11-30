@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-11-30 — Migraciones de precios aplicadas en producción
+
+- **Producción:** `ad1d19f0512b` y luego `f3a7c1d9e5b2`, exit 0;
+  `alembic current` final **`f3a7c1d9e5b2 (head)`**. Precios 29.900 / 59.900 /
+  99.900, cupos 1/1/100, 3/5/1.000 y 5/20/10.000, sin `ai_monthly_tokens` y
+  demo 59.900.
+- **Integridad:** conteos idénticos, 0 huérfanos y hashes de 18 tablas de
+  negocio iguales al staging pre-migración. Backup pre-migración de 122.284
+  bytes, SHA-256 `d7384c7a472fa509a1b1bb8ea13079bbd259912e9d392a0df0a2e04e914e8dad`
+  y 242 entradas TOC.
+- **Verificación:** `health/ready` 200; `/api/v1/plans` sin autenticación 401;
+  tests `test_migration_plan_pricing.py` + `test_billing.py` → 13 passed.
+- **Sin deploy ni push:** la landing de producción sigue con 19.900 / 39.900 /
+  64.900. Detalle en [`BACKUP_NEON_2026-11-30.md`](BACKUP_NEON_2026-11-30.md).
+
 ## 2026-11-30 — Backup real de producción y restore verificado en staging
 
 - **Backup:** `pg_dump` 18.2 portable contra la conexión directa de producción;
@@ -22,10 +37,11 @@
   1 turno, 3 planes), 0 huérfanos, `whatsapp_configs` 0 y `automation_rules`
   activas 0. La API local en el puerto **8003** respondió `health/ready` **200**
   contra la base restaurada. `EMAIL_PROVIDER=console`, sin worker ni envíos.
-- **No ejecutado:** restore de producción, migraciones ni deploy. El P0 de
-  backup queda con evidencia manual completa; falta la automatización por GitHub
-  (`NEON_DATABASE_URL`, artifact del workflow y `restore-staging.yml`). Detalle
-  en [`BACKUP_NEON_2026-11-30.md`](BACKUP_NEON_2026-11-30.md).
+- **En esta ventana, no ejecutado:** restore de producción, migraciones ni
+  deploy. El P0 de backup queda con evidencia manual completa; falta la
+  automatización por GitHub (`NEON_DATABASE_URL`, artifact del workflow y
+  `restore-staging.yml`). Detalle en
+  [`BACKUP_NEON_2026-11-30.md`](BACKUP_NEON_2026-11-30.md).
 
 ## 2026-11-28 — B-6: revalidación de cupos al aceptar invitaciones
 

@@ -92,11 +92,42 @@ Verificación en staging:
 staging privada de Neon y en el dump local restringido. No se expusieron en la
 web, en un artifact ni en documentación.
 
-## 6. Estado
+## 6. Estado del backup/restore
 
 - Backup real de producción: **verificado**.
 - Restore de ese backup en un proyecto Neon independiente: **verificado**.
-- Producción: **sin escrituras, sin migraciones y sin restore**.
+- En la ventana de backup/restore, producción quedó **sin escrituras, sin
+  migraciones y sin restore**. Después se aplicaron las dos migraciones de
+  precios autorizadas (sección 7).
 - Workflow de GitHub: no ejecutado; el backup se hizo localmente con el secreto
   de `.env`. La configuración de `NEON_DATABASE_URL` en GitHub sigue pendiente.
 - Restore en producción: **no permitido y no ejecutado**.
+
+## 7. Backup pre-migración y migraciones de precios (2026-11-30)
+
+Con autorización expresa se ejecutaron **solo** `ad1d19f0512b` y luego
+`f3a7c1d9e5b2` en la base de producción. Antes se generó un segundo backup:
+
+- Archivo: `products/dovexo/.local/backups/prod/20261130_pre_migration/dovexo_prod_pre_migration.dump`.
+- Tamaño: **122.284 bytes**; **242 entradas TOC**.
+- SHA-256: `d7384c7a472fa509a1b1bb8ea13079bbd259912e9d392a0df0a2e04e914e8dad`.
+- ACL restringida y `.local/` ignorado por Git; no se publicó.
+
+Resultado:
+
+- Precheck: `alembic current` `e5f6a7b8c9d0`; head `f3a7c1d9e5b2`; cadena
+  `e5f6a7b8c9d0 → ad1d19f0512b → f3a7c1d9e5b2`.
+- `ad1d19f0512b`: exit 0; precios temporales 19.900/39.900/64.900, cupos v2 y
+  snapshot demo 39.900.
+- `f3a7c1d9e5b2`: exit 0; precios oficiales **29.900/59.900/99.900**, cupos v2,
+  sin `ai_monthly_tokens` y snapshot demo **59.900**.
+- `alembic current` final: **`f3a7c1d9e5b2 (head)`**.
+- Conteos de negocio antes y después: idénticos; 0 huérfanos.
+- Hash de 18 tablas de negocio contra el staging pre-migración: 0 diferencias.
+- Tests pertinentes: **13 passed** (`test_migration_plan_pricing.py` +
+  `test_billing.py`, PostgreSQL local temporal).
+- `health/ready` de producción: **200**. `/api/v1/plans` sin autenticación: 401;
+  no se inició sesión para no escribir tokens.
+
+No se hizo push, deploy ni restore. La landing de producción sigue con
+19.900/39.900/64.900 porque no se desplegó; la base ya está migrada.

@@ -1,13 +1,13 @@
 # Planes explicados
 
-**Última actualización:** 2026-11-28
+**Última actualización:** 2026-11-30
 **Para quién:** clientes y prospectos (documento de lectura, sin jerga técnica).
 **Fuente de los datos:** `apps/web/src/lib/brand.ts` (precios y cupos de la
 landing) y `apps/api` (`plan_limits_service.py`, `billing.py`). Los precios
-oficiales son **29.900 / 59.900 / 99.900 ARS/mes**. La base de producción
-conserva cupos viejos y `ai_monthly_tokens` porque las migraciones
-`ad1d19f0512b` → `f3a7c1d9e5b2` **todavía no están aplicadas en Neon** (ver
-§12).
+oficiales son **29.900 / 59.900 / 99.900 ARS/mes**. Las migraciones
+`ad1d19f0512b` → `f3a7c1d9e5b2` **se aplicaron en la base de producción el
+2026-11-30**: cupos v2 y sin `ai_monthly_tokens`. La landing de producción sigue
+con 19.900/39.900/64.900 porque no se desplegó (ver §12).
 **Regla:** no cambiar precios ni prometer funciones que no estén operativas.
 Antes de cotizar, re-verificar `PRICING_VALIDATION.md` §1.
 
@@ -172,7 +172,7 @@ Ninguno de los tres planes incluye, por ahora:
 | Facturación fiscal / AFIP | Fuera del alcance actual. La facturación se sigue manejando aparte. |
 | GPS y rutas | No existe. Fuera del alcance. |
 | App en Play Store | La app Android está desarrollada y se puede instalar un APK de prueba, pero no está publicada en la tienda. |
-| SLA y backups garantizados | No hay SLA. La infraestructura corre en planes gratuitos, con límites y arranques en frío. Los backups todavía no tienen restauración probada. |
+| SLA y backups garantizados | No hay SLA. La infraestructura corre en planes gratuitos, con límites y arranques en frío. El backup real tiene restore verificado en staging, pero la automatización sigue pendiente. |
 
 ## 9. Acceso de evaluación y piloto
 
@@ -323,13 +323,13 @@ Tono argentino, claro, sin jerga. No prometen nada que no esté operativo.
 
 **Pendientes que afectan lo que se puede prometer:**
 
-- Las migraciones `ad1d19f0512b` → `f3a7c1d9e5b2` todavía no constan aplicadas
-  en Neon. La API `/api/v1/plans` ya devuelve 29.900 / 59.900 / 99.900, pero la
-  base conserva los **cupos viejos** (`max_users` 1 / 5 / 20) y
-  `ai_monthly_tokens` por plan. Hasta migrar, el enforcement real no coincide
-  con los cupos publicados.
+- Las migraciones `ad1d19f0512b` → `f3a7c1d9e5b2` **se aplicaron en la base de
+  producción el 2026-11-30**: precios oficiales, cupos v2 y sin
+  `ai_monthly_tokens`. La landing de producción sigue con 19.900/39.900/64.900
+  porque no se desplegó; falta verificar `/api/v1/plans` autenticado.
 - La landing y `/settings/billing` ya están actualizados en el código local con
-  los precios oficiales. Reverificar el HTML desplegado antes de cotizar.
+  los precios oficiales. **No cotizar por la landing de producción** hasta el
+  deploy.
 - El cobro automático no está implementado: cambiar de plan desde
   `/settings/billing` solo registra el plan y el precio contratado. No hay pago,
   prorrateo ni factura.

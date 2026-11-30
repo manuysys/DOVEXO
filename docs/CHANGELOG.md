@@ -1,5 +1,22 @@
 # Changelog de ARVOKTA
 
+## 2026-11-30 — DOVEXO: migraciones de precios aplicadas en producción
+
+- **DOVEXO, producción:** se ejecutaron solo `ad1d19f0512b` y luego
+  `f3a7c1d9e5b2`, en ese orden, con autorización expresa. Ambas exit 0.
+  `alembic current` pasó de `e5f6a7b8c9d0` a **`f3a7c1d9e5b2 (head)`**.
+- **Precios y límites:** 29.900 / 59.900 / 99.900 ARS/mes; cupos 1/1/100,
+  3/5/1.000 y 5/20/10.000; **0 planes con `ai_monthly_tokens`**; demo
+  `price_snapshot` 59.900.
+- **Integridad:** conteos antes/después idénticos, 0 huérfanos y hash de 18
+  tablas de negocio igual al staging pre-migración. Backup pre-migración de
+  122.284 bytes, SHA-256 `d7384c7a472fa509a1b1bb8ea13079bbd259912e9d392a0df0a2e04e914e8dad`
+  y 242 entradas TOC.
+- **Verificación:** `health/ready` de producción 200; `/api/v1/plans` sin
+  autenticación 401 (no se inició sesión). Tests pertinentes: **13 passed**.
+- **Sin deploy ni push:** la landing de producción sigue con 19.900 / 39.900 /
+  64.900. Detalle en `products/dovexo/docs/BACKUP_NEON_2026-11-30.md`.
+
 ## 2026-11-30 — DOVEXO: backup real de producción y restore verificado en staging
 
 - **DOVEXO, backup:** dump custom de producción con `pg_dump` 18.2 portable (el
@@ -18,9 +35,9 @@
   solicitudes, 1 presupuesto, 2 ítems, 1 pago, 1 turno, 3 planes), 0 huérfanos,
   `whatsapp_configs` 0 y `automation_rules` activas 0. API local en el puerto
   8003 con `health/ready` 200. `EMAIL_PROVIDER=console`, sin worker ni envíos.
-- **Sin restore de producción, migraciones ni deploy.** Producción no se
-  modificó. El P0 de backup queda con evidencia manual completa; falta la
-  automatización (`NEON_DATABASE_URL` en GitHub, artifact del workflow y
+- **En esta ventana, sin restore de producción, migraciones ni deploy.** En esa
+  ventana producción no se modificó. El P0 de backup queda con evidencia manual completa;
+  falta la automatización (`NEON_DATABASE_URL` en GitHub, artifact del workflow y
   `restore-staging.yml`). Detalle en
   `products/dovexo/docs/BACKUP_NEON_2026-11-30.md` y `docs/BACKLOG.md`
   (P0-DOV-04).
