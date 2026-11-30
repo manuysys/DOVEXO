@@ -17,7 +17,7 @@ Estado al 2026-11-22. Marcar solo cuando esté verificado.
 - [x] Validación de `Origin` en endpoints con cookie.
 - [ ] Password reset con token de un solo uso.
 - [ ] Email transaccional con dominio verificado (Resend).
-- [ ] Backup diario y restauración probada (workflow con PostgreSQL 17, verificación y checksum; falta `NEON_DATABASE_URL` y restore real).
+- [ ] Backup diario y restauración automatizada (workflow con PostgreSQL 18, verificación y checksum; el restore manual ya se verificó en staging, falta `NEON_DATABASE_URL` y ejecutar el workflow).
 - [ ] Monitoreo de errores y uptime.
 - [ ] Dominio propio.
 - [ ] Política de privacidad y términos revisados.

@@ -1,4 +1,4 @@
-import { brand, plans } from "@/lib/brand";
+import { plans } from "@/lib/brand";
 
 /** Cuenta de demo pública (ver docs/DEMO.md). Datos de ejemplo, no reales. */
 export const demoAccount = {
@@ -248,7 +248,8 @@ export const faqItems = [
   },
   {
     question: "¿Tengo soporte?",
-    answer: `Podés escribirnos a ${brand.email}. Todavía no definimos tiempos de respuesta ni un canal de soporte formal.`,
+    answer:
+      "El canal de soporte está en definición. Todavía no hay un medio formal ni tiempos de respuesta comprometidos; se anunciará cuando esté activo.",
   },
 ] as const;
 

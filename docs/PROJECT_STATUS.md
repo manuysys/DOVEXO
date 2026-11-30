@@ -46,8 +46,8 @@ SHA-256 `d7384c7a472fa509a1b1bb8ea13079bbd259912e9d392a0df0a2e04e914e8dad`,
   sin cambios: 32 tablas, 56 FKs y 0 no validadas.
 - `health/ready` de producción **200**; `/api/v1/plans` sin autenticación **401**
   (no se inició sesión para no escribir tokens).
-- Tests pertinentes: **13 passed** (`test_migration_plan_pricing.py` +
-  `test_billing.py`, PostgreSQL local temporal).
+- Tests pertinentes: **15 passed** (`test_migration_plan_pricing.py`,
+  `test_billing.py` y `test_pricing_sources.py`, PostgreSQL local temporal).
 - Las migraciones no incluyeron push, deploy ni restore. El deploy autorizado se
   hizo después.
 
@@ -60,8 +60,10 @@ SHA-256 `d7384c7a472fa509a1b1bb8ea13079bbd259912e9d392a0df0a2e04e914e8dad`,
 - `https://saas-gestion-web.vercel.app/`: **200**; contiene 29.900 / 59.900 /
   99.900 y ya no contiene 19.900 / 39.900 / 64.900.
 - `https://saas-gestion-api.vercel.app/api/v1/health/ready`: **200**.
-- `/api/v1/plans` sin autenticación: **401**; no se inició sesión para no
-  escribir tokens.
+- Verificación autenticada con `demo@saasgestion.com`: `/api/v1/plans` con
+  29.900/59.900/99.900 y cupos v2; `/api/v1/subscription` Professional 59.900;
+  `/settings/billing` con los tres precios y límites 1/3, 1/5 y 2/1.000. Sesión
+  cerrada al terminar.
 - Sin restore de producción.
 
 ## Sesión 2026-11-30 — backup real de producción y restore verificado en staging
@@ -81,8 +83,9 @@ autorización expresa, se aplicaron `ad1d19f0512b` + `f3a7c1d9e5b2` (ver secció
 anterior). No hubo `git push` ni deploy. Producción **no se restauró**; solo se
 migraron planes y el snapshot demo. Con el backup y el restore verificados a
 mano, el P0 de backup queda con **evidencia manual completa**; **no se cierra del
-todo** si el criterio exige el workflow con artifact: `NEON_DATABASE_URL` sigue
-pendiente en GitHub y `restore-staging.yml` no se ejecutó. Detalle en
+todo** si el criterio exige el workflow con artifact: los workflows se
+actualizaron a `postgres:18`, pero faltan los secrets `NEON_DATABASE_URL` y
+`STAGING_DATABASE_URL` en GitHub y `restore-staging.yml` no se ejecutó. Detalle en
 [`BACKUP_NEON_2026-11-30.md`](../products/dovexo/docs/BACKUP_NEON_2026-11-30.md).
 
 ## Sesión 2026-11-28
@@ -103,9 +106,9 @@ Consecuencia operativa: la **base de producción** ya tiene precios oficiales
 29.900 / 59.900 / 99.900, cupos v2 y ningún `ai_monthly_tokens` desde el
 2026-11-30; la demo tiene `price_snapshot` 59.900. La **landing de producción**
 ya muestra 29.900 / 59.900 / 99.900 y no los importes viejos. La migración
-`f3a7c1d9e5b2` está aplicada y desplegada; falta la verificación autenticada de
-`/api/v1/plans` y del panel. El backup real y el restore en staging ya están
-verificados. Ver ADR-006 en
+`f3a7c1d9e5b2` está aplicada y desplegada; `/api/v1/plans`,
+`/api/v1/subscription` y `/settings/billing` quedaron verificados con sesión. El
+backup real y el restore en staging ya están verificados. Ver ADR-006 en
 [`DECISIONS.md`](DECISIONS.md) y ADR-029 en
 [`products/dovexo/docs/DECISIONS.md`](../products/dovexo/docs/DECISIONS.md).
 
@@ -133,8 +136,8 @@ desplegado en Vercel y Neon. El estado técnico detallado vive en
 - La **base de producción** se migró el 2026-11-30 a los precios oficiales
   29.900 / 59.900 / 99.900, cupos v2 y sin `ai_monthly_tokens`; Alembic
   `f3a7c1d9e5b2`. **Web y API se desplegaron** y la landing productiva ya muestra
-  esos importes, sin los valores viejos. `/settings/billing` espera la
-  verificación autenticada.
+  esos importes, sin los valores viejos. `/api/v1/plans`,
+  `/api/v1/subscription` y `/settings/billing` quedaron verificados con sesión.
 - El ensayo local de backup/restore con PostgreSQL portable pasó (32/32 tablas,
   56 FKs validadas, dump de 97.667 bytes, SHA-256 registrado). No es un backup de
   Neon.
@@ -160,15 +163,16 @@ desplegado en Vercel y Neon. El estado técnico detallado vive en
 
 ### Bloqueos para aceptar un cliente pago
 
-1. **Verificación autenticada pendiente:** la base de producción y la landing ya
-   tienen los precios oficiales 29.900 / 59.900 / 99.900, cupos v2 y ningún
-   `ai_monthly_tokens`; la demo tiene `price_snapshot` 59.900. Web y API están
-   desplegadas; falta verificar `/api/v1/plans` y `/settings/billing` con sesión.
+1. **Precios: verificado, sin bloqueo.** Base, landing, `/api/v1/plans`,
+   `/api/v1/subscription` y `/settings/billing` responden con 29.900 / 59.900 /
+   99.900 y cupos v2; la demo tiene `price_snapshot` 59.900.
 2. **Legal en borrador:** `/privacy` y `/terms` muestran “Borrador a revisar por
    asesor legal”; faltan razón social, región, retención, eliminación y
    jurisdicción.
-3. **Soporte inexistente:** la FAQ dice que no hay canal formal ni tiempos;
-   `hola@arvokta.com` no tiene evidencia de buzón activo.
+3. **Soporte inexistente:** la FAQ dice que no hay canal formal ni tiempos.
+   Verificado el 2026-11-30: `arvokta.com` no resuelve (NXDOMAIN) y no tiene MX;
+   `saasgestion.com` tampoco publica MX. **No hay buzón operativo demostrable.**
+   Se retiró el email muerto de la landing, el footer y las páginas legales.
 4. **Backup con restore verificado, automatización pendiente:** el dump real de
    producción está verificado y **se restauró con éxito en el staging Neon
    independiente** (`dovexo_staging_restore`) el 2026-11-30: 32 tablas, 56 FKs,
@@ -240,10 +244,10 @@ El paquete de preparación comercial de DOVEXO quedó documentado en:
   — runbook de backup y restore en staging.
 
 Estos documentos **no cierran** los bloqueos: describen el trabajo pendiente.
-La migración y el deploy de precios ya se completaron; siguen sin resolverse la
-verificación autenticada del panel, el legal, el soporte, la automatización del
-backup/restore (el restore manual ya se verificó en staging el 2026-11-30) y el
-alta real de un tenant.
+La migración, el deploy y la verificación de precios ya se completaron; siguen
+sin resolverse el legal, el soporte, la automatización del backup/restore (el
+restore manual ya se verificó en staging el 2026-11-30) y el alta real de un
+tenant.
 
 ## ARVOKTA Sales Agent
 
@@ -357,8 +361,8 @@ del fundador (ver ADR-005 en [`DECISIONS.md`](DECISIONS.md)).
 
 | Bloqueo | Producto | Afecta | Acción necesaria | Responsable |
 |---|---|---|---|---|
-| Backup real de Neon y restore en staging | DOVEXO | Continuidad y deploy | Dump real y restore manual en staging **verificados** el 2026-11-30; falta configurar `NEON_DATABASE_URL` en GitHub para que el workflow genere artifacts y ejecutar `restore-staging.yml` | Fundador / devops |
-| Verificación autenticada de precios | DOVEXO | Cobro y propuestas | La base y la landing ya están migradas y desplegadas; falta verificar `/api/v1/plans` y `/settings/billing` con sesión | Fundador / QA |
+| Backup real de Neon y restore en staging | DOVEXO | Continuidad | Dump real y restore manual en staging **verificados** el 2026-11-30; falta configurar `NEON_DATABASE_URL` y `STAGING_DATABASE_URL` en GitHub para que el workflow genere artifacts y ejecutar `restore-staging.yml` | Fundador / devops |
+| Precios oficiales | DOVEXO | Cobro y propuestas | **Cerrado**: base, landing, `/api/v1/plans`, `/api/v1/subscription` y `/settings/billing` verificados | — |
 | Abogado para privacidad/términos | DOVEXO | Datos de terceros y cobro | Contratar revisión y definir razón social | Fundador |
 | Buzón/ canal de soporte | DOVEXO | Atención al cliente | Activar y monitorear; publicar horarios | Fundador |
 | Base de contacto lícita | Sales Agent | Primer lote de contacto | Definir permiso y registro; hoy `contact_permission=none` en los 21 prospectos | Fundador |
@@ -391,9 +395,9 @@ en discovery. Ver ADR-005.
 ## Prioridades
 
 1. **P0 DOVEXO, en este orden:** automatizar el backup (workflow con artifact y
-   `restore-staging.yml`) → **migraciones y deploy de precios ya completados** →
-   verificación autenticada → soporte, legal, alta real de tenant, eliminación de
-   datos, acuerdo de piloto, cobro manual, entrevistas/demos y piloto firmado.
+   `restore-staging.yml`) → **migraciones, deploy y verificación de precios ya
+   completados** → soporte, legal, alta real de tenant, eliminación de datos,
+   acuerdo de piloto, cobro manual, entrevistas/demos y piloto firmado.
 2. **P0 Sales Agent:** aprobar la shortlist de 11, resolver la base de contacto
    lícita, verificar contactos, WhatsApp real, primer lote y medición de
    respuestas.
@@ -445,8 +449,8 @@ El detalle con criterios de aceptación está en [`BACKLOG.md`](BACKLOG.md).
 - [x] Migraciones `ad1d19f0512b` + `f3a7c1d9e5b2` **aplicadas en la base de
   producción** el 2026-11-30: precios oficiales, cupos 1/1/100, 3/5/1.000 y
   5/20/10.000, sin `ai_monthly_tokens`, demo 59.900 y Alembic
-  `f3a7c1d9e5b2`; 13 tests pertinentes passed. **Web y API desplegadas; landing
-  con precios oficiales verificada.**
+  `f3a7c1d9e5b2`; 15 tests pertinentes passed. **Web y API desplegadas; landing
+  y panel con precios oficiales verificados.**
 - [x] Ensayo local de backup/restore con PostgreSQL portable y datos ficticios:
   32/32 tablas, 56 FKs validadas, dump de 97.667 bytes y SHA-256 registrado
   (2026-11-28). **No reemplaza un backup de Neon.**
@@ -480,16 +484,13 @@ El detalle con criterios de aceptación está en [`BACKLOG.md`](BACKLOG.md).
 
 ## Qué no está verificado
 
-- Que `/api/v1/plans` y `/settings/billing` se hayan verificado **con sesión**
-  después del deploy: sin autenticación `/plans` responde 401 y no se inició
-  sesión para no escribir tokens. La landing pública sí se verificó: 200, con
-  29.900/59.900/99.900 y sin los importes viejos.
 - Que el backup se genere y restaure de forma **automática**: el 2026-11-30 se
   restauró a mano en staging (32 tablas, 56 FKs, conteos y Alembic coincidentes),
   pero el workflow de GitHub no se ejecutó ni generó artifact y
   `NEON_DATABASE_URL` sigue pendiente allí. Restaurar producción no se probó ni
   se debe probar.
-- Que `hola@arvokta.com` reciba correo.
+- Que exista un buzón operativo: `arvokta.com` no resuelve (NXDOMAIN) y
+  `saasgestion.com` no publica MX; verificado el 2026-11-30.
 - Que haya un cliente pago: no consta, pero no se auditó toda la base de
   producción.
 - El recorrido E2E de registro/onboarding/importación en **producción**: se

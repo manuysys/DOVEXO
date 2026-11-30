@@ -7,8 +7,12 @@
 - **Landing:** `https://saas-gestion-web.vercel.app/` responde **200** y muestra
   29.900 / 59.900 / 99.900; ya no contiene 19.900 / 39.900 / 64.900.
 - **API:** `https://saas-gestion-api.vercel.app/api/v1/health/ready` responde
-  **200**. `/api/v1/plans` sin autenticación sigue en 401; no se inició sesión
-  para no escribir tokens.
+  **200**. `/api/v1/plans`, `/api/v1/subscription` y `/settings/billing` se
+  verificaron con sesión con 29.900/59.900/99.900 y cupos v2; sesión cerrada.
+- **Backup:** workflows `backup.yml` y `restore-staging.yml` actualizados a
+  `postgres:18`; no ejecutados por falta de secrets.
+- **Soporte:** se retiró `hola@arvokta.com` de landing, footer y páginas legales
+  porque el dominio no resuelve ni tiene MX; canal pendiente de activar.
 - **Sin restore de producción.**
 
 ## 2026-11-30 — DOVEXO: migraciones de precios aplicadas en producción
@@ -24,7 +28,7 @@
   122.284 bytes, SHA-256 `d7384c7a472fa509a1b1bb8ea13079bbd259912e9d392a0df0a2e04e914e8dad`
   y 242 entradas TOC.
 - **Verificación:** `health/ready` de producción 200; `/api/v1/plans` sin
-  autenticación 401 (no se inició sesión). Tests pertinentes: **13 passed**.
+  autenticación 401 (no se inició sesión). Tests pertinentes: **15 passed**.
 - **En la ejecución de las migraciones no hubo deploy ni push.** El deploy
   posterior está registrado en la entrada siguiente. Detalle en
   `products/dovexo/docs/BACKUP_NEON_2026-11-30.md`.

@@ -90,7 +90,7 @@ implementadas y verificadas (`docs/PROJECT_STATUS.md`, "Hecho y verificado"):
 - Precios y cupos de la base: las migraciones `ad1d19f0512b` →
   `f3a7c1d9e5b2` **se aplicaron en la base de producción y se desplegaron el
   2026-11-30**: precios oficiales, cupos v2, sin `ai_monthly_tokens` y landing
-  verificada. Falta la verificación autenticada del panel.
+  verificada con sesión, igual que `/api/v1/plans` y `/settings/billing`.
 
 ## 3. Protocolo de validación en entrevistas
 

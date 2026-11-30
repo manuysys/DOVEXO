@@ -94,7 +94,7 @@ de la sección 5.
 
 La base de producción está alineada: precios oficiales, cupos v2, sin tokens y
 demo 59.900. La **landing de producción** ya muestra 29.900 / 59.900 / 99.900;
-`/settings/billing` espera verificación autenticada.
+`/settings/billing` también fue verificado con sesión.
 
 **Consecuencia comercial:** se puede cotizar con los precios oficiales
 (29.900 / 59.900 / 99.900) y los cupos v2, pero **no** afirmar que la landing o
@@ -162,7 +162,7 @@ el panel de producción ya los muestran. Detalle y preflight en
 | # | Contradicción | Riesgo | Resolución propuesta |
 |---|---|---|---|
 | C-01 | **Resuelta en la base el 2026-11-30:** precios oficiales, cupos v2 y sin `ai_monthly_tokens`; la landing sigue vieja | Cotizar precios viejos si no se despliega | Verificar `/api/v1/plans` autenticado y desplegar landing/API |
-| C-02 | **Resuelta en la landing el 2026-11-30:** muestra los precios oficiales y no los viejos; `/settings/billing` sigue pendiente de verificación autenticada | Cotizar con precios viejos desde el panel | Verificar el panel con sesión |
+| C-02 | **Resuelta el 2026-11-30:** landing y `/settings/billing` muestran los precios oficiales y no los viejos; panel verificado con sesión | Cotizar con precios viejos desde el panel | Ninguna |
 | C-03 | La landing promete “acceso de evaluación”; la suscripción nace `trialing` 14 días | El cliente puede interpretar una prueba con vencimiento | Abogado + copy: definir qué pasa al día 14 |
 | C-04 | `/privacy` dice que la región está pendiente, pero la base está en `gru1` | Transferencia internacional sin tratamiento explícito | Confirmar región de Vercel/Neon y redactar con abogado |
 | C-05 | `hola@arvokta.com` figura en la marca sin buzón verificado | Reclamos que nunca llegan | Activar buzón o quitar el correo hasta activarlo |
@@ -178,7 +178,7 @@ cerrados con evidencia.
 
 | ID | Criterio | Estado | Responsable | Dependencia | Evidencia de aceptación |
 |---|---|---|---|---|---|
-| P0-01 | Una sola fuente de precios y cupos entre landing, API, panel y base | **PARCIAL: base y landing; falta verificación autenticada** | Fundador + devops | Autorización (otorgada) y backup (verificado) | Base: 29.900/59.900/99.900, cupos v2, sin `ai_monthly_tokens`, demo 59.900 y Alembic `f3a7c1d9e5b2`; landing verificada; falta `/api/v1/plans` y panel con sesión |
+| P0-01 | Una sola fuente de precios y cupos entre landing, API, panel y base | **HECHO** | Fundador + devops | Autorización (otorgada) y backup (verificado) | Base: 29.900/59.900/99.900, cupos v2, sin `ai_monthly_tokens`, demo 59.900 y Alembic `f3a7c1d9e5b2`; landing y panel verificados con sesión |
 | P0-02 | Privacidad y términos revisados por abogado | **BLOQUEADO** | Fundador + abogado | Honorarios y disponibilidad del abogado | Documento final sin el cartel “Borrador”, con región, retención y derechos |
 | P0-03 | Canal de soporte activo y monitoreado | **BLOQUEADO** | Fundador | Buzón/WhatsApp y responsable de guardia | Correo de prueba recibido y respondido; canal publicado solo después |
 | P0-04 | Backup real + restauración probada en staging | **BLOQUEADO** | Fundador + devops | `NEON_DATABASE_URL` y destino de staging | Artifact con SHA-256 y registro de restore con conteos verificados |
@@ -219,16 +219,17 @@ documento escrito. Necesita la evidencia de la última columna.
   `f3a7c1d9e5b2`; `PRICING_VALIDATION.md` §1).
 - **Cupos publicados:** usuarios de oficina 1 / 3 / 5; técnicos 1 / 5 / 20;
   órdenes nuevas 100 / 1.000 / 10.000. Sin `ai_monthly_tokens` por plan.
-- **La base de producción está migrada y la landing desplegada** desde el
-  2026-11-30: precios oficiales, cupos v2, sin `ai_monthly_tokens`, demo 59.900
-  y landing verificada. Falta `/api/v1/plans` y `/settings/billing` con sesión.
+- **La base de producción está migrada y web/API desplegadas** desde el
+  2026-11-30: precios oficiales, cupos v2, sin `ai_monthly_tokens`, demo 59.900;
+  landing, `/api/v1/plans`, `/api/v1/subscription` y `/settings/billing`
+  verificados con sesión.
 - **No cambiar precios sin autorización del fundador.** Cualquier ajuste se
   registra en `PRICING_VALIDATION.md`.
 - **No prometer cobro automático.** No hay Mercado Pago ni facturación de
   suscripciones implementada.
-- **La base y la landing están alineadas.** Si se cotiza, se usan los precios
-  oficiales y los cupos v2; el panel espera la verificación autenticada de
-  `/api/v1/plans` y `/settings/billing`.
+- **Base, landing y panel están alineados.** Si se cotiza, se usan los precios
+  oficiales y los cupos v2; `/api/v1/plans`, `/api/v1/subscription` y
+  `/settings/billing` ya se verificaron con sesión.
 
 ---
 
@@ -239,7 +240,9 @@ documento escrito. Necesita la evidencia de la última columna.
   de **48 horas hábiles**, **sin SLA**, y severidades S1 a S4
   ([`../SUPPORT_POLICY_DRAFT.md`](../SUPPORT_POLICY_DRAFT.md)).
 - El buzón `hola@arvokta.com` está **pendiente de activación y verificación**.
-  No se publica hasta probarlo con un envío real.
+  Verificado el 2026-11-30: `arvokta.com` no resuelve (NXDOMAIN) y no tiene MX;
+  `saasgestion.com` tampoco publica MX. No se publica hasta probarlo con un envío
+  real.
 - Si un piloto necesita soporte antes de activar el canal, se acuerda un medio
   directo por escrito en el acuerdo de piloto.
 
@@ -351,11 +354,9 @@ facturación. Ninguna se resuelve con código.
 - Que DOVEXO “cumple” con la Ley 25.326 o con defensa del consumidor.
 - Que los backups funcionan o que hay recuperación garantizada.
 - Que existe soporte 24/7, SLA o tiempos contractuales.
-- Que `hola@arvokta.com` está activo.
-- Que la base de producción ya tiene los cupos v2 y está libre de
-  `ai_monthly_tokens` por plan.
-- Que la landing desplegada ya muestra 29.900 / 59.900 / 99.900 sin verificar
-  el HTML de producción.
+- Que `hola@arvokta.com` está activo: `arvokta.com` no resuelve y no hay MX.
+- Que los backups están automatizados: el restore manual está verificado, pero
+  el workflow no generó artifact.
 - Que hay clientes, pilotos o entrevistas.
 - Que el cobro automático o Mercado Pago están operativos.
 - Que la eliminación de datos está implementada.

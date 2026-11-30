@@ -25,7 +25,7 @@ no están operativas. No reemplaza `PROJECT_STATUS.md` ni `KNOWN_ISSUES.md`.
 
 | Punto | Estado real | Acción |
 |---|---|---|
-| Backups | El workflow existe, pero falta `NEON_DATABASE_URL`; no hay backup restaurado | Configurar el secreto y verificar una restauración |
+| Backups | Dump real y restore en staging verificados el 2026-11-30; los workflows usan `postgres:18`, pero faltan secrets y no hay artifact automático | Configurar `NEON_DATABASE_URL` y `STAGING_DATABASE_URL`, ejecutar backup y restore |
 | Email | Sin dominio Resend verificado, el provider es `console`; los links del portal se copian a mano | Verificar dominio y configurar `EMAIL_FROM` |
 | WhatsApp | Sin `WHATSAPP_APP_SECRET` el webhook responde 503; no hay número de Meta | No mostrarlo como “listo” hasta probarlo end-to-end |
 | Cobros online | No hay Mercado Pago ni webhooks; solo pagos manuales | Mostrar “cobros manuales” o dejar la integración fuera del demo |

@@ -49,11 +49,12 @@ Verificación final:
   pre-migración: **0 diferencias**. Las suscripciones quedaron semánticamente
   iguales; solo cambiaron `plans` y el `updated_at` esperado.
 - Esquema sin cambios: **32 tablas, 56 FKs, 0 no validadas**.
-- `GET /api/v1/health/ready` de producción: **200**. `/api/v1/plans` sin
-  autenticación: **401**; no se inició sesión para no escribir tokens.
+- `GET /api/v1/health/ready` de producción: **200**. En ese momento
+  `/api/v1/plans` sin autenticación respondía **401**; la verificación con sesión
+  se hizo después del deploy.
 - Tests: `uv run pytest tests/test_migration_plan_pricing.py
-  tests/test_billing.py -q` → **13 passed** (PostgreSQL local temporal, no
-  producción).
+  tests/test_billing.py tests/test_pricing_sources.py -q` → **15 passed**
+  (PostgreSQL local temporal, no producción).
 
 Las migraciones no incluyeron push, deploy ni restore. Después se hizo el deploy
 autorizado (ver siguiente sección).
@@ -68,9 +69,14 @@ proyectos productivos:
 - `https://saas-gestion-web.vercel.app/`: **200**; el HTML contiene
   **29.900 / 59.900 / 99.900** y ya no contiene 19.900 / 39.900 / 64.900.
 - `https://saas-gestion-api.vercel.app/api/v1/health/ready`: **200**.
-- `/api/v1/plans` sin autenticación sigue respondiendo **401**; no se inició
-  sesión para no escribir tokens. La verificación de precios y límites se hizo
-  sobre la base de producción.
+- Verificación autenticada con `demo@saasgestion.com`:
+  - `GET /api/v1/plans`: 29.900/59.900/99.900; límites 1/1/100, 3/5/1.000 y
+    5/20/10.000; sin `ai_monthly_tokens`.
+  - `GET /api/v1/subscription`: Professional 59.900, `price_snapshot` 59.900,
+    estado `active`.
+  - `/settings/billing`: Professional 59.900, Starter 29.900 y Business 99.900;
+    uso 1/3 usuarios de oficina, 1/5 técnicos y 2/1.000 órdenes; sin override.
+  - Sesión cerrada con logout al terminar.
 - No se restauró producción.
 
 ## Sesión 2026-11-30 — backup real de producción y restore verificado en staging
@@ -111,7 +117,10 @@ proyectos productivos:
   cierra del todo** mientras el criterio exija el workflow con artifact:
   `NEON_DATABASE_URL` sigue pendiente en GitHub y `restore-staging.yml` no se
   ejecutó.
-- Detalle completo en
+- Los workflows `backup.yml` y `restore-staging.yml` se actualizaron a
+  `postgres:18` para que `pg_dump`/`pg_restore` coincidan con el servidor. **No se
+  ejecutaron**: faltan los secrets `NEON_DATABASE_URL` y `STAGING_DATABASE_URL`
+  en GitHub. Detalle completo en
   [`BACKUP_NEON_2026-11-30.md`](BACKUP_NEON_2026-11-30.md).
 
 ## Sesión 2026-11-28 — precios oficiales locales, backup y E2E local
@@ -280,7 +289,7 @@ Se preparó el paquete de readiness para revisión del fundador en `docs/` y
 |---|---|
 | Producción web/API y demo | **VERIFICADO** (200; landing y panel operativos) |
 | Exportación CSV | **VERIFICADO** en producción (2026-11-27) |
-| Precios | **DESPLEGADO Y VERIFICADO**: base de producción con precios oficiales 29.900/59.900/99.900, cupos v2, sin `ai_monthly_tokens`, demo 59.900 y Alembic `f3a7c1d9e5b2`; landing productiva con los tres importes y sin los viejos. `/api/v1/plans` sin autenticación responde 401; falta verificarlo autenticado |
+| Precios | **DESPLEGADO Y VERIFICADO**: base, landing, `/api/v1/plans`, `/api/v1/subscription` y `/settings/billing` con 29.900/59.900/99.900, cupos v2, sin `ai_monthly_tokens`; demo 59.900; Alembic `f3a7c1d9e5b2` |
 | Legal | **BLOQUEADO**: `/privacy` y `/terms` online con “Borrador a revisar por asesor legal”; sin región ni retención definitivas |
 | Soporte | **BLOQUEADO**: `hola@arvokta.com` pendiente de activación; no hay buzón verificado ni canal formal; la FAQ está en la landing, no hay `/faq` |
 | Backups | **EN CURSO**: dump real de producción **generado y verificado** el 2026-11-30 (122.284 bytes, SHA-256 y 242 entradas TOC) y **restore verificado en staging** sobre `dovexo_staging_restore` (32 tablas, 56 FKs, 0 huérfanas, Alembic `e5f6a7b8c9d0`, conteos coincidentes y `health/ready` 200); ensayo local PASS. Falta automatizar: `NEON_DATABASE_URL` en GitHub, un artifact del workflow y ejecutar `restore-staging.yml`. **Producción no se restauró** |
@@ -1175,11 +1184,12 @@ Free de Neon y el plan Hobby de Vercel tienen límites de uso y cold starts.
   está; el borrado no.
 - [x] Aplicar `ad1d19f0512b` + `f3a7c1d9e5b2` en la base de producción
   (2026-11-30): precios oficiales, cupos v2, sin `ai_monthly_tokens` y snapshot
-  demo 59.900; Alembic `f3a7c1d9e5b2`; 13 tests pertinentes passed.
+  demo 59.900; Alembic `f3a7c1d9e5b2`; 15 tests pertinentes passed.
 - [x] Desplegar web y API y verificar la landing productiva con los precios
   oficiales (2026-11-30; 200 y sin importes viejos).
-- [ ] Verificar `/api/v1/plans` autenticado y `/settings/billing` sin override
-  después del deploy. La landing ya muestra 29.900/59.900/99.900 (ADR-029).
+- [x] Verificar `/api/v1/plans`, `/api/v1/subscription` y `/settings/billing` con
+  sesión después del deploy (2026-11-30): 29.900/59.900/99.900, cupos v2 y sin
+  override; sesión cerrada al terminar.
 - [x] Desplegar la landing v7 y el dashboard a Vercel (hecho el 2026-11-24).
   QA visual de precios y ancho del dashboard en 1536/1920; falta el recorrido
   completo de 1440/1024/1124/390/360, sello, oficina/técnico/cliente, pinned,
@@ -1231,11 +1241,10 @@ completaron.
 
 1. Configurar `NEON_DATABASE_URL` en GitHub y ejecutar una vez
    `restore-staging.yml` para dejar el backup/restore automatizado.
-2. Verificar `/api/v1/plans` autenticado y `/settings/billing` con los precios
-   oficiales. La base de producción está migrada a `f3a7c1d9e5b2` y la landing
-   productiva ya muestra 29.900/59.900/99.900.
-3. Revisar los conteos, la demo y el panel después del deploy; el backup previo
-   y el restore en staging ya están verificados.
+2. Revisar los conteos, la demo y el panel después del deploy; base, landing,
+   `/plans`, `/subscription` y `/settings/billing` ya verificados.
+3. El backup previo y el restore en staging están verificados; falta automatizar
+   el ciclo en GitHub.
 4. Revisar y aprobar la shortlist de 11 del Sales Agent, definir la base de
    contacto lícita y luego coordinar las primeras entrevistas. `P-002` sigue sin
    resultado documentado.
@@ -1263,9 +1272,9 @@ completaron.
   pendientes (ADR-027).
 - Los precios oficiales 29.900/59.900/99.900 están en `apps/web/src/lib/brand.ts`,
   en la base de producción y en la landing productiva desde el 2026-11-30
-  (`f3a7c1d9e5b2`): cupos v2 y sin `ai_monthly_tokens`; demo 59.900. La API sin
-  autenticación responde 401; falta verificar `/api/v1/plans` y el panel con
-  sesión.
+  (`f3a7c1d9e5b2`): cupos v2 y sin `ai_monthly_tokens`; demo 59.900.
+  `/api/v1/plans`, `/api/v1/subscription` y `/settings/billing` quedaron
+  verificados con sesión.
 - Los cold starts de Vercel pueden agregar latencia a la primera request.
 - Falta RLS, 2FA y recuperación de contraseña con email.
 - El APK `mobile-apk-6` usa firma de debug; el AAB firmado con release existe

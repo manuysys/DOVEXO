@@ -51,7 +51,7 @@ contador quedan como `[A COMPLETAR]`.
 | Legal | Privacidad y términos revisados; contrato de servicio disponible | **BLOQUEADA** |
 | Soporte | Canal activo y monitoreado | **BLOQUEADA** |
 | Backups | Backup real y restauración probada | **BLOQUEADA** |
-| Precios y cupos | Precios oficiales y cupos v2 **en la base y desplegados**; landing verificada | **PARCIAL** (verificación autenticada del panel pendiente) |
+| Precios y cupos | Precios oficiales y cupos v2 **en la base, landing y panel**; verificado con sesión | **HECHO** |
 | Acuerdo | Condiciones de cobro aceptadas por escrito | **PENDIENTE** |
 | Contable | Circuito de comprobante y facturación definido | **PENDIENTE** |
 

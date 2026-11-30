@@ -27,7 +27,7 @@ El workflow actual:
 1. Corre todos los días a las 05:00 UTC y con `workflow_dispatch`.
 2. Usa `secrets.NEON_DATABASE_URL` como variable `DATABASE_URL`.
 3. Falla con código 1 si el secreto está vacío.
-4. Ejecuta `pg_dump` dentro de `postgres:17` con
+4. Ejecuta `pg_dump` dentro de `postgres:18` con
    `--format=custom --no-owner --no-privileges`.
 5. Verifica que el archivo no esté vacío y que `pg_restore --list` lo lea.
 6. Publica `backup.dump` y `backup.dump.sha256` como artifact
@@ -479,7 +479,7 @@ Disparo: **solo** `workflow_dispatch`, **solo** desde la rama `main`.
 6. **Preflight del destino:** cuenta las tablas de `public`. Sin `clean`, exige
    0 tablas; con `clean`, avisa y continúa.
 7. **Restaura** con `pg_restore --no-owner --no-privileges --exit-on-error`
-   dentro de `postgres:17`, la misma major que usa `backup.yml`. Con `clean`
+   dentro de `postgres:18`, la misma major que usa `backup.yml`. Con `clean`
    agrega `--clean --if-exists --single-transaction`: los `DROP` y el restore son
    atómicos y, si algo falla, la transacción se revierte.
 8. **Verifica:** `SELECT 1`; tablas obligatorias (`alembic_version`, `tenants`,
@@ -520,10 +520,11 @@ gh workflow run restore-staging.yml --repo manuysys/DOVEXO --ref main `
 
 ### Limitaciones
 
-- **No se ejecutó nunca.** No hay evidencia de que un dump real de Neon se
-  restaure.
+- **El workflow no se ejecutó nunca.** El restore manual de un dump real de Neon
+  sí se verificó en staging el 2026-11-30; el workflow automatizado sigue
+  pendiente.
 - Exige que el artifact siga disponible (14 días).
-- Usa `postgres:17` para `pg_restore`; si cambia la major del servidor hay que
+- Usa `postgres:18` para `pg_restore`; si cambia la major del servidor hay que
   actualizar `backup.yml` y este workflow.
 - No aplica migraciones: solo informa `alembic_version`. `alembic upgrade head`
   sigue siendo manual (sección 7).

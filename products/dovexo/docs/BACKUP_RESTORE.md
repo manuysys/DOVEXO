@@ -66,7 +66,8 @@ prueba, **no Neon**.
 - Usa `secrets.NEON_DATABASE_URL`. Si falta, imprime el error y termina con
   **código 1** (cambiado el 2026-11-15); no simula un backup exitoso.
 - `pg_dump --format=custom --no-owner --no-privileges` dentro de la imagen
-  `postgres:17`, para que el cliente coincida con el servidor.
+  `postgres:18`, para que el cliente coincida con el servidor PostgreSQL 18. El
+  cliente 17 falla contra un servidor más nuevo.
 - Verifica que el dump no esté vacío y que `pg_restore --list` lo pueda leer.
 - Publica `backup.dump` + `backup.dump.sha256` como artifact
   `neon-backup-<run_id>` con retención de **14 días**.

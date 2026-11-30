@@ -328,7 +328,7 @@ Tono argentino, claro, sin jerga. No prometen nada que no esté operativo.
   `ai_monthly_tokens` y landing con 29.900/59.900/99.900. Falta verificar
   `/api/v1/plans` y `/settings/billing` con sesión.
 - La landing y `/settings/billing` ya están actualizados en el código local y
-  desplegados; el panel espera la verificación autenticada.
+  desplegados y verificados con sesión.
 - El cobro automático no está implementado: cambiar de plan desde
   `/settings/billing` solo registra el plan y el precio contratado. No hay pago,
   prorrateo ni factura.

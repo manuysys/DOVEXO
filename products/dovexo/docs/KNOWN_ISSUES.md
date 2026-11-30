@@ -10,17 +10,18 @@
   `/settings/billing` locales ya están alineados; el override de billing se
   retiró. Las migraciones `ad1d19f0512b` + `f3a7c1d9e5b2` **se aplicaron en la
   base de producción el 2026-11-30**: precios y cupos oficiales, sin tokens y
-  demo 59.900; Alembic `f3a7c1d9e5b2`. **Web y API se desplegaron**: la landing
-  productiva muestra 29.900/59.900/99.900 y no los importes viejos.
-  `/api/v1/plans` sin autenticación responde 401; falta verificarlo con sesión.
+  demo 59.900; Alembic `f3a7c1d9e5b2`. **Web y API se desplegaron**: la landing,
+  `/api/v1/plans`, `/api/v1/subscription` y `/settings/billing` quedaron
+  verificados con 29.900/59.900/99.900 y cupos v2.
 - **Backup/restore:** el ensayo local con PostgreSQL portable y datos ficticios
   pasó (32/32 tablas, 56 FKs validadas, dump de 97.667 bytes, SHA-256
   `ae93330a033d1a9958d2e0188959a248c45af3e57f79422bac315dde7e3fd837`,
   `health/ready` 200). **No es un backup de Neon.** El 2026-11-30 se generó un
   dump real de producción y **se restauró en staging** (`dovexo_staging_restore`):
   32 tablas, 56 FKs, 0 no validadas, Alembic `e5f6a7b8c9d0`, conteos coincidentes
-  y `health/ready` 200. Falta la automatización (`NEON_DATABASE_URL` en GitHub,
-  artifact del workflow y `restore-staging.yml`).
+  y `health/ready` 200. Los workflows se actualizaron a `postgres:18`; falta
+  configurar `NEON_DATABASE_URL` y `STAGING_DATABASE_URL` en GitHub, generar un
+  artifact y ejecutar `restore-staging.yml`.
 - **E2E local:** registro, onboarding 4/4, importación, solicitud → orden →
   turno, PWA del técnico, presupuesto, aprobación, pago y portal verificados en
   `saas_gestion_e2e`. **G-01, G-03, G-04, G-05 y G-06 corregidos y verificados el
@@ -69,8 +70,8 @@ migradas/desplegadas.
   oficiales son 29.900/59.900/99.900 con cupos v2. La **base de producción** ya
   tiene esos importes, cupos v2, sin `ai_monthly_tokens`, demo 59.900 y Alembic
   `f3a7c1d9e5b2`; **web y API están desplegadas** y la landing productiva ya
-  muestra los importes oficiales. `/api/v1/plans` sin autenticación responde 401;
-  falta verificar `/plans` y `/settings/billing` con sesión. Preflight en
+  muestra los importes oficiales. `/api/v1/plans`, `/api/v1/subscription` y
+  `/settings/billing` se verificaron con sesión el 2026-11-30. Preflight en
   [`GO_TO_MARKET/PRICING_MIGRATION_PREFLIGHT.md`](GO_TO_MARKET/PRICING_MIGRATION_PREFLIGHT.md).
 - **Migración de producción:** ya ejecutada el 2026-11-30 con autorización
   expresa, solo `ad1d19f0512b` + `f3a7c1d9e5b2`. No ejecutar otras migraciones
@@ -85,7 +86,11 @@ migradas/desplegadas.
   ni tiempos publicados. `hola@arvokta.com` está marcado como pendiente de
   activación en `apps/web/src/lib/brand.ts`. **No publicarlo** hasta probar
   recepción y respuesta. La FAQ está embebida en la landing; no hay `/faq`.
-  Propuesta en [`SUPPORT_POLICY_DRAFT.md`](SUPPORT_POLICY_DRAFT.md).
+  Verificado el 2026-11-30: `arvokta.com` no resuelve (NXDOMAIN) y no tiene MX;
+  `saasgestion.com` tampoco publica MX. **No hay buzón operativo demostrable.**
+  Se retiró el email muerto de la landing, el footer y las páginas legales hasta
+  activar un canal. Propuesta en
+  [`SUPPORT_POLICY_DRAFT.md`](SUPPORT_POLICY_DRAFT.md).
 - **Backups: restore verificado a mano, automatización pendiente (bloqueante
   parcial).** El 2026-11-30 se generó y verificó un dump real de producción y se
   restauró con éxito en el staging Neon independiente (`dovexo_staging_restore`):

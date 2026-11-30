@@ -827,13 +827,14 @@ Precios oficiales aprobados (ARS/mes), con los cupos v2 de ADR-027:
 - **La base y la landing quedaron alineadas.** Los **precios** y cupos de la base
   de producción son 29.900 / 59.900 / 99.900, 1/1/100, 3/5/1.000 y 5/20/10.000,
   sin `ai_monthly_tokens`, y la suscripción demo tiene `price_snapshot` 59.900.
-  La **landing de producción** ya muestra los importes oficiales. Falta la
-  verificación autenticada de `/api/v1/plans` y del panel.
+  La **landing de producción** ya muestra los importes oficiales y
+  `/api/v1/plans`, `/api/v1/subscription` y `/settings/billing` quedaron
+  verificados con sesión.
 - **El orden importa.** El preflight de
   [`GO_TO_MARKET/PRICING_MIGRATION_PREFLIGHT.md`](GO_TO_MARKET/PRICING_MIGRATION_PREFLIGHT.md)
   quedó actualizado a la secuencia de dos revisiones y ejecutado el 2026-11-30;
-  el deploy también se completó. Ahora falta verificar `/api/v1/plans`
-  autenticado, el tenant demo y `/settings/billing`.
+  el deploy también se completó. `/api/v1/plans`, `/api/v1/subscription` y
+  `/settings/billing` quedaron verificados con sesión el 2026-11-30.
 - **Requisito previo satisfecho:** backup real de producción con restore
   verificado en staging el 2026-11-30; el ensayo local no se usó como sustituto.
   El workflow automático de GitHub sigue pendiente (ver
@@ -842,7 +843,8 @@ Precios oficiales aprobados (ARS/mes), con los cupos v2 de ADR-027:
   `apps/api/tests/test_migration_plan_pricing.py` (upgrade, downgrade y
   coherencia de los importes), más los tests de billing que separan oficina y
   técnicos. El 2026-11-30 se ejecutaron `test_migration_plan_pricing.py` y
-  `test_billing.py`: **13 passed** (PostgreSQL local temporal, no producción).
+  `test_billing.py` y `test_pricing_sources.py`: **15 passed** (PostgreSQL
+  local temporal, no producción).
 - **Riesgo comercial aceptado:** 29.900 de entrada queda por encima del piso de
   la hipótesis H6 y no hay entrevistas que validen el número. Es una decisión de
   posicionamiento, no un dato de mercado.

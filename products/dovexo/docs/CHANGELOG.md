@@ -6,7 +6,13 @@
   `saas-gestion-api` con estado **success**.
 - **Landing:** 200 y precios 29.900 / 59.900 / 99.900; sin 19.900 / 39.900 /
   64.900.
-- **API:** `health/ready` 200; `/api/v1/plans` sin autenticación 401.
+- **API:** `health/ready` 200; verificación autenticada de `/api/v1/plans`,
+  `/api/v1/subscription` y `/settings/billing` con 29.900/59.900/99.900 y cupos
+  v2; sesión cerrada.
+- **Backup:** `backup.yml` y `restore-staging.yml` actualizados a `postgres:18`;
+  no ejecutados por falta de secrets.
+- **Soporte:** se retiró `hola@arvokta.com` de landing, footer y páginas legales
+  porque el dominio no resuelve ni tiene MX; el canal queda pendiente de activar.
 - **Sin restore de producción.**
 
 ## 2026-11-30 — Migraciones de precios aplicadas en producción
@@ -20,7 +26,8 @@
   bytes, SHA-256 `d7384c7a472fa509a1b1bb8ea13079bbd259912e9d392a0df0a2e04e914e8dad`
   y 242 entradas TOC.
 - **Verificación:** `health/ready` 200; `/api/v1/plans` sin autenticación 401;
-  tests `test_migration_plan_pricing.py` + `test_billing.py` → 13 passed.
+  tests `test_migration_plan_pricing.py` + `test_billing.py` +
+  `test_pricing_sources.py` → 15 passed.
 - **En la ejecución de las migraciones no hubo deploy ni push.** El deploy
   posterior se registra en la entrada siguiente. Detalle en
   [`BACKUP_NEON_2026-11-30.md`](BACKUP_NEON_2026-11-30.md).

@@ -175,10 +175,10 @@ de seguridad.
    `f3a7c1d9e5b2` en ese orden. La base tiene 29.900 / 59.900 / 99.900, cupos v2,
    sin `ai_monthly_tokens` y demo 59.900. **Web y API se desplegaron** y la
    landing productiva ya muestra esos importes.
-3. **Ningún documento de ARVOKTA puede afirmar** que **`/api/v1/plans` o
-   `/settings/billing`** estén verificados con sesión mientras no se haga esa
-   prueba; la landing pública sí fue verificada. La fuente de verdad de lo
-   verificado es [`PROJECT_STATUS.md`](PROJECT_STATUS.md).
+3. **Verificación completada:** `/api/v1/plans`, `/api/v1/subscription` y
+   `/settings/billing` se verificaron con sesión el 2026-11-30; la landing
+   pública también. La fuente de verdad es
+   [`PROJECT_STATUS.md`](PROJECT_STATUS.md).
 4. El ensayo local de backup/restore (`scripts/backup-restore-rehearsal.ps1`,
    PASS con datos ficticios) **no cuenta como backup de producción**. El workflow
    real de GitHub sigue pendiente; el 2026-11-30 se usó un backup manual de
@@ -196,5 +196,5 @@ de seguridad.
   landing en un solo movimiento.
 - El orden de trabajo queda: backup real de Neon → restore en staging →
   autorización → migraciones `ad1d19f0512b` + `f3a7c1d9e5b2` → deploy y
-  verificación. Las migraciones y el deploy se completaron el 2026-11-30; falta
-  la verificación autenticada del panel.
+  verificación. Las migraciones, el deploy y la verificación autenticada del
+  panel se completaron el 2026-11-30.

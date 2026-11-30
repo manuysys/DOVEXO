@@ -10,10 +10,11 @@
 propuesta para que el fundador la apruebe, active el canal y recién después la
 publique.
 
-> **Advertencia operativa:** hoy no hay evidencia de que `hola@arvokta.com`
-> reciba correo. `apps/web/src/lib/brand.ts` lo declara como pendiente de
-> activación. No incluir este correo en una propuesta, landing o acuerdo como
-> canal operativo hasta probar un envío real y una respuesta.
+> **Advertencia operativa:** verificado el 2026-11-30, `arvokta.com` no resuelve
+> (NXDOMAIN) y no publica MX; `hola@arvokta.com` no puede recibir correo. Se
+> retiró de la landing, el footer y las páginas legales. No incluir este correo
+> como canal operativo hasta registrar el dominio, crear el buzón y probar un
+> envío real con respuesta.
 
 ---
 

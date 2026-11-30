@@ -77,7 +77,7 @@ const sections: readonly LegalSection[] = [
   },
   {
     title: "11. Contacto",
-    paragraphs: [`Consultas: ${brand.email}.`],
+    paragraphs: ["Consultas: canal de soporte pendiente de publicación."],
   },
 ];
 

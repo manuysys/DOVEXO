@@ -339,7 +339,7 @@ jobs:
             fi
           fi
 
-          docker run --rm -v "$dump_dir:/work" postgres:17 \
+          docker run --rm -v "$dump_dir:/work" postgres:18 \
             sh -c 'pg_restore --list /work/backup.dump > /work/toc.txt' \
             || fail "pg_restore --list fallo: el dump no es legible."
 
@@ -378,7 +378,7 @@ jobs:
           SQL
 
           tables=$(docker run --rm -e STAGING_DATABASE_URL \
-            -v "$sql_dir:/sql:ro" postgres:17 \
+            -v "$sql_dir:/sql:ro" postgres:18 \
             sh -c 'psql "$STAGING_DATABASE_URL" -v ON_ERROR_STOP=1 --no-psqlrc -tA -f /sql/precheck.sql') \
             || fail "No se pudo consultar la base staging: revisar STAGING_DATABASE_URL y la conectividad."
 
@@ -414,11 +414,11 @@ jobs:
 
           if [ "${CLEAN_INPUT:-false}" = "true" ]; then
             # --single-transaction: el restore y los DROP de --clean son atomicos.
-            docker run --rm -e STAGING_DATABASE_URL -v "$dump_dir:/work:ro" postgres:17 \
+            docker run --rm -e STAGING_DATABASE_URL -v "$dump_dir:/work:ro" postgres:18 \
               sh -c 'pg_restore --clean --if-exists --single-transaction --no-owner --no-privileges --exit-on-error --dbname="$STAGING_DATABASE_URL" /work/backup.dump' \
               || fail "pg_restore (--clean --if-exists --single-transaction) fallo; la transaccion se revirtio. No reintentar sobre la misma base: crear una base staging nueva."
           else
-            docker run --rm -e STAGING_DATABASE_URL -v "$dump_dir:/work:ro" postgres:17 \
+            docker run --rm -e STAGING_DATABASE_URL -v "$dump_dir:/work:ro" postgres:18 \
               sh -c 'pg_restore --no-owner --no-privileges --exit-on-error --dbname="$STAGING_DATABASE_URL" /work/backup.dump' \
               || fail "pg_restore fallo. La base destino puede haber quedado parcial: descartarla y usar una nueva."
           fi
@@ -554,7 +554,7 @@ jobs:
           SELECT version_num FROM public.alembic_version;
           SQL
 
-          health=$(docker run --rm -e STAGING_DATABASE_URL postgres:17 \
+          health=$(docker run --rm -e STAGING_DATABASE_URL postgres:18 \
             sh -c 'psql "$STAGING_DATABASE_URL" -v ON_ERROR_STOP=1 --no-psqlrc -tA -c "select 1"') \
             || fail "health: SELECT 1 fallo contra la base staging."
           health=$(printf '%s' "$health" | tr -d '[:space:]')
@@ -563,11 +563,11 @@ jobs:
           fi
           echo "health (SELECT 1): OK"
 
-          docker run --rm -e STAGING_DATABASE_URL -v "$sql_dir:/sql:ro" postgres:17 \
+          docker run --rm -e STAGING_DATABASE_URL -v "$sql_dir:/sql:ro" postgres:18 \
             sh -c 'psql "$STAGING_DATABASE_URL" -v ON_ERROR_STOP=1 --no-psqlrc -f /sql/verify.sql' \
             || fail "Verificacion de esquema, FKs, Alembic o relaciones huerfanas fallo: el restore no es integro."
 
-          docker run --rm -e STAGING_DATABASE_URL -v "$sql_dir:/sql:ro" postgres:17 \
+          docker run --rm -e STAGING_DATABASE_URL -v "$sql_dir:/sql:ro" postgres:18 \
             sh -c 'psql "$STAGING_DATABASE_URL" -v ON_ERROR_STOP=1 --no-psqlrc -tA -f /sql/metrics.sql' \
             > "$sql_dir/metrics.out" 2> "$sql_dir/metrics.err" \
             || fail "La consulta de conteos fallo."

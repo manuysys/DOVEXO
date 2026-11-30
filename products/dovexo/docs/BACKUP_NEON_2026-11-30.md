@@ -99,8 +99,10 @@ web, en un artifact ni en documentación.
 - En la ventana de backup/restore, producción quedó **sin escrituras, sin
   migraciones y sin restore**. Después se aplicaron las dos migraciones de
   precios autorizadas (sección 7).
-- Workflow de GitHub: no ejecutado; el backup se hizo localmente con el secreto
-  de `.env`. La configuración de `NEON_DATABASE_URL` en GitHub sigue pendiente.
+- Workflow de GitHub: los workflows `backup.yml` y `restore-staging.yml` se
+  actualizaron a `postgres:18` para coincidir con el servidor; **no se
+  ejecutaron**. El backup se hizo localmente con el secreto de `.env`. Faltan
+  `NEON_DATABASE_URL` y `STAGING_DATABASE_URL` en GitHub.
 - Restore en producción: **no permitido y no ejecutado**.
 
 ## 7. Backup pre-migración y migraciones de precios (2026-11-30)
@@ -124,13 +126,14 @@ Resultado:
 - `alembic current` final: **`f3a7c1d9e5b2 (head)`**.
 - Conteos de negocio antes y después: idénticos; 0 huérfanos.
 - Hash de 18 tablas de negocio contra el staging pre-migración: 0 diferencias.
-- Tests pertinentes: **13 passed** (`test_migration_plan_pricing.py` +
-  `test_billing.py`, PostgreSQL local temporal).
-- `health/ready` de producción: **200**. `/api/v1/plans` sin autenticación: 401;
-  no se inició sesión para no escribir tokens.
+- Tests pertinentes: **15 passed** (`test_migration_plan_pricing.py`,
+  `test_billing.py` y `test_pricing_sources.py`, PostgreSQL local temporal).
+- `health/ready` de producción: **200**. La verificación autenticada de
+  `/api/v1/plans`, `/api/v1/subscription` y `/settings/billing` se hizo después
+  del deploy, con la cuenta demo y logout al terminar.
 
 No se restauró producción. Después de las migraciones se hizo `git push origin
 main` (commit `7adc433`); Vercel desplegó web y API con estado **success**. La
 landing productiva responde **200** con 29.900/59.900/99.900 y sin los importes
-viejos; la API responde `health/ready` **200**. `/api/v1/plans` sin autenticación
-sigue en 401; no se inició sesión para no escribir tokens.
+viejos; la API responde `health/ready` **200**. Los endpoints autenticados y el
+panel quedaron verificados.

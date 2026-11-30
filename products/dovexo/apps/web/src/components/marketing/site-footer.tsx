@@ -27,12 +27,14 @@ export function SiteFooter() {
           <p className="mt-3 max-w-xs text-[15px] leading-[1.55] text-mk-paper/75">
             {brand.tagline}
           </p>
-          <a
-            href={`mailto:${brand.email}`}
-            className={`mt-4 inline-flex rounded text-[15px] font-medium underline underline-offset-4 ${focusDark}`}
-          >
-            {brand.email}
-          </a>
+          {brand.email ? (
+            <a
+              href={`mailto:${brand.email}`}
+              className={`mt-4 inline-flex rounded text-[15px] font-medium underline underline-offset-4 ${focusDark}`}
+            >
+              {brand.email}
+            </a>
+          ) : null}
         </div>
 
         <nav aria-label="Producto">

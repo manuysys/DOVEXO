@@ -14,8 +14,11 @@ export const brand = {
   appUrl: "https://saas-gestion-web.vercel.app",
   /** Dominio propio: pendiente de confirmar. No usar para enlaces ni emails. */
   domain: null,
-  /** Pendiente de activación cuando ARVOKTA tenga dominio y buzón. */
-  email: "hola@arvokta.com",
+  /**
+   * No publicar hasta tener dominio y buzón verificados. `arvokta.com` no
+   * resuelve y no tiene MX al 2026-11-30.
+   */
+  email: null as string | null,
   colors: {
     ink: "#0F0F0F",
     teal: "#C2410C",

@@ -32,8 +32,8 @@
 - Workflow `.github/workflows/backup.yml`, diario a las 05:00 UTC.
 - Requiere el secret `NEON_DATABASE_URL` con la URL directa
   (`postgresql://...`) sin prefijo de driver.
-- Usa la imagen `postgres:17` para que `pg_dump`/`pg_restore` coincidan con la
-  versión del servidor y evitar el error de versión del cliente de Ubuntu.
+- Usa la imagen `postgres:18` para que `pg_dump`/`pg_restore` coincidan con el
+  servidor PostgreSQL 18 y evitar el error de versión del cliente.
 - Verifica que el dump no esté vacío, que `pg_restore --list` lo pueda leer y
   publica `backup.dump` + `backup.dump.sha256` con retención de 14 días.
 - Restauración:

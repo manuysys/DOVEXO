@@ -26,15 +26,18 @@ export function Faq() {
               ¿Quedó otra duda?
             </p>
             <p className="text-[15px] leading-[1.55] mt-2 text-mk-slate">
-              Escribinos y te respondemos. Todavía no hay un canal formal de soporte ni tiempos de
-              respuesta comprometidos.
+              {brand.email
+                ? "Escribinos y te respondemos. Todavía no hay un canal formal de soporte ni tiempos de respuesta comprometidos."
+                : "El canal de soporte está en definición. Todavía no hay un medio formal ni tiempos de respuesta comprometidos."}
             </p>
-            <a
-              href={`mailto:${brand.email}`}
-              className={`text-[15px] mt-3 inline-flex rounded font-semibold text-mk-signal-strong underline underline-offset-4 ${focusRing}`}
-            >
-              {brand.email}
-            </a>
+            {brand.email ? (
+              <a
+                href={`mailto:${brand.email}`}
+                className={`text-[15px] mt-3 inline-flex rounded font-semibold text-mk-signal-strong underline underline-offset-4 ${focusRing}`}
+              >
+                {brand.email}
+              </a>
+            ) : null}
           </div>
         </div>
 

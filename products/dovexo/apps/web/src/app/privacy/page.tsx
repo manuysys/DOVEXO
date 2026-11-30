@@ -16,7 +16,7 @@ const sections: readonly LegalSection[] = [
   {
     title: "1. Responsable",
     paragraphs: [
-      `${brand.name} es un producto de ${brand.legalName}. La razón social responsable del tratamiento está pendiente de definición. Contacto: ${brand.email}.`,
+      `${brand.name} es un producto de ${brand.legalName}. La razón social responsable del tratamiento está pendiente de definición. El canal de contacto de soporte está pendiente de publicación.`,
     ],
   },
   {
@@ -64,7 +64,7 @@ const sections: readonly LegalSection[] = [
   {
     title: "8. Tus derechos",
     paragraphs: [
-      `Conforme a la Ley 25.326 de Protección de los Datos Personales, podés solicitar acceso, rectificación, actualización o supresión de tus datos escribiendo a ${brand.email}.`,
+      "Conforme a la Ley 25.326 de Protección de los Datos Personales, podés solicitar acceso, rectificación, actualización o supresión de tus datos por el canal de soporte que se publique.",
       "El órgano de control es la Agencia de Acceso a la Información Pública (AAIP).",
     ],
   },
