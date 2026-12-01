@@ -137,3 +137,14 @@ main` (commit `7adc433`); Vercel desplegó web y API con estado **success**. La
 landing productiva responde **200** con 29.900/59.900/99.900 y sin los importes
 viejos; la API responde `health/ready` **200**. Los endpoints autenticados y el
 panel quedaron verificados.
+
+### 7.1 Backup posterior a las migraciones (2026-12-01)
+
+Se generó un backup nuevo de producción después de las migraciones y del deploy:
+
+- Archivo: `products/dovexo/.local/backups/prod/20261201_post_migration/dovexo_prod_post_migration.dump`.
+- Tamaño: **123.259 bytes**; **242 entradas TOC**.
+- SHA-256: `1c0f882b36a3e86a3173700767a42d6ee33a3d75188ae5b4e21c2af295b5bc3a`.
+- ACL restringida y `.local/` ignorado por Git; no se publicó.
+- No se restauró este backup; el restore manual verificado sigue siendo el del
+  dump pre-migración en staging.

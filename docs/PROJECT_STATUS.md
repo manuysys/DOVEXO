@@ -12,6 +12,7 @@ B), sin contacto ejecutado; NEXVIO en Fase 0/1 local, en un repositorio
 independiente.
 **Auditoría vigente:** [`COMPANY_AUDIT_2026-11-28.md`](COMPANY_AUDIT_2026-11-28.md)
 **Backlog ejecutable:** [`BACKLOG.md`](BACKLOG.md)
+**Accesos y decisiones pendientes:** [`ACCESS_REQUIRED_2026-12-01.md`](ACCESS_REQUIRED_2026-12-01.md)
 
 ## Resumen
 
